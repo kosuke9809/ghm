@@ -578,3 +578,4 @@ ghm-tools/
 - [Claude Code: Add components to a plugin](https://code.claude.com/docs/en/plugins/components.md)
 - [Claude Code: Settings reference（permissions）](https://code.claude.com/docs/en/settings-reference#permissions)
 - [go-github](https://github.com/google/go-github)（v93.0.0 の `pulls_stacks.go` と `pulls.go` を確認）
+conflict
