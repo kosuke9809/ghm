@@ -1,0 +1,147 @@
+package commands
+
+import (
+	"context"
+	"fmt"
+	"maps"
+	"strconv"
+
+	"github.com/google/go-github/v93/github"
+	"github.com/spf13/cobra"
+
+	"github.com/kosuke9809/ghm/internal/ghclient"
+	"github.com/kosuke9809/ghm/internal/output"
+	"github.com/kosuke9809/ghm/internal/repo"
+)
+
+func newIssue(a *app) *cobra.Command {
+	cmd := &cobra.Command{
+		Use:     "issue",
+		Short:   "Work with issues",
+		Example: "  ghm issue list --assignee @me\n  ghm issue view 123",
+	}
+	cmd.AddCommand(newIssueList(a))
+	return cmd
+}
+
+type issue struct {
+	ID, URL, Title, Body, State, StateReason string
+	Number                                   int
+	Closed                                   bool
+	CreatedAt, UpdatedAt                     string
+	ClosedAt                                 *string
+	Author                                   actor
+	Labels                                   connection[label]
+	Assignees                                connection[user]
+	Milestone                                *milestone
+}
+
+var issueFields = []output.Field[issue]{
+	{Name: "number", Get: func(i issue) any { return i.Number }},
+	{Name: "title", Get: func(i issue) any { return i.Title }},
+	{Name: "state", Get: func(i issue) any { return i.State }},
+	{Name: "stateReason", Get: func(i issue) any { return i.StateReason }},
+	{Name: "author", Get: func(i issue) any { return i.Author }},
+	{Name: "url", Get: func(i issue) any { return i.URL }},
+	{Name: "labels", Get: func(i issue) any { return list[label](i.Labels.Nodes) }},
+	{Name: "assignees", Get: func(i issue) any { return list[user](i.Assignees.Nodes) }},
+	{Name: "milestone", Get: func(i issue) any { return i.Milestone }},
+	{Name: "body", Get: func(i issue) any { return i.Body }},
+	{Name: "createdAt", Get: func(i issue) any { return i.CreatedAt }},
+	{Name: "updatedAt", Get: func(i issue) any { return i.UpdatedAt }},
+	{Name: "closedAt", Get: func(i issue) any { return i.ClosedAt }},
+	{Name: "closed", Get: func(i issue) any { return i.Closed }},
+	{Name: "id", Get: func(i issue) any { return i.ID }},
+}
+
+const (
+	issueSelection = `id number title state stateReason url body closed createdAt updatedAt closedAt author{` + actorFields + `} ` +
+		labelsFields + ` ` + assigneesFields + ` ` + milestoneFields
+	issueListQuery = `query($owner:String!,$repo:String!,$states:[IssueState!],$first:Int!,$after:String){` +
+		`repository(owner:$owner,name:$repo){issues(states:$states,first:$first,after:$after,orderBy:{field:CREATED_AT,direction:DESC}){` +
+		`nodes{` + issueSelection + `} ` + pageInfoFields + `}}}`
+	issueSearchQuery = `query($q:String!,$first:Int!,$after:String){search(query:$q,type:ISSUE,first:$first,after:$after){` +
+		`nodes{...on Issue{` + issueSelection + `}} ` + pageInfoFields + `}}`
+	milestoneQuery = `query($owner:String!,$repo:String!,$number:Int!){repository(owner:$owner,name:$repo){milestone(number:$number){title}}}`
+)
+
+var issueStates = map[string][]string{
+	"open":   {"OPEN"},
+	"closed": {"CLOSED"},
+	"all":    {"OPEN", "CLOSED"},
+}
+
+func newIssueList(a *app) *cobra.Command {
+	var f listFilter
+	cmd := &cobra.Command{
+		Use:   "list",
+		Short: "List issues in the base repository",
+		Long: "List issues in the base repository, newest first. Without flags, list the 20 most recent open ones.\n\n" +
+			"--assignee, --author, --mention, --label, --milestone and --search go through GitHub search with gh's " +
+			"query semantics, where @me stands for you.",
+		Example: "  ghm issue list\n" +
+			"  ghm issue list --assignee @me\n" +
+			"  ghm issue list --label bug --label \"help wanted\"\n" +
+			"  ghm issue list --milestone \"The big 1.0\" --state all\n" +
+			"  ghm issue list --search \"error no:assignee sort:created-asc\" --json number,title,labels",
+		Args:        cobra.NoArgs,
+		Annotations: map[string]string{categoryKey: categoryRead},
+	}
+	out := output.BindList(cmd, tableOf(issueFields, "number", "title", "state", "labels", "updatedAt"))
+	flags := cmd.Flags()
+	flags.StringVarP(&f.state, "state", "s", "open", "Filter by state: {open|closed|all}")
+	flags.StringVarP(&f.assignee, "assignee", "a", "", "Filter by assignee, @me for you")
+	flags.StringVarP(&f.author, "author", "A", "", "Filter by author, @me for you")
+	flags.StringVar(&f.mention, "mention", "", "Filter by mention, @me for you")
+	flags.StringSliceVarP(&f.labels, "label", "l", nil, "Filter by label; repeat to require several")
+	flags.StringVarP(&f.milestone, "milestone", "m", "", "Filter by milestone number or title")
+	flags.StringVarP(&f.query, "search", "S", "", "Search issues with a GitHub search `query`")
+	flags.IntVarP(&f.limit, "limit", "L", 20, "Maximum number of issues to fetch")
+	cmd.RunE = func(cmd *cobra.Command, _ []string) error {
+		if err := f.check(issueStates); err != nil {
+			return err
+		}
+		ctx := cmd.Context()
+		base, c, err := a.baseClient(ctx)
+		if err != nil {
+			return err
+		}
+		issues, err := listIssues(ctx, c, base, f)
+		if err != nil {
+			return err
+		}
+		return out.Print(a.io, issues)
+	}
+	return cmd
+}
+
+func listIssues(ctx context.Context, c *github.Client, base repo.Repo, f listFilter) ([]issue, error) {
+	if n, err := strconv.Atoi(f.milestone); err == nil {
+		var data struct {
+			Repository struct{ Milestone *milestone }
+		}
+		if err := ghclient.GraphQL(ctx, c, milestoneQuery, map[string]any{"owner": base.Owner, "repo": base.Name, "number": n}, &data); err != nil {
+			return nil, err
+		}
+		if data.Repository.Milestone == nil {
+			return nil, &output.Error{Code: output.NotFound, Kind: "not_found",
+				Message: fmt.Sprintf("no milestone number %d in %s", n, base), Hint: "pass a milestone's number or title"}
+		}
+		f.milestone = data.Repository.Milestone.Title
+	}
+	return paginate(f.limit, func(first int, after *string) (connection[issue], error) {
+		vars := map[string]any{"first": first, "after": after}
+		if f.needsSearch() {
+			vars["q"] = f.searchQuery(base, "issue")
+			var data struct{ Search connection[issue] }
+			err := ghclient.GraphQL(ctx, c, issueSearchQuery, vars, &data)
+			return data.Search, err
+		}
+		maps.Copy(vars, map[string]any{"owner": base.Owner, "repo": base.Name, "states": issueStates[f.state]})
+		var data struct {
+			Repository struct{ Issues connection[issue] }
+		}
+		err := ghclient.GraphQL(ctx, c, issueListQuery, vars, &data)
+		return data.Repository.Issues, err
+	})
+}
