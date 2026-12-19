@@ -86,6 +86,33 @@ func poll(ctx context.Context, clock Clock, timeout time.Duration, look func(con
 	}
 }
 
+// waiter is one run of a wait command, with a result of type T.
+type waiter[T any] interface {
+	look(context.Context) (done bool, again time.Duration, err error)
+	// result is what the last look saw.
+	result() T
+	// outcome is the error a finished wait ends with.
+	outcome() error
+}
+
+// runWait polls w and prints its result, also when timeout passes first.
+func runWait[T any](ctx context.Context, a *app, out *output.Object[T], timeout time.Duration, w waiter[T]) error {
+	if timeout <= 0 {
+		return output.UsageError(fmt.Sprintf("invalid --timeout %s", timeout), "use a duration of more than 0, such as 9m")
+	}
+	err := poll(ctx, a.cfg.Clock, timeout, w.look)
+	if err != nil && output.Classify(err).Code != output.Timeout {
+		return err
+	}
+	if err := out.Print(a.io, w.result()); err != nil {
+		return err
+	}
+	if err != nil {
+		return err
+	}
+	return w.outcome()
+}
+
 // transient reports whether err, a network failure or a 5xx, may go away by
 // itself.
 func transient(err error) bool {

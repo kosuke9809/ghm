@@ -98,24 +98,11 @@ func newWaitCI(a *app) *cobra.Command {
 	cmd.Flags().BoolVar(&required, "required", false, "Only judge the checks that branch protection requires")
 	_ = cmd.MarkFlagRequired("timeout")
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
-		if timeout <= 0 {
-			return output.UsageError(fmt.Sprintf("invalid --timeout %s", timeout), "use a duration of more than 0, such as 9m")
-		}
 		if grace < 0 {
 			return output.UsageError(fmt.Sprintf("invalid --grace %s", grace), "use a duration of 0 or more, such as 30s")
 		}
-		w := &ciWait{app: a, arg: optionalArg(args), grace: grace, requiredOnly: required, started: a.cfg.Clock.Now(), isRequired: map[string]bool{}}
-		err := poll(cmd.Context(), a.cfg.Clock, timeout, w.look)
-		if err != nil && output.Classify(err).Code != output.Timeout {
-			return err
-		}
-		if err := out.Print(a.io, w.result()); err != nil {
-			return err
-		}
-		if err != nil {
-			return err
-		}
-		return w.outcome()
+		return runWait(cmd.Context(), a, out, timeout, &ciWait{app: a, arg: optionalArg(args), grace: grace, requiredOnly: required,
+			started: a.cfg.Clock.Now(), isRequired: map[string]bool{}})
 	}
 	return cmd
 }
@@ -318,7 +305,6 @@ func (w *ciWait) result() waitCIResult {
 		elapsed: w.cfg.Clock.Now().Sub(w.started)}
 }
 
-// outcome is the error a finished wait ends with.
 func (w *ciWait) outcome() error {
 	if w.seen.state() != ciConflict {
 		return ciOutcome(w.seen.checks)
