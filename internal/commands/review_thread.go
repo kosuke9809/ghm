@@ -8,6 +8,7 @@ import (
 	"regexp"
 	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/google/go-github/v93/github"
 	"github.com/spf13/cobra"
@@ -78,6 +79,11 @@ func (a *app) findThread(ctx context.Context, arg string) (threadTarget, *github
 	}
 	if err != nil {
 		return threadTarget{}, nil, err
+	}
+	// An id finds a thread in any repository, and the command writes there.
+	if !isRef && !strings.EqualFold(t.repo(), base.String()) {
+		return threadTarget{}, nil, output.UsageError(fmt.Sprintf("review thread %s is in %s, not in %s", arg, t.repo(), base),
+			fmt.Sprintf("pass -R %s to write there", t.repo()))
 	}
 	a.log.Repo, a.log.Target = t.repo(), "#"+strconv.Itoa(t.PullRequest.Number)
 	return t, c, nil

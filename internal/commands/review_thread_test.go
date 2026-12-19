@@ -133,16 +133,25 @@ func TestReviewReplyJSONAndAuditLog(t *testing.T) {
 	assertLogged(t, "o/r", map[string]any{"status": 201.0, "url": replyURL}, nil)
 }
 
-func TestReviewReplyGoesToTheRepositoryOfTheThread(t *testing.T) {
+func TestReviewWritesToAnotherRepositoryNeedItNamed(t *testing.T) {
 	githubRepo(t)
 	api := restAPI(t, threadWorld(threadNode("x/y", "T9", false, "31")))
 
-	got := run(t, opts{api: api.Server}, "review", "reply", "T9", "--body", "Done")
+	for _, args := range [][]string{{"review", "reply", "T9", "--body", "Done"}, {"review", "resolve", "T9"}} {
+		got := run(t, opts{api: api.Server}, args...)
+		if got.code != output.Usage || !strings.Contains(got.stderr, "-R x/y") {
+			t.Errorf("%s: got %d %q", args[1], got.code, got.stderr)
+		}
+	}
+	if sent := mutations(t, api); len(api.Writes())+len(sent) != 0 {
+		t.Fatalf("sent %v %v, want nothing", api.Writes(), sent)
+	}
+
+	got := run(t, opts{api: api.Server}, "review", "reply", "T9", "--body", "Done", "-R", "X/y")
 
 	if want := []string{`POST /repos/x/y/pulls/7/comments/31/replies {"body":"Done"}`}; got.code != output.OK || !reflect.DeepEqual(api.Writes(), want) {
 		t.Errorf("got %d %q, sent %q, want %q", got.code, got.stderr, api.Writes(), want)
 	}
-	assertLogged(t, "x/y", map[string]any{"status": 201.0, "url": replyURL}, nil)
 }
 
 func assertLogged(t *testing.T, repository string, result map[string]any, kind any) {
