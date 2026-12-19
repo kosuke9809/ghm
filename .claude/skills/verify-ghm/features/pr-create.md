@@ -29,7 +29,7 @@ Preconditions:
 
 ## Gotchas
 
-- Leaving out `--dry-run` sends the POST even without a TTY and without `--yes`, because `pr create` is in the remote-write category, not the irreversible one. A run on 2026-12-19 did this with `--head main`. GitHub refused it with 422 (no commits between main and main), and ghm exited 1 (`unexpected`).
+- Leaving out `--dry-run` sends the POST even without a TTY and without `--yes`, because `pr create` is in the remote-write category, not the irreversible one. A run on 2026-12-19 did this with `--head main`. GitHub refused it with 422 (no commits between main and main). ghm now exits 2 with kind `validation_failed` for any 422.
 - `{number}` in the dry-run plan is a placeholder, because the PR doesn't exist yet.
 - `--jq` isn't applied to the dry-run plan.
 - `--web` opens the user's browser. Don't use it.

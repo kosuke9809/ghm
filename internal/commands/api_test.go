@@ -263,14 +263,14 @@ func TestAPIErrorStatusPrintsTheBodyAndExitsWithItsCode(t *testing.T) {
 	if missing.code != output.NotFound || missing.stdout != `{"message":"Not Found"}` {
 		t.Errorf("404: got %d %q", missing.code, missing.stdout)
 	}
-	if invalid.code != output.Unexpected || invalid.stdout != `{"message":"Validation Failed"}` {
+	if invalid.code != output.Usage || invalid.stdout != `{"message":"Validation Failed"}` {
 		t.Errorf("422: got %d %q", invalid.code, invalid.stdout)
 	}
 	log := auditLog(t)
 	if len(log) != 1 {
 		t.Fatalf("audit log = %v, want only the POST", log)
 	}
-	if result, _ := log[0]["result"].(map[string]any); result["status"] != 422.0 || log[0]["error"] != "unexpected" {
+	if result, _ := log[0]["result"].(map[string]any); result["status"] != 422.0 || log[0]["error"] != "validation_failed" {
 		t.Errorf("audit line = %v", log[0])
 	}
 }

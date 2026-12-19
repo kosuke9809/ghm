@@ -65,6 +65,9 @@ func TestClassifyAPIResponses(t *testing.T) {
 		{"secondary rate limit", 429, http.Header{"Retry-After": {"30"}},
 			`{"message":"slow down","documentation_url":"https://docs.github.com/rest/using-the-rest-api/rate-limits-for-the-rest-api#about-secondary-rate-limits"}`,
 			output.RateLimited, "rate_limited", map[string]any{"retry_after_seconds": 30}},
+		{"validation failed", 422, nil,
+			`{"message":"Validation Failed","errors":[{"resource":"PullRequest","code":"custom","message":"No commits between main and main"}]}`,
+			output.Usage, "validation_failed", nil},
 		{"server error", 500, nil, `{}`, output.Unexpected, "unexpected", nil},
 	}
 	for _, tt := range tests {
