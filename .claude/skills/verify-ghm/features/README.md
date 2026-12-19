@@ -35,4 +35,5 @@ Each feature file starts with an H1 title and a paragraph that describes the beh
 - [CI status](./ci-status.md): `ci status` and its alias `pr checks`, with their exit codes.
 - [Wait for CI](./wait-ci.md): `wait ci` until the checks pass, fail, conflict or time out.
 - [Wait for a review](./wait-review.md): `wait review` until a login, Copilot or everyone requested has reviewed.
+- [Wait for a mergeable pull request](./wait-mergeable.md): `wait mergeable` until a PR is clean, cannot become so, or time runs out.
 - [API](./api.md): `ghm api` reads, the write gate, and the host guard.
