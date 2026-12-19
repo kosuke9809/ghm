@@ -139,9 +139,11 @@ var graphQLErrors = map[string]struct {
 	code       ExitCode
 	kind, hint string
 }{
-	"NOT_FOUND":    {NotFound, "not_found", "check the number or name; a private repository also looks missing when the credential cannot read it"},
-	"FORBIDDEN":    {Forbidden, "missing_scope", "the credential lacks a permission this request needs"},
-	"RATE_LIMITED": {RateLimited, "rate_limited", "wait a minute and try again"},
+	"NOT_FOUND":           {NotFound, "not_found", "check the number or name; a private repository also looks missing when the credential cannot read it"},
+	"FORBIDDEN":           {Forbidden, "missing_scope", "the credential lacks a permission this request needs"},
+	"INSUFFICIENT_SCOPES": {Forbidden, "missing_scope", "the credential lacks a permission this request needs"},
+	"UNPROCESSABLE":       {Usage, "validation_failed", "GitHub rejected a value in the request; the message says which"},
+	"RATE_LIMITED":        {RateLimited, "rate_limited", "wait a minute and try again"},
 }
 
 func classifyResponse(e *Error, resp *http.Response) {

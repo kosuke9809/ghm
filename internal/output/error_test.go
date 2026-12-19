@@ -92,6 +92,8 @@ func TestClassifyGraphQLErrors(t *testing.T) {
 	}{
 		{"NOT_FOUND", output.NotFound, "not_found"},
 		{"FORBIDDEN", output.Forbidden, "missing_scope"},
+		{"INSUFFICIENT_SCOPES", output.Forbidden, "missing_scope"},
+		{"UNPROCESSABLE", output.Usage, "validation_failed"},
 		{"RATE_LIMITED", output.RateLimited, "rate_limited"},
 		{"INTERNAL", output.Unexpected, "unexpected"},
 	}
