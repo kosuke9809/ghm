@@ -69,6 +69,7 @@ type commitCI struct {
 type ciWorld struct {
 	head, mergeable string
 	commits         map[string]commitCI
+	review          reviewWorld
 	// broken answers requests to the REST API in place of GitHub, those whose
 	// path ends in brokenPath.
 	broken     http.HandlerFunc
@@ -153,10 +154,13 @@ func (s *waitServer) count(call string) int {
 }
 
 func (g *ciWorld) rest(r *http.Request) (string, bool) {
+	if body, ok := g.review.rest(r); ok {
+		return body, true
+	}
 	q := r.URL.Query()
 	switch path := strings.TrimPrefix(r.URL.Path, "/repos/o/r"); {
 	case path == "/pulls/7":
-		return fmt.Sprintf(`{"number":7,"mergeable_state":%q,"base":{"ref":"main"},"head":{"ref":"feat/x","sha":%q,"repo":{"full_name":"o/r"}}}`, g.mergeable, g.head), true
+		return fmt.Sprintf(`{"number":7,"mergeable_state":%q,"base":{"ref":"main"},"head":{"ref":"feat/x","sha":%q,"repo":{"full_name":"o/r"}},%s}`, g.mergeable, g.head, g.review.requests()), true
 	case path == "/actions/runs":
 		var runs []string
 		for _, run := range g.commits[q.Get("head_sha")].runs {

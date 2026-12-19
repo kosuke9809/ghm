@@ -22,9 +22,9 @@ func newWait(a *app) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "wait",
 		Short:   "Wait for a pull request to get somewhere",
-		Example: "  ghm wait ci --timeout 9m",
+		Example: "  ghm wait ci --timeout 9m\n  ghm wait review --from copilot --timeout 9m",
 	}
-	cmd.AddCommand(newWaitCI(a))
+	cmd.AddCommand(newWaitCI(a), newWaitReview(a))
 	return cmd
 }
 
