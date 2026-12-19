@@ -56,7 +56,7 @@ func newRoot(a *app) *cobra.Command {
 	root := &cobra.Command{
 		Use:               "ghm",
 		Short:             "Work with GitHub using the credential git already has",
-		Example:           "  ghm doctor\n  ghm repo set-default owner/repo\n  ghm help exit-codes",
+		Example:           "  ghm doctor\n  ghm repo set-default owner/repo\n  ghm pr list --author @me\n  ghm help exit-codes",
 		Version:           a.cfg.Version,
 		SilenceErrors:     true,
 		SilenceUsage:      true,
@@ -67,7 +67,7 @@ func newRoot(a *app) *cobra.Command {
 	root.SetOut(a.io.Out)
 	root.SetErr(a.io.Err)
 	root.PersistentFlags().StringVarP(&a.repo, "repo", "R", "", "Select the base repository as `[HOST/]OWNER/REPO`")
-	root.AddCommand(newDoctor(a), newRepo(a), exitCodesTopic())
+	root.AddCommand(newDoctor(a), newRepo(a), newPR(a), exitCodesTopic())
 	markRunErrors(root)
 	return root
 }
