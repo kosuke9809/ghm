@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"reflect"
 	"slices"
 	"strings"
 	"text/tabwriter"
@@ -28,17 +29,17 @@ func System() IO {
 	return IO{In: os.Stdin, Out: os.Stdout, Err: os.Stderr, Interactive: term.IsTerminal(int(os.Stdin.Fd()))}
 }
 
-// Field is one named value of a result of type T. Table fields are the
-// columns of the human table.
+// Field is one named value of a result of type T. Table fields are what a
+// person sees: the columns of a list's table, or the lines of one object.
 type Field[T any] struct {
 	Name  string
 	Get   func(T) any
 	Table bool
 }
 
-// List prints rows of T as a table, or with --json as a JSON array of the
-// selected fields, filtered by --jq.
-type List[T any] struct {
+// format is what List and Object share: the fields, and the --json and --jq
+// flags that select and filter them.
+type format[T any] struct {
 	fields []Field[T]
 	json   jsonFlag
 	jq     jqFlag
@@ -46,21 +47,50 @@ type List[T any] struct {
 
 const allFields = "*"
 
-// BindList adds --json and --jq to cmd, and sets cmd.PreRunE to reject --jq
+// bind adds --json and --jq to cmd, and sets cmd.PreRunE to reject --jq
 // without --json.
-func BindList[T any](cmd *cobra.Command, fields []Field[T]) *List[T] {
-	l := &List[T]{fields: fields}
-	for _, f := range fields {
-		l.json.known = append(l.json.known, f.Name)
+func (f *format[T]) bind(cmd *cobra.Command) {
+	for _, field := range f.fields {
+		f.json.known = append(f.json.known, field.Name)
 	}
-	cmd.Flags().VarPF(&l.json, "json", "", "Output JSON with the comma-separated `fields`, or all fields when none are given").NoOptDefVal = allFields
-	cmd.Flags().Var(&l.jq, "jq", "Filter JSON output with a jq `expression`")
+	cmd.Flags().VarPF(&f.json, "json", "", "Output JSON with the comma-separated `fields`, or all fields when none are given").NoOptDefVal = allFields
+	cmd.Flags().Var(&f.jq, "jq", "Filter JSON output with a jq `expression`")
 	cmd.PreRunE = func(*cobra.Command, []string) error {
-		if l.jq.query != nil && !l.json.set {
+		if f.jq.query != nil && !f.json.set {
 			return UsageError("--jq requires --json", "add --json before --jq")
 		}
 		return nil
 	}
+}
+
+// JSON reports whether --json was given.
+func (f *format[T]) JSON() bool { return f.json.set }
+
+func (f *format[T]) appendObject(b []byte, v T) ([]byte, error) {
+	var members []member
+	for _, field := range f.fields {
+		if f.json.selected == nil || slices.Contains(f.json.selected, field.Name) {
+			members = append(members, member{field.Name, field.Get(v)})
+		}
+	}
+	return appendObject(b, members)
+}
+
+func (f *format[T]) write(w io.Writer, b []byte) error {
+	if f.jq.query == nil {
+		_, err := fmt.Fprintf(w, "%s\n", b)
+		return err
+	}
+	return runJQ(w, f.jq.query, b)
+}
+
+// List prints rows of T as a table, or with --json as a JSON array of the
+// selected fields, filtered by --jq.
+type List[T any] struct{ format[T] }
+
+func BindList[T any](cmd *cobra.Command, fields []Field[T]) *List[T] {
+	l := &List[T]{format[T]{fields: fields}}
+	l.bind(cmd)
 	return l
 }
 
@@ -68,32 +98,44 @@ func (l *List[T]) Print(io IO, rows []T) error {
 	if !l.json.set {
 		return table(io.Out, l.fields, rows)
 	}
-	var fields []Field[T]
-	for _, f := range l.fields {
-		if l.json.selected == nil || slices.Contains(l.json.selected, f.Name) {
-			fields = append(fields, f)
-		}
-	}
 	b := []byte{'['}
 	for i, row := range rows {
 		if i > 0 {
 			b = append(b, ',')
 		}
-		members := make([]member, len(fields))
-		for j, f := range fields {
-			members[j] = member{f.Name, f.Get(row)}
-		}
 		var err error
-		if b, err = appendObject(b, members); err != nil {
+		if b, err = l.appendObject(b, row); err != nil {
 			return err
 		}
 	}
-	b = append(b, ']')
-	if l.jq.query == nil {
-		_, err := fmt.Fprintf(io.Out, "%s\n", b)
+	return l.write(io.Out, append(b, ']'))
+}
+
+// Object prints one value of T as "name:<TAB>value" lines of its table
+// fields, or with --json as a JSON object of the selected fields, filtered by
+// --jq.
+type Object[T any] struct{ format[T] }
+
+func BindObject[T any](cmd *cobra.Command, fields []Field[T]) *Object[T] {
+	o := &Object[T]{format[T]{fields: fields}}
+	o.bind(cmd)
+	return o
+}
+
+func (o *Object[T]) Print(io IO, v T) error {
+	if !o.json.set {
+		for _, f := range o.fields {
+			if f.Table {
+				fmt.Fprintf(io.Out, "%s:\t%s\n", f.Name, text(f.Get(v)))
+			}
+		}
+		return nil
+	}
+	b, err := o.appendObject(nil, v)
+	if err != nil {
 		return err
 	}
-	return runJQ(io.Out, l.jq.query, b)
+	return o.write(io.Out, b)
 }
 
 func table[T any](w io.Writer, fields []Field[T], rows []T) error {
@@ -109,12 +151,28 @@ func table[T any](w io.Writer, fields []Field[T], rows []T) error {
 		var cells []string
 		for _, f := range fields {
 			if f.Table {
-				cells = append(cells, fmt.Sprint(f.Get(row)))
+				cells = append(cells, text(f.Get(row)))
 			}
 		}
 		fmt.Fprintln(tw, strings.Join(cells, "\t"))
 	}
 	return tw.Flush()
+}
+
+// text is v for a person to read: a nil pointer is empty, a pointer shows
+// what it points to, and text stops at its first line.
+func text(v any) string {
+	if rv := reflect.ValueOf(v); rv.Kind() == reflect.Pointer {
+		if rv.IsNil() {
+			return ""
+		}
+		v = rv.Elem().Interface()
+	}
+	s, _, cut := strings.Cut(fmt.Sprint(v), "\n")
+	if cut {
+		s += " …"
+	}
+	return s
 }
 
 func runJQ(w io.Writer, q *gojq.Query, data []byte) error {
