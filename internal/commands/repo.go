@@ -24,7 +24,7 @@ func newRepo(a *app) *cobra.Command {
 }
 
 func newSetDefault(a *app) *cobra.Command {
-	var view, unset, dryRun bool
+	var view, unset bool
 	cmd := &cobra.Command{
 		Use:   "set-default [<owner/repo>]",
 		Short: "Record the base repository for this git repository",
@@ -53,13 +53,13 @@ func newSetDefault(a *app) *cobra.Command {
 			case view:
 				return a.viewDefault(ctx)
 			case unset:
-				return a.unsetDefault(ctx, dryRun)
+				return a.unsetDefault(ctx)
 			}
 			r, err := a.pickDefault(ctx, target)
 			if err != nil {
 				return err
 			}
-			if dryRun {
+			if a.dryRun {
 				fmt.Fprintf(a.io.Out, "would set git config ghm.base-repo to %s\n", r)
 				return nil
 			}
@@ -72,7 +72,6 @@ func newSetDefault(a *app) *cobra.Command {
 	}
 	cmd.Flags().BoolVar(&view, "view", false, "Print the recorded base repository")
 	cmd.Flags().BoolVar(&unset, "unset", false, "Remove the recorded base repository")
-	cmd.Flags().BoolVar(&dryRun, "dry-run", false, "Print what would change without changing it")
 	_ = cmd.Flags().SetAnnotation("view", categoryKey, []string{categoryRead})
 	cmd.MarkFlagsMutuallyExclusive("view", "unset")
 	return cmd
@@ -91,8 +90,8 @@ func (a *app) viewDefault(ctx context.Context) error {
 	return nil
 }
 
-func (a *app) unsetDefault(ctx context.Context, dryRun bool) error {
-	if dryRun {
+func (a *app) unsetDefault(ctx context.Context) error {
+	if a.dryRun {
 		fmt.Fprintln(a.io.Out, "would unset git config ghm.base-repo")
 		return nil
 	}

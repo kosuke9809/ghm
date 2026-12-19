@@ -32,15 +32,20 @@ type Config struct {
 }
 
 type app struct {
-	io   output.IO
-	cfg  Config
-	repo string
+	io          output.IO
+	cfg         Config
+	repo        string
+	dryRun, yes bool
 }
 
 // Run runs ghm with args, prints any error to io.Err, and returns the exit
 // code.
 func Run(ctx context.Context, io output.IO, args []string, cfg Config) output.ExitCode {
-	root := newRoot(&app{io: io, cfg: cfg})
+	a := &app{io: io, cfg: cfg}
+	return a.execute(ctx, newRoot(a), args)
+}
+
+func (a *app) execute(ctx context.Context, root *cobra.Command, args []string) output.ExitCode {
 	if cmd, _, err := root.Find(args); err == nil {
 		args = output.JSONArgs(cmd, args)
 	}
@@ -50,7 +55,7 @@ func Run(ctx context.Context, io output.IO, args []string, cfg Config) output.Ex
 		return output.OK
 	}
 	e := classify(cmd, err)
-	output.PrintError(io.Err, e, output.WantsJSON(args))
+	output.PrintError(a.io.Err, e, output.WantsJSON(args))
 	return e.Code
 }
 
@@ -63,6 +68,7 @@ func newRoot(a *app) *cobra.Command {
 		SilenceErrors:     true,
 		SilenceUsage:      true,
 		CompletionOptions: cobra.CompletionOptions{DisableDefaultCmd: true},
+		PersistentPreRunE: func(cmd *cobra.Command, _ []string) error { return a.confirm(cmd) },
 	}
 	root.SetVersionTemplate(fmt.Sprintf("ghm version {{.Version}}\nschema_version %d\n", output.SchemaVersion))
 	root.SetIn(a.io.In)
@@ -70,6 +76,7 @@ func newRoot(a *app) *cobra.Command {
 	root.SetErr(a.io.Err)
 	root.PersistentFlags().StringVarP(&a.repo, "repo", "R", "", "Select the base repository as `[HOST/]OWNER/REPO`")
 	root.AddCommand(newDoctor(a), newRepo(a), newPR(a), newIssue(a), newCI(a), newReview(a), exitCodesTopic())
+	guardWrites(a, root)
 	markRunErrors(root)
 	return root
 }

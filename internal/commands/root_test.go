@@ -81,3 +81,11 @@ func TestErrorsAreJSONWhenJSONIsAsked(t *testing.T) {
 		t.Errorf("got %d %v", got.code, e)
 	}
 }
+
+func TestReadOnlyCommandsTakeNoDryRun(t *testing.T) {
+	got := run(t, opts{}, "pr", "list", "--dry-run")
+
+	if got.code != output.Usage || !strings.Contains(got.stderr, "--dry-run") {
+		t.Errorf("got %d %q, want 2 naming the flag", got.code, got.stderr)
+	}
+}
