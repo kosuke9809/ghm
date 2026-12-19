@@ -117,12 +117,17 @@ func ciChecks(contexts []checkContext, requiredOnly bool) []ciCheck {
 	return rows
 }
 
-// summary counts rows by bucket, such as "3 pass, 1 pending", or says none.
-func summary(rows []ciCheck) string {
+func countBuckets(rows []ciCheck) map[string]int {
 	counts := map[string]int{}
 	for _, r := range rows {
 		counts[r.Bucket]++
 	}
+	return counts
+}
+
+// summary counts rows by bucket, such as "3 pass, 1 pending", or says none.
+func summary(rows []ciCheck) string {
+	counts := countBuckets(rows)
 	var parts []string
 	for _, b := range bucketOrder {
 		if n := counts[b]; n > 0 {

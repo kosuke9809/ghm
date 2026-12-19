@@ -24,7 +24,7 @@ func newPR(a *app) *cobra.Command {
 		Short:   "Work with pull requests",
 		Example: "  ghm pr list --author @me\n  ghm pr view 123",
 	}
-	cmd.AddCommand(newPRList(a), newPRView(a))
+	cmd.AddCommand(newPRList(a), newPRView(a), newCIStatus(a, "checks"))
 	return cmd
 }
 
