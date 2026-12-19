@@ -19,9 +19,9 @@ func newIssue(a *app) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "issue",
 		Short:   "Work with issues",
-		Example: "  ghm issue list --assignee @me\n  ghm issue view 123",
+		Example: "  ghm issue list --assignee @me\n  ghm issue view 123\n  ghm issue comment 123 --body \"Fixed in v1.2\"",
 	}
-	cmd.AddCommand(newIssueList(a), newIssueView(a))
+	cmd.AddCommand(newIssueList(a), newIssueView(a), newIssueComment(a))
 	return cmd
 }
 
