@@ -2,6 +2,7 @@ package commands_test
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http/httptest"
@@ -19,7 +20,10 @@ type opts struct {
 	stdin       string
 	interactive bool
 	terminal    bool
+	errTerminal bool
 	browse      func(url string) error
+	clock       commands.Clock
+	ctx         context.Context
 }
 
 type result struct {
@@ -30,12 +34,16 @@ type result struct {
 func run(t *testing.T, o opts, args ...string) result {
 	t.Helper()
 	var stdout, stderr bytes.Buffer
-	cfg := commands.Config{Version: "test", Browse: o.browse}
+	cfg := commands.Config{Version: "test", Browse: o.browse, Clock: o.clock}
 	if o.api != nil {
 		cfg.ClientOptions = []ghclient.Option{ghclient.WithURLs(o.api.URL+"/", o.api.URL+"/")}
 	}
-	io := output.IO{In: strings.NewReader(o.stdin), Out: &stdout, Err: &stderr, Interactive: o.interactive, Terminal: o.terminal}
-	code := commands.Run(t.Context(), io, args, cfg)
+	io := output.IO{In: strings.NewReader(o.stdin), Out: &stdout, Err: &stderr, Interactive: o.interactive, Terminal: o.terminal, ErrTerminal: o.errTerminal}
+	ctx := o.ctx
+	if ctx == nil {
+		ctx = t.Context()
+	}
+	code := commands.Run(ctx, io, args, cfg)
 	return result{code, stdout.String(), stderr.String()}
 }
 

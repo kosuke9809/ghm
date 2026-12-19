@@ -1,0 +1,116 @@
+package commands
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"maps"
+	"net"
+	"net/http"
+	"net/url"
+	"strconv"
+	"time"
+
+	"github.com/google/go-github/v93/github"
+	"github.com/spf13/cobra"
+
+	"github.com/kosuke9809/ghm/internal/ghclient"
+	"github.com/kosuke9809/ghm/internal/output"
+)
+
+func newWait(a *app) *cobra.Command {
+	cmd := &cobra.Command{
+		Use:     "wait",
+		Short:   "Wait for a pull request to get somewhere",
+		Example: "  ghm wait ci --timeout 9m",
+	}
+	cmd.AddCommand(newWaitCI(a))
+	return cmd
+}
+
+// Clock is the time that wait measures and sleeps by.
+type Clock interface {
+	Now() time.Time
+	// Sleep returns early with ctx's error when ctx is done.
+	Sleep(ctx context.Context, d time.Duration) error
+}
+
+type systemClock struct{}
+
+func (systemClock) Now() time.Time { return time.Now() }
+
+func (systemClock) Sleep(ctx context.Context, d time.Duration) error {
+	select {
+	case <-time.After(d):
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+}
+
+const (
+	// pollStep is the first interval, and how much each one adds to the last.
+	pollStep    = 10 * time.Second
+	maxInterval = time.Minute
+	// requestTimeout is also how far a hanging request can take wait past
+	// its --timeout.
+	requestTimeout = 15 * time.Second
+)
+
+// poll calls look at growing intervals until it is done, fails for good, or
+// timeout has passed, when it looks one last time. A look that is not done may
+// ask to be called again sooner than the interval, after again.
+func poll(ctx context.Context, clock Clock, timeout time.Duration, look func(context.Context) (done bool, again time.Duration, err error)) error {
+	deadline := clock.Now().Add(timeout)
+	for interval := pollStep; ; interval = min(interval+pollStep, maxInterval) {
+		done, again, err := look(ctx)
+		if done || (err != nil && !transient(err)) {
+			return err
+		}
+		left := deadline.Sub(clock.Now())
+		if left <= 0 {
+			timedOut := &output.Error{Code: output.Timeout, Kind: "timeout", Message: fmt.Sprintf("timed out after %s", timeout),
+				Hint: "run the same command again to keep waiting"}
+			if err != nil {
+				timedOut.Message += ": " + err.Error()
+			}
+			return timedOut
+		}
+		sleep := min(interval, left)
+		if again > 0 {
+			sleep = min(sleep, again)
+		}
+		if err := clock.Sleep(ctx, sleep); err != nil {
+			return err
+		}
+	}
+}
+
+// transient reports whether err, a network failure or a 5xx, may go away by
+// itself.
+func transient(err error) bool {
+	if resp, ok := errors.AsType[*github.ErrorResponse](err); ok {
+		return resp.Response.StatusCode >= http.StatusInternalServerError
+	}
+	_, ok := errors.AsType[net.Error](err)
+	return ok
+}
+
+// getPages collects the items of every page of path.
+func getPages[P, T any](ctx context.Context, api *ghclient.Conditional, path string, query url.Values, items func(P) []T) ([]T, error) {
+	const perPage = 100
+	var all []T
+	for page := 1; ; page++ {
+		q := url.Values{"per_page": {strconv.Itoa(perPage)}, "page": {strconv.Itoa(page)}}
+		maps.Copy(q, query)
+		var p P
+		if err := api.Get(ctx, path+"?"+q.Encode(), &p); err != nil {
+			return nil, err
+		}
+		got := items(p)
+		all = append(all, got...)
+		if len(got) < perPage {
+			return all, nil
+		}
+	}
+}

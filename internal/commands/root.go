@@ -33,6 +33,8 @@ type Config struct {
 	ClientOptions []ghclient.Option
 	// Browse opens a URL. Nil opens the system browser.
 	Browse func(url string) error
+	// Clock is what wait measures time with. Nil is the system clock.
+	Clock Clock
 }
 
 type app struct {
@@ -51,6 +53,9 @@ type app struct {
 // Run runs ghm with args, prints any error to io.Err, and returns the exit
 // code.
 func Run(ctx context.Context, io output.IO, args []string, cfg Config) output.ExitCode {
+	if cfg.Clock == nil {
+		cfg.Clock = systemClock{}
+	}
 	a := &app{io: io, cfg: cfg}
 	return a.execute(ctx, newRoot(a), args)
 }
@@ -105,7 +110,7 @@ func newRoot(a *app) *cobra.Command {
 	root.SetOut(a.io.Out)
 	root.SetErr(a.io.Err)
 	root.PersistentFlags().StringVarP(&a.repo, "repo", "R", "", "Select the base repository as `[HOST/]OWNER/REPO`")
-	root.AddCommand(newDoctor(a), newRepo(a), newPR(a), newIssue(a), newCI(a), newReview(a), newAPI(a), exitCodesTopic())
+	root.AddCommand(newDoctor(a), newRepo(a), newPR(a), newIssue(a), newCI(a), newWait(a), newReview(a), newAPI(a), exitCodesTopic())
 	guardWrites(a, root)
 	markRunErrors(root)
 	return root

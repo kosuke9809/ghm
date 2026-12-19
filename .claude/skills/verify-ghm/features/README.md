@@ -33,4 +33,5 @@ Each feature file starts with an H1 title and a paragraph that describes the beh
 - [Read pull requests](./pr-read.md): `pr list` and `pr view`, as text and as JSON.
 - [Create a pull request](./pr-create.md): the dry-run plan, the unpushed-branch stop, and returning the existing PR.
 - [CI status](./ci-status.md): `ci status` and its alias `pr checks`, with their exit codes.
+- [Wait for CI](./wait-ci.md): `wait ci` until the checks pass, fail, conflict or time out.
 - [API](./api.md): `ghm api` reads, the write gate, and the host guard.
