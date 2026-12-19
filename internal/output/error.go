@@ -180,6 +180,9 @@ func classifyResponse(e *Error, resp *http.Response) {
 	case http.StatusNotFound:
 		e.Code, e.Kind = NotFound, "not_found"
 		e.Hint = "check the name; a private repository also looks missing when the credential cannot read it"
+	case http.StatusUnprocessableEntity:
+		e.Code, e.Kind = Usage, "validation_failed"
+		e.Hint = "GitHub rejected a value in the request; the message says which"
 	}
 }
 
