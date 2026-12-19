@@ -43,7 +43,9 @@ GHM_VERIFY_RUN=<id> $S run <label> -- <ghm args...>
 GHM_VERIFY_RUN=<id> $S run <label> --tty -- <ghm args...>   # under a pseudo-terminal
 ```
 
-`run` executes `<run>/bin/ghm <args>` in the clone, with stdin closed. That means no TTY, which is how an agent runs ghm. Use `--tty` to see the human-facing output, such as tables, color and the y/N prompt. The prompt gets no answer under `--tty`, so a command that waits for confirmation reads EOF and stops.
+`run` executes `<run>/bin/ghm <args>` in the clone, with stdin closed. That means no TTY, which is how an agent runs ghm. Use `--tty` to see the human-facing output, such as tables, color and the y/N prompt. Under `--tty`, stdout goes to the pseudo-terminal and is saved to `stdout` with `\r\n` line endings, while stderr is saved on its own to `stderr`. The prompt gets no answer, so a command that waits for confirmation reads EOF and stops. `--tty` uses `script(1)` and works with both the util-linux version (Linux) and the BSD version (macOS).
+
+A label may contain only letters, digits, `.`, `_` and `-`.
 
 The feature recipes are in [features/README.md](features/README.md). If the map lists several entry points for a feature, prove each one.
 
