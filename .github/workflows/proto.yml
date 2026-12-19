@@ -1,0 +1,13 @@
+name: proto
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  broken:
+    runs-on: ubuntu-latest
+    steps:
+      - run: exit 1
+  slow:
+    runs-on: ubuntu-latest
+    steps:
+      - run: sleep 90
