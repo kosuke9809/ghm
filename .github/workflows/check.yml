@@ -12,61 +12,27 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          echo "go test ./..."
-          sleep 0.$RANDOM
           printf -- '--- FAIL: TestSame (0.%02ds)\n    same_test.go:12: got 1, want 2\nFAIL\nFAIL\tgithub.com/kosuke9809/ghm/internal/same\t0.%03ds\n' $((RANDOM % 100)) $((RANDOM % 1000))
           exit 1
-  setup:
+  other:
     runs-on: ubuntu-latest
-    outputs:
-      legs: ${{ steps.none.outputs.legs }}
-    steps:
-      - run: echo ok
-  no-step:
-    needs: setup
-    strategy:
-      matrix:
-        leg: ${{ fromJSON(needs.setup.outputs.legs) }}
-    runs-on: ubuntu-latest
-    steps:
-      - run: echo never
-  bad-action:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: kosuke9809/no-such-action@v1
-  bad-container:
-    runs-on: ubuntu-latest
-    container: ghcr.io/kosuke9809/no-such-image:1
-    steps:
-      - run: echo never
-  over-time:
-    runs-on: ubuntu-latest
-    timeout-minutes: 1
     steps:
       - run: |
-          echo "working"
-          sleep 200
-  two-steps:
+          seq -f 'log line %g' 80
+          echo "config.yaml: missing key 'name'"
+          exit 3
+  queue-1:
     runs-on: ubuntu-latest
+    concurrency: proto-logs
     steps:
-      - uses: actions/checkout@v5
-      - name: tolerated
-        continue-on-error: true
-        run: |
-          echo "::error::a tolerated error"
-          exit 1
-      - name: first failure
-        run: |
-          echo "first says why"
-          exit 1
-      - name: second failure
-        if: always()
-        run: |
-          echo "second says why"
-          exit 1
-      - uses: ./.github/actions/inner
-        if: always()
-  slow:
+      - run: sleep 20
+  queue-2:
     runs-on: ubuntu-latest
+    concurrency: proto-logs
     steps:
-      - run: sleep 420
+      - run: sleep 20
+  queue-3:
+    runs-on: ubuntu-latest
+    concurrency: proto-logs
+    steps:
+      - run: sleep 20
