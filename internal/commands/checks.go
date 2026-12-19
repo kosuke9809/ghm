@@ -54,6 +54,15 @@ func rollup(contexts []checkContext) []map[string]any {
 	return out
 }
 
+// key is the same for every run of one check.
+func (c checkContext) key() string {
+	if c.Context != "" {
+		return "status " + c.Context
+	}
+	run := c.CheckSuite.WorkflowRun
+	return strings.Join([]string{"run", c.Name, run.Workflow.Name, run.Event}, " ")
+}
+
 // ciCheck is one row of gh pr checks.
 type ciCheck struct {
 	Name, State, Bucket, Link, Workflow, Description, Event string
@@ -86,14 +95,10 @@ func ciChecks(contexts []checkContext, requiredOnly bool) []ciCheck {
 	rows := []ciCheck{}
 	for _, c := range latest {
 		run := c.CheckSuite.WorkflowRun
-		key := "status " + c.Context
-		if c.Context == "" {
-			key = strings.Join([]string{"run", c.Name, run.Workflow.Name, run.Event}, " ")
-		}
-		if seen[key] {
+		if seen[c.key()] {
 			continue
 		}
-		seen[key] = true
+		seen[c.key()] = true
 		if requiredOnly && !c.IsRequired {
 			continue
 		}
@@ -115,6 +120,31 @@ func ciChecks(contexts []checkContext, requiredOnly bool) []ciCheck {
 		})
 	}
 	return rows
+}
+
+// ciState is what the checks of a commit add up to.
+type ciState string
+
+const (
+	ciNone    ciState = "none"
+	ciPending ciState = "pending"
+	ciPassed  ciState = "passed"
+	ciFailed  ciState = "failed"
+)
+
+// stateOf judges rows. One failure or cancellation fails them all, even
+// while others are pending.
+func stateOf(rows []ciCheck) ciState {
+	counts := countBuckets(rows)
+	switch {
+	case counts["fail"]+counts["cancel"] > 0:
+		return ciFailed
+	case counts["pending"] > 0:
+		return ciPending
+	case len(rows) == 0:
+		return ciNone
+	}
+	return ciPassed
 }
 
 func countBuckets(rows []ciCheck) map[string]int {

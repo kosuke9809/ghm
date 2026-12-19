@@ -1,6 +1,7 @@
 package commands
 
 import (
+	"context"
 	"fmt"
 
 	"github.com/spf13/cobra"
@@ -62,18 +63,7 @@ func newCIStatus(a *app, use string) *cobra.Command {
 		if err != nil {
 			return err
 		}
-		contexts, err := paginate(0, func(first int, after *string) (connection[checkContext], error) {
-			vars := t.vars()
-			vars["first"], vars["after"] = first, after
-			var data struct {
-				Repository struct{ PullRequest pullRequest }
-			}
-			err := ghclient.GraphQL(ctx, t.client, ciStatusQuery, vars, &data)
-			if commits := data.Repository.PullRequest.Commits.Nodes; len(commits) > 0 {
-				return commits[0].Commit.StatusCheckRollup.Contexts, err
-			}
-			return connection[checkContext]{}, err
-		})
+		contexts, err := t.checkContexts(ctx)
 		if err != nil {
 			return err
 		}
@@ -86,13 +76,30 @@ func newCIStatus(a *app, use string) *cobra.Command {
 	return cmd
 }
 
+// checkContexts are all the checks of t's head commit.
+func (t prTarget) checkContexts(ctx context.Context) ([]checkContext, error) {
+	return paginate(0, func(first int, after *string) (connection[checkContext], error) {
+		vars := t.vars()
+		vars["first"], vars["after"] = first, after
+		var data struct {
+			Repository struct{ PullRequest pullRequest }
+		}
+		err := ghclient.GraphQL(ctx, t.client, ciStatusQuery, vars, &data)
+		if commits := data.Repository.PullRequest.Commits.Nodes; len(commits) > 0 {
+			return commits[0].Commit.StatusCheckRollup.Contexts, err
+		}
+		return connection[checkContext]{}, err
+	})
+}
+
 func ciOutcome(rows []ciCheck) error {
 	counts := countBuckets(rows)
-	if n := counts["fail"] + counts["cancel"]; n > 0 {
-		return &output.Error{Code: output.CIFailed, Kind: "ci_failed", Message: fmt.Sprintf("%d of %d checks failed", n, len(rows))}
-	}
-	if n := counts["pending"]; n > 0 {
-		return &output.Error{Code: output.Pending, Kind: "pending", Message: fmt.Sprintf("%d of %d checks are still pending", n, len(rows)),
+	switch stateOf(rows) {
+	case ciFailed:
+		return &output.Error{Code: output.CIFailed, Kind: "ci_failed",
+			Message: fmt.Sprintf("%d of %d checks failed", counts["fail"]+counts["cancel"], len(rows))}
+	case ciPending:
+		return &output.Error{Code: output.Pending, Kind: "pending", Message: fmt.Sprintf("%d of %d checks are still pending", counts["pending"], len(rows)),
 			Hint: "use `ghm wait ci` to wait"}
 	}
 	return nil
