@@ -14,9 +14,9 @@ func newCI(a *app) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "ci",
 		Short:   "Work with CI checks",
-		Example: "  ghm ci status\n  ghm ci status 123 --required",
+		Example: "  ghm ci status\n  ghm ci status 123 --required\n  ghm ci logs",
 	}
-	cmd.AddCommand(newCIStatus(a, "status"))
+	cmd.AddCommand(newCIStatus(a, "status"), newCILogs(a))
 	return cmd
 }
 

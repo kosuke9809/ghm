@@ -127,11 +127,7 @@ func BindObject[T any](cmd *cobra.Command, fields []Field[T]) *Object[T] {
 
 func (o *Object[T]) Print(io IO, v T) error {
 	if !o.json.set {
-		for _, f := range o.fields {
-			if f.Table {
-				fmt.Fprintf(io.Out, "%s:\t%s\n", f.Name, text(f.Get(v)))
-			}
-		}
+		PrintFields(io.Out, o.fields, v)
 		return nil
 	}
 	b, err := o.appendObject(nil, v)
@@ -139,6 +135,15 @@ func (o *Object[T]) Print(io IO, v T) error {
 		return err
 	}
 	return o.write(io.Out, b)
+}
+
+// PrintFields prints v as "name:<TAB>value" lines of its table fields.
+func PrintFields[T any](w io.Writer, fields []Field[T], v T) {
+	for _, f := range fields {
+		if f.Table {
+			fmt.Fprintf(w, "%s:\t%s\n", f.Name, text(f.Get(v)))
+		}
+	}
 }
 
 func table[T any](w io.Writer, fields []Field[T], rows []T) error {

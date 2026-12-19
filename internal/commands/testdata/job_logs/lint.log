@@ -1,0 +1,33 @@
+﻿2026-12-19T13:28:51.9989376Z Current runner version: '2.338.2'
+2026-12-19T13:28:52.9721809Z ##[group]Run actions/checkout@v5
+2026-12-19T13:28:52.9722693Z with:
+2026-12-19T13:28:52.9723154Z   repository: kosuke9809/ghm
+2026-12-19T13:28:52.9735478Z ##[endgroup]
+2026-12-19T13:28:53.6092464Z ##[group]Run actions/setup-go@v6
+2026-12-19T13:28:53.6093540Z with:
+2026-12-19T13:28:53.6094370Z   go-version-file: go.mod
+2026-12-19T13:28:53.6095299Z   check-latest: false
+2026-12-19T13:28:53.6102952Z   token: ***
+2026-12-19T13:28:53.6103789Z   cache: true
+2026-12-19T13:28:53.6104616Z ##[endgroup]
+2026-12-19T13:28:58.5170505Z ##[group]Run make check
+2026-12-19T13:28:58.5170939Z [36;1mmake check[0m
+2026-12-19T13:28:58.5202595Z shell: /usr/bin/bash -e {0}
+2026-12-19T13:28:58.5202962Z env:
+2026-12-19T13:28:58.5203352Z   GOTOOLCHAIN: local
+2026-12-19T13:28:58.5203629Z ##[endgroup]
+2026-12-19T13:28:58.5703961Z go mod tidy -diff
+2026-12-19T13:29:02.5294750Z go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0 fmt --diff
+2026-12-19T13:29:06.8418719Z go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0 run
+2026-12-19T13:29:14.1388168Z ##[error]internal/audit/audit.go:53:10: Error return value of `os.Chmod` is not checked (errcheck)
+2026-12-19T13:29:14.1396254Z 	os.Chmod(dir, 0o700)
+2026-12-19T13:29:14.1396833Z 	        ^
+2026-12-19T13:29:14.1397164Z 1 issues:
+2026-12-19T13:29:14.1397523Z * errcheck: 1
+2026-12-19T13:29:14.1602716Z exit status 1
+2026-12-19T13:29:14.1658536Z make: *** [Makefile:19: lint] Error 1
+2026-12-19T13:29:14.1669405Z ##[error]Process completed with exit code 2.
+2026-12-19T13:29:14.1809513Z Post job cleanup.
+2026-12-19T13:29:14.2595183Z [command]/usr/bin/git version
+2026-12-19T13:29:14.2630721Z git version 2.56.1
+2026-12-19T13:29:14.2661094Z Temporarily overriding HOME='/home/runner/work/_temp/6e1b5e10-f0a0-492a-a08c-19d311f24d61' before making global git config changes

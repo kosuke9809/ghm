@@ -60,6 +60,9 @@ func TestAPIRedirectToAnotherHostIsNotAUsageErrorAndHidesItsQuery(t *testing.T) 
 			if got.code != output.Unexpected {
 				t.Errorf("got %d %q, want 1", got.code, got.stderr)
 			}
+			if tt.kind == "redirect_refused" && !strings.Contains(got.stderr, "ghm ci logs") {
+				t.Errorf("stderr = %q, want a hint naming ghm ci logs", got.stderr)
+			}
 			assertNoSignature(t, got)
 			assertNoSecret(t, got)
 			if len(tt.args) > 2 {

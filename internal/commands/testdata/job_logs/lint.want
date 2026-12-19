@@ -1,0 +1,5 @@
+go mod tidy -diff
+go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0 fmt --diff
+go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0 run
+##[error]internal/audit/audit.go:53:10: Error return value of `os.Chmod` is not checked (errcheck)
+make: *** [Makefile:19: lint] Error 1

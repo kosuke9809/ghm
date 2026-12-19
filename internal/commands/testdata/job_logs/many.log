@@ -1,0 +1,161 @@
+﻿2026-12-19T13:43:31.3397203Z Current runner version: '2.338.2'
+2026-12-19T13:43:32.3710975Z ##[group]Run actions/checkout@v5
+2026-12-19T13:43:32.3711478Z with:
+2026-12-19T13:43:32.3711751Z   repository: kosuke9809/ghm
+2026-12-19T13:43:32.3718350Z ##[endgroup]
+2026-12-19T13:43:33.0063967Z ##[group]Run actions/setup-go@v6
+2026-12-19T13:43:33.0064639Z with:
+2026-12-19T13:43:33.0065173Z   go-version-file: go.mod
+2026-12-19T13:43:33.0065786Z   check-latest: false
+2026-12-19T13:43:33.0070951Z   token: ***
+2026-12-19T13:43:33.0071464Z   cache: true
+2026-12-19T13:43:33.0071977Z ##[endgroup]
+2026-12-19T13:43:38.4893355Z ##[group]Run make check
+2026-12-19T13:43:38.4893625Z [36;1mmake check[0m
+2026-12-19T13:43:38.4929784Z shell: /usr/bin/bash -e {0}
+2026-12-19T13:43:38.4929989Z env:
+2026-12-19T13:43:38.4930113Z   GOTOOLCHAIN: local
+2026-12-19T13:43:38.4930244Z ##[endgroup]
+2026-12-19T13:43:38.5687760Z go mod tidy -diff
+2026-12-19T13:43:42.4806331Z go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0 fmt --diff
+2026-12-19T13:43:44.2812824Z go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0 run
+2026-12-19T13:43:49.3742042Z 0 issues.
+2026-12-19T13:43:49.4153581Z go test -race -count=1 ./...
+2026-12-19T13:43:50.5373771Z ?   	github.com/kosuke9809/ghm/cmd/ghm	[no test files]
+2026-12-19T13:43:51.5543184Z ok  	github.com/kosuke9809/ghm/internal/audit	1.016s
+2026-12-19T13:43:51.6083155Z ok  	github.com/kosuke9809/ghm/internal/auth	1.063s
+2026-12-19T13:43:51.6083722Z ?   	github.com/kosuke9809/ghm/internal/auth/authtest	[no test files]
+2026-12-19T13:43:58.1099024Z ok  	github.com/kosuke9809/ghm/internal/commands	6.055s
+2026-12-19T13:43:58.1099388Z --- FAIL: TestProtoMany (0.00s)
+2026-12-19T13:43:58.1099908Z     proto_test.go:7: case 0: got 0, want 1
+2026-12-19T13:43:58.1100240Z     proto_test.go:7: case 1: got 1, want 2
+2026-12-19T13:43:58.1100766Z     proto_test.go:7: case 2: got 2, want 3
+2026-12-19T13:43:58.1101060Z     proto_test.go:7: case 3: got 3, want 4
+2026-12-19T13:43:58.1101359Z     proto_test.go:7: case 4: got 4, want 5
+2026-12-19T13:43:58.1101681Z     proto_test.go:7: case 5: got 5, want 6
+2026-12-19T13:43:58.1101964Z     proto_test.go:7: case 6: got 6, want 7
+2026-12-19T13:43:58.1102244Z     proto_test.go:7: case 7: got 7, want 8
+2026-12-19T13:43:58.1102534Z     proto_test.go:7: case 8: got 8, want 9
+2026-12-19T13:43:58.1103012Z     proto_test.go:7: case 9: got 9, want 10
+2026-12-19T13:43:58.1103322Z     proto_test.go:7: case 10: got 10, want 11
+2026-12-19T13:43:58.1103632Z     proto_test.go:7: case 11: got 11, want 12
+2026-12-19T13:43:58.1103930Z     proto_test.go:7: case 12: got 12, want 13
+2026-12-19T13:43:58.1104233Z     proto_test.go:7: case 13: got 13, want 14
+2026-12-19T13:43:58.1104548Z     proto_test.go:7: case 14: got 14, want 15
+2026-12-19T13:43:58.1104863Z     proto_test.go:7: case 15: got 15, want 16
+2026-12-19T13:43:58.1105162Z     proto_test.go:7: case 16: got 16, want 17
+2026-12-19T13:43:58.1105470Z     proto_test.go:7: case 17: got 17, want 18
+2026-12-19T13:43:58.1105780Z     proto_test.go:7: case 18: got 18, want 19
+2026-12-19T13:43:58.1106232Z     proto_test.go:7: case 19: got 19, want 20
+2026-12-19T13:43:58.1106611Z     proto_test.go:7: case 20: got 20, want 21
+2026-12-19T13:43:58.1106949Z     proto_test.go:7: case 21: got 21, want 22
+2026-12-19T13:43:58.1107255Z     proto_test.go:7: case 22: got 22, want 23
+2026-12-19T13:43:58.1107548Z     proto_test.go:7: case 23: got 23, want 24
+2026-12-19T13:43:58.1107856Z     proto_test.go:7: case 24: got 24, want 25
+2026-12-19T13:43:58.1108146Z     proto_test.go:7: case 25: got 25, want 26
+2026-12-19T13:43:58.1108461Z     proto_test.go:7: case 26: got 26, want 27
+2026-12-19T13:43:58.1108760Z     proto_test.go:7: case 27: got 27, want 28
+2026-12-19T13:43:58.1109041Z     proto_test.go:7: case 28: got 28, want 29
+2026-12-19T13:43:58.1109505Z     proto_test.go:7: case 29: got 29, want 30
+2026-12-19T13:43:58.1109694Z     proto_test.go:7: case 30: got 30, want 31
+2026-12-19T13:43:58.1109879Z     proto_test.go:7: case 31: got 31, want 32
+2026-12-19T13:43:58.1110072Z     proto_test.go:7: case 32: got 32, want 33
+2026-12-19T13:43:58.1110259Z     proto_test.go:7: case 33: got 33, want 34
+2026-12-19T13:43:58.1110450Z     proto_test.go:7: case 34: got 34, want 35
+2026-12-19T13:43:58.1110639Z     proto_test.go:7: case 35: got 35, want 36
+2026-12-19T13:43:58.1110832Z     proto_test.go:7: case 36: got 36, want 37
+2026-12-19T13:43:58.1111020Z     proto_test.go:7: case 37: got 37, want 38
+2026-12-19T13:43:58.1111206Z     proto_test.go:7: case 38: got 38, want 39
+2026-12-19T13:43:58.1111566Z     proto_test.go:7: case 39: got 39, want 40
+2026-12-19T13:43:58.1111760Z     proto_test.go:7: case 40: got 40, want 41
+2026-12-19T13:43:58.1111946Z     proto_test.go:7: case 41: got 41, want 42
+2026-12-19T13:43:58.1112140Z     proto_test.go:7: case 42: got 42, want 43
+2026-12-19T13:43:58.1112327Z     proto_test.go:7: case 43: got 43, want 44
+2026-12-19T13:43:58.1112521Z     proto_test.go:7: case 44: got 44, want 45
+2026-12-19T13:43:58.1112941Z     proto_test.go:7: case 45: got 45, want 46
+2026-12-19T13:43:58.1113129Z     proto_test.go:7: case 46: got 46, want 47
+2026-12-19T13:43:58.1113318Z     proto_test.go:7: case 47: got 47, want 48
+2026-12-19T13:43:58.1113509Z     proto_test.go:7: case 48: got 48, want 49
+2026-12-19T13:43:58.1113694Z     proto_test.go:7: case 49: got 49, want 50
+2026-12-19T13:43:58.1113882Z     proto_test.go:7: case 50: got 50, want 51
+2026-12-19T13:43:58.1114069Z     proto_test.go:7: case 51: got 51, want 52
+2026-12-19T13:43:58.1114256Z     proto_test.go:7: case 52: got 52, want 53
+2026-12-19T13:43:58.1114445Z     proto_test.go:7: case 53: got 53, want 54
+2026-12-19T13:43:58.1114628Z     proto_test.go:7: case 54: got 54, want 55
+2026-12-19T13:43:58.1114813Z     proto_test.go:7: case 55: got 55, want 56
+2026-12-19T13:43:58.1115004Z     proto_test.go:7: case 56: got 56, want 57
+2026-12-19T13:43:58.1115189Z     proto_test.go:7: case 57: got 57, want 58
+2026-12-19T13:43:58.1115375Z     proto_test.go:7: case 58: got 58, want 59
+2026-12-19T13:43:58.1115559Z     proto_test.go:7: case 59: got 59, want 60
+2026-12-19T13:43:58.1115745Z     proto_test.go:7: case 60: got 60, want 61
+2026-12-19T13:43:58.1115929Z     proto_test.go:7: case 61: got 61, want 62
+2026-12-19T13:43:58.1116111Z     proto_test.go:7: case 62: got 62, want 63
+2026-12-19T13:43:58.1116316Z     proto_test.go:7: case 63: got 63, want 64
+2026-12-19T13:43:58.1116582Z     proto_test.go:7: case 64: got 64, want 65
+2026-12-19T13:43:58.1116769Z     proto_test.go:7: case 65: got 65, want 66
+2026-12-19T13:43:58.1116951Z     proto_test.go:7: case 66: got 66, want 67
+2026-12-19T13:43:58.1117145Z     proto_test.go:7: case 67: got 67, want 68
+2026-12-19T13:43:58.1117333Z     proto_test.go:7: case 68: got 68, want 69
+2026-12-19T13:43:58.1117528Z     proto_test.go:7: case 69: got 69, want 70
+2026-12-19T13:43:58.1117720Z     proto_test.go:7: case 70: got 70, want 71
+2026-12-19T13:43:58.1117907Z     proto_test.go:7: case 71: got 71, want 72
+2026-12-19T13:43:58.1118091Z     proto_test.go:7: case 72: got 72, want 73
+2026-12-19T13:43:58.1118281Z     proto_test.go:7: case 73: got 73, want 74
+2026-12-19T13:43:58.1118466Z     proto_test.go:7: case 74: got 74, want 75
+2026-12-19T13:43:58.1118650Z     proto_test.go:7: case 75: got 75, want 76
+2026-12-19T13:43:58.1118838Z     proto_test.go:7: case 76: got 76, want 77
+2026-12-19T13:43:58.1119028Z     proto_test.go:7: case 77: got 77, want 78
+2026-12-19T13:43:58.1119227Z     proto_test.go:7: case 78: got 78, want 79
+2026-12-19T13:43:58.1119412Z     proto_test.go:7: case 79: got 79, want 80
+2026-12-19T13:43:58.1119602Z     proto_test.go:7: case 80: got 80, want 81
+2026-12-19T13:43:58.1119794Z     proto_test.go:7: case 81: got 81, want 82
+2026-12-19T13:43:58.1119986Z     proto_test.go:7: case 82: got 82, want 83
+2026-12-19T13:43:58.1120274Z     proto_test.go:7: case 83: got 83, want 84
+2026-12-19T13:43:58.1120461Z     proto_test.go:7: case 84: got 84, want 85
+2026-12-19T13:43:58.1120651Z     proto_test.go:7: case 85: got 85, want 86
+2026-12-19T13:43:58.1120839Z     proto_test.go:7: case 86: got 86, want 87
+2026-12-19T13:43:58.1121043Z     proto_test.go:7: case 87: got 87, want 88
+2026-12-19T13:43:58.1121229Z     proto_test.go:7: case 88: got 88, want 89
+2026-12-19T13:43:58.1121419Z     proto_test.go:7: case 89: got 89, want 90
+2026-12-19T13:43:58.1121606Z     proto_test.go:7: case 90: got 90, want 91
+2026-12-19T13:43:58.1121793Z     proto_test.go:7: case 91: got 91, want 92
+2026-12-19T13:43:58.1121978Z     proto_test.go:7: case 92: got 92, want 93
+2026-12-19T13:43:58.1122169Z     proto_test.go:7: case 93: got 93, want 94
+2026-12-19T13:43:58.1122442Z     proto_test.go:7: case 94: got 94, want 95
+2026-12-19T13:43:58.1122814Z     proto_test.go:7: case 95: got 95, want 96
+2026-12-19T13:43:58.1122999Z     proto_test.go:7: case 96: got 96, want 97
+2026-12-19T13:43:58.1123195Z     proto_test.go:7: case 97: got 97, want 98
+2026-12-19T13:43:58.1123384Z     proto_test.go:7: case 98: got 98, want 99
+2026-12-19T13:43:58.1123575Z     proto_test.go:7: case 99: got 99, want 100
+2026-12-19T13:43:58.1123779Z     proto_test.go:7: case 100: got 100, want 101
+2026-12-19T13:43:58.1123986Z     proto_test.go:7: case 101: got 101, want 102
+2026-12-19T13:43:58.1124184Z     proto_test.go:7: case 102: got 102, want 103
+2026-12-19T13:43:58.1124403Z     proto_test.go:7: case 103: got 103, want 104
+2026-12-19T13:43:58.1124597Z     proto_test.go:7: case 104: got 104, want 105
+2026-12-19T13:43:58.1124792Z     proto_test.go:7: case 105: got 105, want 106
+2026-12-19T13:43:58.1124987Z     proto_test.go:7: case 106: got 106, want 107
+2026-12-19T13:43:58.1125190Z     proto_test.go:7: case 107: got 107, want 108
+2026-12-19T13:43:58.1125383Z     proto_test.go:7: case 108: got 108, want 109
+2026-12-19T13:43:58.1125576Z     proto_test.go:7: case 109: got 109, want 110
+2026-12-19T13:43:58.1125772Z     proto_test.go:7: case 110: got 110, want 111
+2026-12-19T13:43:58.1125974Z     proto_test.go:7: case 111: got 111, want 112
+2026-12-19T13:43:58.1126169Z     proto_test.go:7: case 112: got 112, want 113
+2026-12-19T13:43:58.1126364Z     proto_test.go:7: case 113: got 113, want 114
+2026-12-19T13:43:58.1126558Z     proto_test.go:7: case 114: got 114, want 115
+2026-12-19T13:43:58.1126751Z     proto_test.go:7: case 115: got 115, want 116
+2026-12-19T13:43:58.1126955Z     proto_test.go:7: case 116: got 116, want 117
+2026-12-19T13:43:58.1127151Z     proto_test.go:7: case 117: got 117, want 118
+2026-12-19T13:43:58.1127346Z     proto_test.go:7: case 118: got 118, want 119
+2026-12-19T13:43:58.1127540Z     proto_test.go:7: case 119: got 119, want 120
+2026-12-19T13:43:58.1127696Z FAIL
+2026-12-19T13:43:58.1127858Z FAIL	github.com/kosuke9809/ghm/internal/config	0.023s
+2026-12-19T13:43:58.1128073Z ok  	github.com/kosuke9809/ghm/internal/ghclient	1.092s
+2026-12-19T13:43:58.1128278Z ok  	github.com/kosuke9809/ghm/internal/output	1.137s
+2026-12-19T13:43:58.1128477Z ok  	github.com/kosuke9809/ghm/internal/repo	1.963s
+2026-12-19T13:43:58.1128637Z FAIL
+2026-12-19T13:43:58.1213791Z make: *** [Makefile:22: test] Error 1
+2026-12-19T13:43:58.1228326Z ##[error]Process completed with exit code 2.
+2026-12-19T13:43:58.1317525Z Post job cleanup.
+2026-12-19T13:43:58.1865880Z [command]/usr/bin/git version
+2026-12-19T13:43:58.1901265Z git version 2.56.1
+2026-12-19T13:43:58.1925392Z Temporarily overriding HOME='/home/runner/work/_temp/ee801014-ae72-4972-972c-8d6bbb8e39f1' before making global git config changes

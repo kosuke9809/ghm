@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net/http"
 	"net/http/httptest"
 	"regexp"
 	"strings"
@@ -23,6 +24,7 @@ type opts struct {
 	errTerminal bool
 	browse      func(url string) error
 	clock       commands.Clock
+	logHost     http.RoundTripper
 	ctx         context.Context
 }
 
@@ -34,7 +36,7 @@ type result struct {
 func run(t *testing.T, o opts, args ...string) result {
 	t.Helper()
 	var stdout, stderr bytes.Buffer
-	cfg := commands.Config{Version: "test", Browse: o.browse, Clock: o.clock}
+	cfg := commands.Config{Version: "test", Browse: o.browse, Clock: o.clock, LogHost: o.logHost}
 	if o.api != nil {
 		cfg.ClientOptions = []ghclient.Option{ghclient.WithURLs(o.api.URL+"/", o.api.URL+"/")}
 	}

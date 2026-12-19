@@ -1,0 +1,34 @@
+﻿2026-12-19T13:29:44.0546758Z Current runner version: '2.338.2'
+2026-12-19T13:29:45.0625761Z ##[group]Run actions/checkout@v5
+2026-12-19T13:29:45.0626522Z with:
+2026-12-19T13:29:45.0626810Z   repository: kosuke9809/ghm
+2026-12-19T13:29:45.0632948Z ##[endgroup]
+2026-12-19T13:29:45.7134226Z ##[group]Run actions/setup-go@v6
+2026-12-19T13:29:45.7134931Z with:
+2026-12-19T13:29:45.7135480Z   go-version-file: go.mod
+2026-12-19T13:29:45.7136302Z   check-latest: false
+2026-12-19T13:29:45.7141906Z   token: ***
+2026-12-19T13:29:45.7142447Z   cache: true
+2026-12-19T13:29:45.7142975Z ##[endgroup]
+2026-12-19T13:29:51.1131872Z ##[group]Run make check
+2026-12-19T13:29:51.1132174Z [36;1mmake check[0m
+2026-12-19T13:29:51.1168280Z shell: /usr/bin/bash -e {0}
+2026-12-19T13:29:51.1168452Z env:
+2026-12-19T13:29:51.1168580Z   GOTOOLCHAIN: local
+2026-12-19T13:29:51.1168736Z ##[endgroup]
+2026-12-19T13:29:51.1263485Z go mod tidy -diff
+2026-12-19T13:29:56.4840058Z go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0 fmt --diff
+2026-12-19T13:29:58.3498521Z go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0 run
+2026-12-19T13:30:03.0565161Z ##[error]cmd/ghm/main.go:7:2: could not import github.com/kosuke9809/ghm/internal/commands (-: # github.com/kosuke9809/ghm/internal/commands
+2026-12-19T13:30:03.0571639Z ##[error]internal/commands/checks.go:130:12: undefined: countBucket) (typecheck)
+2026-12-19T13:30:03.0572270Z 	"github.com/kosuke9809/ghm/internal/commands"
+2026-12-19T13:30:03.0572450Z 	^
+2026-12-19T13:30:03.0572573Z 1 issues:
+2026-12-19T13:30:03.0572691Z * typecheck: 1
+2026-12-19T13:30:03.0961645Z exit status 1
+2026-12-19T13:30:03.1031306Z make: *** [Makefile:19: lint] Error 1
+2026-12-19T13:30:03.1042645Z ##[error]Process completed with exit code 2.
+2026-12-19T13:30:03.1146065Z Post job cleanup.
+2026-12-19T13:30:03.1759438Z [command]/usr/bin/git version
+2026-12-19T13:30:03.1794740Z git version 2.56.1
+2026-12-19T13:30:03.1823131Z Temporarily overriding HOME='/home/runner/work/_temp/0b3269dd-4bc3-4e2b-bedb-f77eef9ba64a' before making global git config changes

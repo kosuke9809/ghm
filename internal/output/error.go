@@ -99,7 +99,7 @@ func Classify(err error) *Error {
 	e := &Error{Code: Unexpected, Kind: "unexpected", Message: err.Error()}
 	_, unfollowed := errors.AsType[*github.RedirectionError](err)
 	if unfollowed || errors.Is(err, ghclient.ErrCrossHostRedirect) {
-		e.Kind, e.Hint = "redirect_refused", "ghm sends the credential to no other host, and does not follow this redirect"
+		e.Kind, e.Hint = "redirect_refused", "ghm sends the credential to no other host; for the log of a failed CI job, use `ghm ci logs`"
 		return e
 	}
 	for _, k := range knownErrors {
