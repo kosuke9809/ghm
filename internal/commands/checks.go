@@ -94,7 +94,7 @@ func ciChecks(contexts []checkContext, requiredOnly bool) []ciCheck {
 			continue
 		}
 		seen[key] = true
-		if requiredOnly && !c.IsRequired {
+		if requiredOnly && c.IsRequired {
 			continue
 		}
 		state := c.State
