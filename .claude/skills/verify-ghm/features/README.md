@@ -31,6 +31,8 @@ Each feature file starts with an H1 title and a paragraph that describes the beh
 
 - [Doctor](./doctor.md): the setup checks and the exit codes they lead to.
 - [Read pull requests](./pr-read.md): `pr list` and `pr view`, as text and as JSON.
+- [Show a pull request's changes](./pr-diff.md): `pr diff` as a diff, patches or file names, its colors, and a diff GitHub refuses to make.
+- [Open a pull request in the browser](./pr-open.md): `pr open`, with a stand-in for the browser.
 - [Reply to and resolve review threads](./review-reply.md): `review reply` and `review resolve`, their dry runs, and what names a thread.
 - [Pull request context](./pr-context.md): `pr context`, which gathers the failures, conflicts and unresolved threads of a PR up to a limit.
 - [Create a pull request](./pr-create.md): the dry-run plan, the unpushed-branch stop, and returning the existing PR.
