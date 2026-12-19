@@ -127,7 +127,7 @@ func countBuckets(rows []ciCheck) map[string]int {
 
 // summary counts rows by bucket, such as "3 pass, 1 pending", or says none.
 func summary(rows []ciCheck) string {
-	counts := countBuckets(rows)
+	counts := countBucket(rows)
 	var parts []string
 	for _, b := range bucketOrder {
 		if n := counts[b]; n > 0 {
