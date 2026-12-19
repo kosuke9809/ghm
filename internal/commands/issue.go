@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"maps"
+	"slices"
 	"strconv"
 
 	"github.com/google/go-github/v93/github"
@@ -20,7 +21,7 @@ func newIssue(a *app) *cobra.Command {
 		Short:   "Work with issues",
 		Example: "  ghm issue list --assignee @me\n  ghm issue view 123",
 	}
-	cmd.AddCommand(newIssueList(a))
+	cmd.AddCommand(newIssueList(a), newIssueView(a))
 	return cmd
 }
 
@@ -34,6 +35,7 @@ type issue struct {
 	Labels                                   connection[label]
 	Assignees                                connection[user]
 	Milestone                                *milestone
+	Comments                                 connection[comment]
 }
 
 var issueFields = []output.Field[issue]{
@@ -54,6 +56,10 @@ var issueFields = []output.Field[issue]{
 	{Name: "id", Get: func(i issue) any { return i.ID }},
 }
 
+var issueViewFields = slices.Concat(issueFields, []output.Field[issue]{
+	{Name: "comments", Get: func(i issue) any { return i.Comments.Nodes }},
+})
+
 const (
 	issueSelection = `id number title state stateReason url body closed createdAt updatedAt closedAt author{` + actorFields + `} ` +
 		labelsFields + ` ` + assigneesFields + ` ` + milestoneFields
@@ -62,6 +68,8 @@ const (
 		`nodes{` + issueSelection + `} ` + pageInfoFields + `}}}`
 	issueSearchQuery = `query($q:String!,$first:Int!,$after:String){search(query:$q,type:ISSUE,first:$first,after:$after){` +
 		`nodes{...on Issue{` + issueSelection + `}} ` + pageInfoFields + `}}`
+	issueViewQuery = `query($owner:String!,$repo:String!,$number:Int!){repository(owner:$owner,name:$repo){issue(number:$number){` +
+		issueSelection + ` ` + commentsFields + `}}}`
 	milestoneQuery = `query($owner:String!,$repo:String!,$number:Int!){repository(owner:$owner,name:$repo){milestone(number:$number){title}}}`
 )
 
@@ -102,7 +110,7 @@ func newIssueList(a *app) *cobra.Command {
 			return err
 		}
 		ctx := cmd.Context()
-		base, c, err := a.baseClient(ctx)
+		base, c, err := a.baseClient(ctx, repo.Repo{})
 		if err != nil {
 			return err
 		}
@@ -144,4 +152,52 @@ func listIssues(ctx context.Context, c *github.Client, base repo.Repo, f listFil
 		err := ghclient.GraphQL(ctx, c, issueListQuery, vars, &data)
 		return data.Repository.Issues, err
 	})
+}
+
+func newIssueView(a *app) *cobra.Command {
+	var comments bool
+	cmd := &cobra.Command{
+		Use:   "view {<number> | <url>}",
+		Short: "Show an issue",
+		Long:  "Show an issue's details and body, and with --comments its comments.",
+		Example: "  ghm issue view 123\n" +
+			"  ghm issue view 123 --comments\n" +
+			"  ghm issue view https://github.com/owner/repo/issues/123\n" +
+			"  ghm issue view 123 --json title,state,labels,comments",
+		Args:        cobra.ExactArgs(1),
+		Annotations: map[string]string{categoryKey: categoryRead},
+	}
+	out := output.BindObject(cmd, tableOf(issueViewFields, "title", "number", "state", "stateReason", "author", "url",
+		"labels", "assignees", "milestone"))
+	cmd.Flags().BoolVarP(&comments, "comments", "c", false, "Show the comments after the body")
+	cmd.RunE = func(cmd *cobra.Command, args []string) error {
+		r, ok, err := parseRef(args[0], "issues")
+		if err != nil {
+			return err
+		}
+		if !ok {
+			return output.UsageError(fmt.Sprintf("%q is not an issue number or URL", args[0]),
+				"pass a number, or a URL such as https://github.com/OWNER/REPO/issues/123")
+		}
+		ctx := cmd.Context()
+		base, c, err := a.baseClient(ctx, r.base)
+		if err != nil {
+			return err
+		}
+		var data struct{ Repository struct{ Issue issue } }
+		vars := map[string]any{"owner": base.Owner, "repo": base.Name, "number": r.number}
+		if err := ghclient.GraphQL(ctx, c, issueViewQuery, vars, &data); err != nil {
+			return err
+		}
+		i := data.Repository.Issue
+		if err := out.Print(a.io, i); err != nil || out.JSON() {
+			return err
+		}
+		fmt.Fprintf(a.io.Out, "--\n%s\n", i.Body)
+		if comments {
+			printComments(a.io.Out, i.Comments.Nodes)
+		}
+		return nil
+	}
+	return cmd
 }

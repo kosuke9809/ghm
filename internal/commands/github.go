@@ -244,11 +244,16 @@ func optional(s string) *string {
 	return &s
 }
 
-// baseClient resolves the base repository and a client for it.
-func (a *app) baseClient(ctx context.Context) (repo.Repo, *github.Client, error) {
-	base, err := repo.Base(ctx, a.repo)
-	if err != nil {
-		return repo.Repo{}, nil, err
+// baseClient returns the base repository and a client for it. named is the
+// repository an argument's URL names, or zero to resolve it from -R, git
+// config and remotes.
+func (a *app) baseClient(ctx context.Context, named repo.Repo) (repo.Repo, *github.Client, error) {
+	base := named
+	if base == (repo.Repo{}) {
+		var err error
+		if base, err = repo.Base(ctx, a.repo); err != nil {
+			return repo.Repo{}, nil, err
+		}
 	}
 	c, err := a.client(ctx, base)
 	return base, c, err

@@ -145,7 +145,7 @@ func newPRList(a *app) *cobra.Command {
 			return err
 		}
 		ctx := cmd.Context()
-		base, c, err := a.baseClient(ctx)
+		base, c, err := a.baseClient(ctx, repo.Repo{})
 		if err != nil {
 			return err
 		}
@@ -263,13 +263,7 @@ func (a *app) resolvePR(ctx context.Context, arg string) (prTarget, error) {
 			return prTarget{}, err
 		}
 	}
-	base := r.base
-	if base == (repo.Repo{}) {
-		if base, err = repo.Base(ctx, a.repo); err != nil {
-			return prTarget{}, err
-		}
-	}
-	c, err := a.client(ctx, base)
+	base, c, err := a.baseClient(ctx, r.base)
 	if err != nil {
 		return prTarget{}, err
 	}
