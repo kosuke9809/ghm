@@ -35,7 +35,8 @@ cmd_start() {
   [[ -e $USER_CONFIG/git ]] && ln -s "$USER_CONFIG/git" "$d/config/git"
   sha=$(git -C "$REPO" rev-parse --short HEAD)
   if [[ -n $(git -C "$REPO" status --porcelain --untracked-files=no) ]]; then sha="$sha-dirty"; fi
-  (cd "$REPO" && GOTOOLCHAIN=go1.26.12 go build -ldflags "-X main.version=verify-$sha" -o "$d/bin/ghm" ./cmd/ghm)
+  # go.mod's toolchain line picks the Go version.
+  (cd "$REPO" && go build -ldflags "-X main.version=verify-$sha" -o "$d/bin/ghm" ./cmd/ghm)
   # The clone checks out the branch the checkout is on. It keeps local-write commands (repo set-default) out of the user's checkout.
   origin=$(git -C "$REPO" remote get-url origin)
   git clone -q --no-local "$REPO" "$d/repo"
@@ -53,7 +54,8 @@ cmd_doctor() {
   want=$(cat "$d/version")
   got=$("$d/bin/ghm" --version | head -1)
   [[ $got == "ghm version $want" ]] || die "binary reports '$got', want 'ghm version $want'"
-  [[ $(git -C "$d/repo" remote get-url origin) == https://github.com/* ]] || die "scratch clone origin is not a github.com URL"
+  # https://github.com/o/r, git@github.com:o/r and ssh://git@github.com/o/r all pass.
+  [[ $(git -C "$d/repo" remote get-url origin) =~ github\.com[:/] ]] || die "scratch clone origin is not a github.com remote"
   echo "binary: $got"
   echo "clone:  $d/repo ($(git -C "$d/repo" branch --show-current || true))"
   ghenv "$d" "$d/bin/ghm" doctor
@@ -68,11 +70,30 @@ snapshot_log() {
   done
 }
 
+# run_tty <run dir> <evidence dir> <ghm args...>: run ghm with stdout on a
+# pseudo-terminal and stderr in its own file. A bash runner holds the quoted
+# command, so script(1) only ever sees one plain path, on GNU and BSD alike.
+run_tty() {
+  local d=$1 out=$2 runner; shift 2
+  runner="$out/tty-run"
+  [[ $runner =~ ^[A-Za-z0-9._/-]+$ ]] || die "evidence path has characters script(1) cannot take: $runner"
+  { echo '#!/usr/bin/env bash'
+    printf 'exec %q' "$d/bin/ghm"; printf ' %q' "$@"; printf ' 2>%q\n' "$out/stderr"
+  } > "$runner"
+  chmod +x "$runner"
+  if script --version >/dev/null 2>&1; then
+    ghenv "$d" script -qec "$runner" /dev/null </dev/null >"$out/stdout"   # util-linux
+  else
+    ghenv "$d" script -q /dev/null "$runner" </dev/null >"$out/stdout"     # BSD (macOS)
+  fi
+}
+
 # run <label> [--tty] -- <ghm args...>
 cmd_run() {
   local d label tty=0 out code
   d=$(run_dir)
   label=${1:?label}; shift
+  [[ $label =~ ^[A-Za-z0-9._-]+$ && $label != . && $label != .. ]] || die "label must be letters, digits, '.', '_' or '-': $label"
   [[ ${1:-} == --tty ]] && { tty=1; shift; }
   [[ ${1:-} == -- ]] || die "usage: run <label> [--tty] -- <ghm args...>"
   shift
@@ -82,7 +103,7 @@ cmd_run() {
   snapshot_log "$d" > "$out/state.before"
   set +e
   if (( tty )); then
-    ghenv "$d" script -qec "$(printf '%q ' "$d/bin/ghm" "$@")" /dev/null </dev/null >"$out/stdout" 2>"$out/stderr"
+    run_tty "$d" "$out" "$@"
   else
     ghenv "$d" "$d/bin/ghm" "$@" </dev/null >"$out/stdout" 2>"$out/stderr"
   fi

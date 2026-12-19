@@ -28,5 +28,5 @@ Preconditions:
 
 ## Gotchas
 
-- The default `--state` is `open`, and phase 1 has no open PRs, so a bare `pr list` prints nothing and still exits 0.
+- The default `--state` is `open`. A bare `pr list` prints only the PRs that are open at that moment, and when there are none it prints nothing and still exits 0. Don't assert a fixed list of open PRs.
 - A field name that doesn't exist exits 2 and lists the valid fields.

@@ -21,7 +21,7 @@ Preconditions:
 
 - The doctor check passes.
 - For `create-unpushed`, the checkout's branch isn't on origin, or it has commits that aren't pushed.
-- For `create-existing`, an open PR exists from a pushed branch. Phase 1 has none, so leave this out unless one exists.
+- For `create-existing`, an open PR exists from a pushed branch. Check with `gh pr list`. If there isn't one, report this step as unreachable.
 
 - **Unpushed branch.** Run `run pr-create-unpushed -- pr create --fill --dry-run`. You get exit `2`, and stderr says `branch "<b>" is not on kosuke9809/ghm` with the hint ``run `git push -u origin <b>` first``.
 - **Dry-run plan.** Run `run pr-create-dryrun -- pr create --head main --title verify --body x --reviewer copilot --closes 1 --dry-run --json`. You get exit `0`, and stdout is `{"operations":[{"method":"POST","path":"/repos/kosuke9809/ghm/pulls",...,"body":"x\n\nCloses #1"...},{"method":"POST","path":"/repos/kosuke9809/ghm/pulls/{number}/copilot-code-review"}]}`. The local log doesn't change, and `gh pr list --state all --json number --jq length` gives the same count before and after.
