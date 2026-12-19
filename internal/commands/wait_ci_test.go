@@ -68,8 +68,16 @@ type commitCI struct {
 // feat/x into main.
 type ciWorld struct {
 	head, mergeable string
-	commits         map[string]commitCI
-	review          reviewWorld
+	// pushed is the branch's commit when the pull request does not show it yet.
+	pushed string
+	// updated is when head last changed, on the test's clock.
+	updated time.Duration
+	// more is further members of the pull request's JSON, each after a comma.
+	more string
+	// skew is how far GitHub's clock is ahead of the local one.
+	skew    time.Duration
+	commits map[string]commitCI
+	review  reviewWorld
 	// broken answers requests to the REST API in place of GitHub, those whose
 	// path ends in brokenPath.
 	broken     http.HandlerFunc
@@ -98,7 +106,11 @@ func waitAPI(t *testing.T, clock *fakeClock, changes ...change) *waitServer {
 		s.mu.Lock()
 		defer s.mu.Unlock()
 		for len(changes) > 0 && changes[0].at <= clock.elapsed() {
+			head := world.head
 			changes[0].apply(world)
+			if world.head != head {
+				world.updated = changes[0].at
+			}
 			changes = changes[1:]
 		}
 		if r.URL.Path == "/graphql" {
@@ -113,7 +125,7 @@ func waitAPI(t *testing.T, clock *fakeClock, changes ...change) *waitServer {
 			world.broken(w, r)
 			return
 		}
-		body, ok := world.rest(r)
+		body, ok := world.rest(r, clock)
 		if !ok {
 			t.Errorf("unexpected request %s %s", r.Method, r.URL)
 			w.WriteHeader(http.StatusNotFound)
@@ -128,6 +140,7 @@ func waitAPI(t *testing.T, clock *fakeClock, changes ...change) *waitServer {
 		}
 		s.calls = append(s.calls, fmt.Sprintf("%d %s", status, r.URL.Path))
 		w.Header().Set("ETag", etag)
+		w.Header().Set("Date", clock.Now().Add(world.skew).Format(http.TimeFormat))
 		w.WriteHeader(status)
 		if status == http.StatusOK {
 			fmt.Fprint(w, body)
@@ -153,14 +166,17 @@ func (s *waitServer) count(call string) int {
 	return n
 }
 
-func (g *ciWorld) rest(r *http.Request) (string, bool) {
+func (g *ciWorld) rest(r *http.Request, clock *fakeClock) (string, bool) {
 	if body, ok := g.review.rest(r); ok {
 		return body, true
 	}
 	q := r.URL.Query()
 	switch path := strings.TrimPrefix(r.URL.Path, "/repos/o/r"); {
 	case path == "/pulls/7":
-		return fmt.Sprintf(`{"number":7,"mergeable_state":%q,"base":{"ref":"main"},"head":{"ref":"feat/x","sha":%q,"repo":{"full_name":"o/r"}},%s}`, g.mergeable, g.head, g.review.requests()), true
+		return fmt.Sprintf(`{"number":7,"mergeable_state":%q,"updated_at":%q,"base":{"ref":"main"},"head":{"ref":"feat/x","sha":%q,"repo":{"full_name":"o/r"}},%s%s}`,
+			g.mergeable, clock.Now().Add(g.skew+g.updated-clock.elapsed()).Format(time.RFC3339), g.head, g.review.requests(), g.more), true
+	case path == "/git/ref/heads/feat/x":
+		return fmt.Sprintf(`{"object":{"sha":%q}}`, cmp.Or(g.pushed, g.head)), true
 	case path == "/actions/runs":
 		var runs []string
 		for _, run := range g.commits[q.Get("head_sha")].runs {
