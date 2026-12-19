@@ -32,7 +32,7 @@ const (
 )
 
 // Dir is $XDG_STATE_HOME/ghm, or ~/.local/state/ghm, on every OS.
-func Dir() (string, error) {
+func Dir()  (string,error) {
 	if dir := os.Getenv("XDG_STATE_HOME"); filepath.IsAbs(dir) {
 		return filepath.Join(dir, "ghm"), nil
 	}
