@@ -63,6 +63,21 @@ func UnsetConfiguredBase(ctx context.Context) (bool, error) {
 	return err == nil, err
 }
 
+// ErrDetachedHead means HEAD points at a commit rather than a branch.
+var ErrDetachedHead = errors.New("HEAD is detached, so there is no current branch")
+
+// CurrentBranch returns the name of the branch HEAD points at.
+func CurrentBranch(ctx context.Context) (string, error) {
+	if err := requireRepository(ctx); err != nil {
+		return "", err
+	}
+	out, err := git(ctx, "symbolic-ref", "--quiet", "--short", "HEAD")
+	if exitCode(err) == 1 {
+		return "", ErrDetachedHead
+	}
+	return strings.TrimSpace(out), err
+}
+
 func requireRepository(ctx context.Context) error {
 	_, err := git(ctx, "rev-parse", "--git-dir")
 	if exitCode(err) != 0 {

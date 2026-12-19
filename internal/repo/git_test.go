@@ -92,11 +92,35 @@ func TestOutsideGitRepositoryReportsNotGitRepository(t *testing.T) {
 	_, baseErr := repo.Base(t.Context(), "")
 	_, viewErr := repo.ConfiguredBase(t.Context())
 	setErr := repo.SetConfiguredBase(t.Context(), repo.Repo{Host: "github.com", Owner: "o", Name: "r"})
+	_, branchErr := repo.CurrentBranch(t.Context())
 
-	for name, err := range map[string]error{"Base": baseErr, "ConfiguredBase": viewErr, "SetConfiguredBase": setErr} {
+	for name, err := range map[string]error{"Base": baseErr, "ConfiguredBase": viewErr, "SetConfiguredBase": setErr, "CurrentBranch": branchErr} {
 		if !errors.Is(err, repo.ErrNotGitRepository) {
 			t.Errorf("%s: got %v, want ErrNotGitRepository", name, err)
 		}
+	}
+}
+
+func TestCurrentBranch(t *testing.T) {
+	gitRepo(t, []string{"checkout", "-q", "-b", "feat/x"})
+
+	got, err := repo.CurrentBranch(t.Context())
+
+	if got != "feat/x" || err != nil {
+		t.Errorf("got %q, %v, want feat/x", got, err)
+	}
+}
+
+func TestCurrentBranchOnDetachedHead(t *testing.T) {
+	gitRepo(t,
+		[]string{"-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-q", "--allow-empty", "-m", "x"},
+		[]string{"checkout", "-q", "--detach"},
+	)
+
+	_, err := repo.CurrentBranch(t.Context())
+
+	if !errors.Is(err, repo.ErrDetachedHead) {
+		t.Errorf("err = %v, want ErrDetachedHead", err)
 	}
 }
 
