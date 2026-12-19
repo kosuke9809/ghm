@@ -1,0 +1,99 @@
+package commands
+
+import (
+	"fmt"
+
+	"github.com/spf13/cobra"
+
+	"github.com/kosuke9809/ghm/internal/ghclient"
+	"github.com/kosuke9809/ghm/internal/output"
+)
+
+func newCI(a *app) *cobra.Command {
+	cmd := &cobra.Command{
+		Use:     "ci",
+		Short:   "Work with CI checks",
+		Example: "  ghm ci status\n  ghm ci status 123 --required",
+	}
+	cmd.AddCommand(newCIStatus(a, "status"))
+	return cmd
+}
+
+var ciCheckFields = []output.Field[ciCheck]{
+	{Name: "name", Get: func(c ciCheck) any { return c.Name }},
+	{Name: "state", Get: func(c ciCheck) any { return c.State }},
+	{Name: "bucket", Get: func(c ciCheck) any { return c.Bucket }},
+	{Name: "link", Get: func(c ciCheck) any { return c.Link }},
+	{Name: "workflow", Get: func(c ciCheck) any { return c.Workflow }},
+	{Name: "description", Get: func(c ciCheck) any { return c.Description }},
+	{Name: "startedAt", Get: func(c ciCheck) any { return c.StartedAt }},
+	{Name: "completedAt", Get: func(c ciCheck) any { return c.CompletedAt }},
+	{Name: "event", Get: func(c ciCheck) any { return c.Event }},
+}
+
+const ciStatusQuery = `query($owner:String!,$repo:String!,$number:Int!,$first:Int!,$after:String){` +
+	`repository(owner:$owner,name:$repo){pullRequest(number:$number){commits(last:1){nodes{commit{statusCheckRollup{` +
+	`contexts(first:$first,after:$after){nodes{` + checkContextFields + `} ` + pageInfoFields + `}}}}}}}}`
+
+// newCIStatus is ghm ci status, and under the name use, its alias ghm pr
+// checks.
+func newCIStatus(a *app, use string) *cobra.Command {
+	var required bool
+	cmd := &cobra.Command{
+		Use:   use + " [<number> | <url> | <branch>]",
+		Short: "Show the CI checks of a pull request",
+		Long: "Show the check runs and commit statuses of a pull request's head commit, keeping only the latest run of " +
+			"each check. Without an argument, use the pull request whose head is the current branch. " +
+			"ghm ci status and ghm pr checks are the same command.\n\n" +
+			"Exits 0 when every check passed or was skipped, or there are none; 8 when any failed or was cancelled; " +
+			"and otherwise 10 while any is still pending.",
+		Example: "  ghm ci status\n" +
+			"  ghm ci status 123 --required\n" +
+			"  ghm pr checks my-branch\n" +
+			"  ghm ci status --json name,bucket,link --jq '.[] | select(.bucket == \"fail\")'",
+		Args:        cobra.MaximumNArgs(1),
+		Annotations: map[string]string{categoryKey: categoryRead},
+	}
+	out := output.BindList(cmd, tableOf(ciCheckFields, "name", "bucket", "workflow", "link"))
+	cmd.Flags().BoolVar(&required, "required", false, "Only show the checks that branch protection requires")
+	cmd.RunE = func(cmd *cobra.Command, args []string) error {
+		ctx := cmd.Context()
+		t, err := a.resolvePR(ctx, optionalArg(args))
+		if err != nil {
+			return err
+		}
+		contexts, err := paginate(0, func(first int, after *string) (connection[checkContext], error) {
+			vars := t.vars()
+			vars["first"], vars["after"] = first, after
+			var data struct {
+				Repository struct{ PullRequest pullRequest }
+			}
+			err := ghclient.GraphQL(ctx, t.client, ciStatusQuery, vars, &data)
+			if commits := data.Repository.PullRequest.Commits.Nodes; len(commits) > 0 {
+				return commits[0].Commit.StatusCheckRollup.Contexts, err
+			}
+			return connection[checkContext]{}, err
+		})
+		if err != nil {
+			return err
+		}
+		rows := ciChecks(contexts, required)
+		if err := out.Print(a.io, rows); err != nil {
+			return err
+		}
+		return ciOutcome(rows)
+	}
+	return cmd
+}
+
+func ciOutcome(rows []ciCheck) error {
+	counts := countBuckets(rows)
+	if n := counts["fail"] + counts["cancel"]; n > 0 {
+		return &output.Error{Code: output.CIFailed, Kind: "ci_failed", Message: fmt.Sprintf("%d of %d checks failed", n, len(rows))}
+	}
+	if n := counts["pending"]; n > 0 {
+		return &output.Error{Code: output.Pending, Kind: "pending", Message: fmt.Sprintf("%d of %d checks are still pending", n, len(rows)),
+			Hint: "use `ghm wait ci` to wait"}
+	}
+	return nil
+}
