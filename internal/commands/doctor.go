@@ -71,7 +71,7 @@ func (a *app) doctor(ctx context.Context) ([]check, error) {
 	record("git", strings.TrimSpace(string(version)), err)
 
 	base, err := repo.Base(ctx, a.repo)
-	record("base repository", base.Owner+"/"+base.Name, err)
+	record("base repository", base.String(), err)
 
 	user := account(ctx, base)
 	record("credential helpers", helpers(ctx, user), nil)
@@ -172,16 +172,4 @@ func appliesToGitHub(pattern, user string) bool {
 	}
 	return slices.EqualFunc(strings.Split(strings.ToLower(host), "."), []string{"github", "com"},
 		func(got, want string) bool { return got == want || got == "*" })
-}
-
-// account is the user@ of the remote that points at base, so that git is asked
-// for the account that remote's URL names.
-func account(ctx context.Context, base repo.Repo) string {
-	remotes, _ := repo.Remotes(ctx)
-	for _, r := range remotes {
-		if r.Host == base.Host && strings.EqualFold(r.Owner, base.Owner) && strings.EqualFold(r.Repo, base.Name) && r.Username != "" {
-			return r.Username
-		}
-	}
-	return ""
 }

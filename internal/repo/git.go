@@ -15,16 +15,50 @@ func Base(ctx context.Context, flag string) (Repo, error) {
 	if flag != "" {
 		return ResolveBase(nil, "", flag)
 	}
-	configured, err := git(ctx, "config", "--get", "ghm.base-repo")
-	var exitErr *exec.ExitError
-	if err != nil && !(errors.As(err, &exitErr) && exitErr.ExitCode() == 1) {
+	configured, err := ConfiguredBase(ctx)
+	if err != nil {
 		return Repo{}, err
 	}
 	remotes, err := Remotes(ctx)
 	if err != nil {
 		return Repo{}, err
 	}
-	return ResolveBase(remotes, strings.TrimSpace(configured), "")
+	return ResolveBase(remotes, configured, "")
+}
+
+const baseRepoKey = "ghm.base-repo"
+
+// ConfiguredBase returns git config ghm.base-repo, or "" when it is unset.
+func ConfiguredBase(ctx context.Context) (string, error) {
+	out, err := git(ctx, "config", "--get", baseRepoKey)
+	if exitCode(err) == 1 {
+		return "", nil
+	}
+	return strings.TrimSpace(out), err
+}
+
+// SetConfiguredBase records r as the base repository in the repository's own
+// git config.
+func SetConfiguredBase(ctx context.Context, r Repo) error {
+	_, err := git(ctx, "config", "--local", baseRepoKey, r.String())
+	return err
+}
+
+// UnsetConfiguredBase removes ghm.base-repo from the repository's own git
+// config, and reports whether there was one to remove.
+func UnsetConfiguredBase(ctx context.Context) (bool, error) {
+	_, err := git(ctx, "config", "--local", "--unset", baseRepoKey)
+	if exitCode(err) == 5 {
+		return false, nil
+	}
+	return err == nil, err
+}
+
+func exitCode(err error) int {
+	if exitErr, ok := errors.AsType[*exec.ExitError](err); ok {
+		return exitErr.ExitCode()
+	}
+	return 0
 }
 
 // Remotes lists the remotes of the git repository in the current directory

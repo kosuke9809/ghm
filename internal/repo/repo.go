@@ -19,6 +19,8 @@ type Repo struct {
 	Name  string
 }
 
+func (r Repo) String() string { return r.Owner + "/" + r.Name }
+
 // Remote is a git remote whose URL points at an owner/repo path. Username is
 // the user@ part of an HTTPS URL. It is empty for SSH, where the user is the
 // SSH login rather than the GitHub account.
@@ -90,17 +92,12 @@ func ParseRemote(name, rawURL string) (Remote, bool) {
 func ResolveBase(remotes []Remote, configured, flag string) (Repo, error) {
 	switch {
 	case flag != "":
-		return parseRepo(flag)
+		return Parse(flag)
 	case configured != "":
-		return parseRepo(configured)
+		return Parse(configured)
 	}
 
-	var gh []Remote
-	for _, r := range remotes {
-		if r.Host == gitHubHost {
-			gh = append(gh, r)
-		}
-	}
+	gh := GitHubRemotes(remotes)
 	switch len(gh) {
 	case 0:
 		if len(remotes) > 0 {
@@ -110,8 +107,20 @@ func ResolveBase(remotes []Remote, configured, flag string) (Repo, error) {
 	case 1:
 		return Repo{Host: gitHubHost, Owner: gh[0].Owner, Name: gh[0].Repo}, nil
 	}
-	slices.SortStableFunc(gh, func(a, b Remote) int { return cmp.Compare(rank(a.Name), rank(b.Name)) })
 	return Repo{}, &AmbiguousError{Candidates: gh}
+}
+
+// GitHubRemotes returns the github.com remotes ordered upstream, github,
+// origin, then the rest.
+func GitHubRemotes(remotes []Remote) []Remote {
+	var gh []Remote
+	for _, r := range remotes {
+		if r.Host == gitHubHost {
+			gh = append(gh, r)
+		}
+	}
+	slices.SortStableFunc(gh, func(a, b Remote) int { return cmp.Compare(rank(a.Name), rank(b.Name)) })
+	return gh
 }
 
 func rank(remote string) int {
@@ -121,7 +130,8 @@ func rank(remote string) int {
 	return 3
 }
 
-func parseRepo(s string) (Repo, error) {
+// Parse parses [HOST/]OWNER/REPO, where HOST can only be github.com.
+func Parse(s string) (Repo, error) {
 	parts := strings.Split(s, "/")
 	if len(parts) == 2 {
 		parts = append([]string{gitHubHost}, parts...)
