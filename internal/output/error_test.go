@@ -13,6 +13,7 @@ import (
 
 	"github.com/kosuke9809/ghm/internal/auth"
 	"github.com/kosuke9809/ghm/internal/auth/authtest"
+	"github.com/kosuke9809/ghm/internal/config"
 	"github.com/kosuke9809/ghm/internal/ghclient"
 	"github.com/kosuke9809/ghm/internal/output"
 	"github.com/kosuke9809/ghm/internal/repo"
@@ -134,6 +135,7 @@ func TestClassifyKnownErrors(t *testing.T) {
 		{"unsupported host", repo.ErrUnsupportedHost, output.Usage, "unsupported_host"},
 		{"disallowed host", ghclient.ErrDisallowedHost, output.Usage, "disallowed_host"},
 		{"preset authorization", ghclient.ErrPresetAuthorization, output.Usage, "authorization_header"},
+		{"invalid config", fmt.Errorf("%w: /x/.ghm.yml: bad", config.ErrInvalid), output.Usage, "invalid_config"},
 		{"already classified", fmt.Errorf("wrapped: %w", usage), output.Usage, "usage"},
 		{"anything else", errors.New("boom"), output.Unexpected, "unexpected"},
 	}

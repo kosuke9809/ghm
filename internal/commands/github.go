@@ -237,6 +237,15 @@ func tableOf[T any](fields []output.Field[T], names ...string) []output.Field[T]
 	return append(shown, rest...)
 }
 
+// fieldsOf turns fields of T into fields of U, from the T that get returns.
+func fieldsOf[T, U any](fields []output.Field[T], get func(U) T) []output.Field[U] {
+	out := make([]output.Field[U], len(fields))
+	for i, f := range fields {
+		out[i] = output.Field[U]{Name: f.Name, Table: f.Table, Get: func(u U) any { return f.Get(get(u)) }}
+	}
+	return out
+}
+
 func optional(s string) *string {
 	if s == "" {
 		return nil

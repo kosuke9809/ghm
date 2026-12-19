@@ -13,7 +13,13 @@ import (
 
 // client returns a GitHub API client holding git's credential for base.
 func (a *app) client(ctx context.Context, base repo.Repo) (*github.Client, error) {
-	tok, err := auth.Fill(ctx, auth.Request{Host: "github.com", Username: account(ctx, base)})
+	return a.clientAs(ctx, account(ctx, base))
+}
+
+// clientAs returns a GitHub API client holding git's credential for the
+// account username, or for git's default account when username is "".
+func (a *app) clientAs(ctx context.Context, username string) (*github.Client, error) {
+	tok, err := auth.Fill(ctx, auth.Request{Host: "github.com", Username: username})
 	if err != nil {
 		return nil, err
 	}

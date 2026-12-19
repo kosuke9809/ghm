@@ -10,6 +10,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/kosuke9809/ghm/internal/audit"
 	"github.com/kosuke9809/ghm/internal/ghclient"
 	"github.com/kosuke9809/ghm/internal/output"
 )
@@ -32,26 +33,57 @@ type Config struct {
 }
 
 type app struct {
-	io   output.IO
-	cfg  Config
-	repo string
+	io          output.IO
+	cfg         Config
+	repo        string
+	dryRun, yes bool
+	// plan holds the requests --dry-run kept from being sent.
+	plan []request
+	// log is what the run changed. Commands fill in the repository, target
+	// and URL; it is recorded when wrote is set.
+	log   audit.Entry
+	wrote bool
 }
 
 // Run runs ghm with args, prints any error to io.Err, and returns the exit
 // code.
 func Run(ctx context.Context, io output.IO, args []string, cfg Config) output.ExitCode {
-	root := newRoot(&app{io: io, cfg: cfg})
+	a := &app{io: io, cfg: cfg}
+	return a.execute(ctx, newRoot(a), args)
+}
+
+func (a *app) execute(ctx context.Context, root *cobra.Command, argv []string) output.ExitCode {
+	args := argv
 	if cmd, _, err := root.Find(args); err == nil {
 		args = output.JSONArgs(cmd, args)
 	}
 	root.SetArgs(args)
+	asJSON := output.WantsJSON(args)
 	cmd, err := root.ExecuteContextC(ctx)
-	if err == nil {
+	var failure *output.Error
+	if err != nil {
+		failure = classify(cmd, err)
+	}
+	if a.wrote {
+		a.record(argv, failure)
+	}
+	if err == nil && a.dryRun && sendsRequests(invocationCategory(cmd)) {
+		err = a.printPlan(asJSON)
+		if err != nil {
+			failure = output.Classify(err)
+		}
+	}
+	if failure == nil {
 		return output.OK
 	}
-	e := classify(cmd, err)
-	output.PrintError(io.Err, e, output.WantsJSON(args))
-	return e.Code
+	output.PrintError(a.io.Err, failure, asJSON)
+	return failure.Code
+}
+
+// sendsRequests reports whether a command in category cat changes GitHub,
+// so that --dry-run prints the requests it would send.
+func sendsRequests(cat string) bool {
+	return cat == categoryRemoteWrite || cat == categoryIrreversible
 }
 
 func newRoot(a *app) *cobra.Command {
@@ -63,6 +95,7 @@ func newRoot(a *app) *cobra.Command {
 		SilenceErrors:     true,
 		SilenceUsage:      true,
 		CompletionOptions: cobra.CompletionOptions{DisableDefaultCmd: true},
+		PersistentPreRunE: func(cmd *cobra.Command, _ []string) error { return a.confirm(cmd) },
 	}
 	root.SetVersionTemplate(fmt.Sprintf("ghm version {{.Version}}\nschema_version %d\n", output.SchemaVersion))
 	root.SetIn(a.io.In)
@@ -70,6 +103,7 @@ func newRoot(a *app) *cobra.Command {
 	root.SetErr(a.io.Err)
 	root.PersistentFlags().StringVarP(&a.repo, "repo", "R", "", "Select the base repository as `[HOST/]OWNER/REPO`")
 	root.AddCommand(newDoctor(a), newRepo(a), newPR(a), newIssue(a), newCI(a), newReview(a), exitCodesTopic())
+	guardWrites(a, root)
 	markRunErrors(root)
 	return root
 }

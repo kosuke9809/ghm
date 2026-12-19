@@ -16,6 +16,7 @@ import (
 	"github.com/google/go-github/v93/github"
 
 	"github.com/kosuke9809/ghm/internal/auth"
+	"github.com/kosuke9809/ghm/internal/config"
 	"github.com/kosuke9809/ghm/internal/ghclient"
 	"github.com/kosuke9809/ghm/internal/repo"
 )
@@ -85,6 +86,7 @@ var knownErrors = []struct {
 	{repo.ErrInvalidRepo, Usage, "invalid_repo"},
 	{repo.ErrUnsupportedHost, Usage, "unsupported_host"},
 	{repo.ErrNotGitRepository, Usage, "not_git_repository"},
+	{config.ErrInvalid, Usage, "invalid_config"},
 	{ghclient.ErrDisallowedHost, Usage, "disallowed_host"},
 	{ghclient.ErrPresetAuthorization, Usage, "authorization_header"},
 }

@@ -132,3 +132,89 @@ func mustGetwd(t *testing.T) string {
 	}
 	return wd
 }
+
+func TestPushTarget(t *testing.T) {
+	tests := []struct {
+		name               string
+		config             [][]string
+		wantRemote, wantAs string
+	}{
+		{"no upstream", nil, "", "feat"},
+		{"upstream", [][]string{{"branch.feat.remote", "origin"}, {"branch.feat.merge", "refs/heads/feature"}}, "origin", "feature"},
+		{"local upstream", [][]string{{"branch.feat.remote", "."}, {"branch.feat.merge", "refs/heads/main"}}, "", "feat"},
+		{"push default", [][]string{{"branch.feat.remote", "upstream"}, {"branch.feat.merge", "refs/heads/main"}, {"remote.pushDefault", "fork"}}, "fork", "feat"},
+		{"push remote", [][]string{{"remote.pushDefault", "fork"}, {"branch.feat.pushRemote", "mine"}}, "mine", "feat"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var cmds [][]string
+			for _, kv := range tt.config {
+				cmds = append(cmds, []string{"config", kv[0], kv[1]})
+			}
+			gitRepo(t, cmds...)
+
+			remote, as, err := repo.PushTarget(t.Context(), "feat")
+
+			if err != nil || remote != tt.wantRemote || as != tt.wantAs {
+				t.Errorf("got %q %q %v, want %q %q", remote, as, err, tt.wantRemote, tt.wantAs)
+			}
+		})
+	}
+}
+
+func commit(message string) []string {
+	return []string{"-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-q", "--allow-empty", "-m", message}
+}
+
+func TestCommitsListsTheHeadsOwnNewestFirst(t *testing.T) {
+	gitRepo(t,
+		commit("base"),
+		[]string{"branch", "trunk"},
+		[]string{"checkout", "-q", "-b", "feat"},
+		commit("first\n\nwhy it\nmatters\n"),
+		commit("second"),
+		[]string{"checkout", "-q", "trunk"},
+		commit("on trunk"),
+	)
+
+	got, err := repo.Commits(t.Context(), "trunk", "feat")
+
+	want := []repo.Commit{{Title: "second"}, {Title: "first", Body: "why it\nmatters"}}
+	if err != nil || !reflect.DeepEqual(got, want) {
+		t.Errorf("got %+v, %v, want %+v", got, err, want)
+	}
+}
+
+func TestRevAndIsAncestor(t *testing.T) {
+	gitRepo(t, commit("one"), []string{"tag", "one"}, commit("two"))
+	ctx := t.Context()
+
+	one, err1 := repo.Rev(ctx, "one")
+	two, err2 := repo.Rev(ctx, "HEAD")
+	_, missing := repo.Rev(ctx, "nope")
+
+	if err1 != nil || err2 != nil || len(one) != 40 || one == two || missing == nil {
+		t.Fatalf("one %q %v, two %q %v, missing %v", one, err1, two, err2, missing)
+	}
+	if !repo.IsAncestor(ctx, one, two) || !repo.IsAncestor(ctx, two, two) || repo.IsAncestor(ctx, two, one) {
+		t.Error("ancestry is wrong")
+	}
+	if repo.IsAncestor(ctx, one, "0123456789012345678901234567890123456789") {
+		t.Error("an unknown commit has ancestors")
+	}
+}
+
+func TestRootIsTheTopDirectory(t *testing.T) {
+	gitRepo(t)
+	top, _ := os.Getwd()
+	if err := os.Mkdir("sub", 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir("sub")
+
+	got, err := repo.Root(t.Context())
+
+	if want, _ := filepath.EvalSymlinks(top); err != nil || got != want {
+		t.Errorf("got %q, %v, want %q", got, err, want)
+	}
+}

@@ -2,6 +2,7 @@ package repo
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -33,7 +34,12 @@ func ConfiguredBase(ctx context.Context) (string, error) {
 	if err := requireRepository(ctx); err != nil {
 		return "", err
 	}
-	out, err := git(ctx, "config", "--get", baseRepoKey)
+	return configValue(ctx, baseRepoKey)
+}
+
+// configValue returns git config key, or "" when it is unset.
+func configValue(ctx context.Context, key string) (string, error) {
+	out, err := git(ctx, "config", "--get", key)
 	if exitCode(err) == 1 {
 		return "", nil
 	}
@@ -76,6 +82,81 @@ func CurrentBranch(ctx context.Context) (string, error) {
 		return "", ErrDetachedHead
 	}
 	return strings.TrimSpace(out), err
+}
+
+// Root returns the top directory of the git repository in the current
+// directory.
+func Root(ctx context.Context) (string, error) {
+	if err := requireRepository(ctx); err != nil {
+		return "", err
+	}
+	out, err := git(ctx, "rev-parse", "--show-toplevel")
+	return strings.TrimSpace(out), err
+}
+
+// PushTarget returns the remote that git push sends branch to and the
+// branch's name there: branch.<b>.pushRemote, else remote.pushDefault, else
+// the upstream's branch.<b>.remote. On the upstream's remote the name is the
+// upstream's, from branch.<b>.merge; elsewhere it is branch. remote is ""
+// when none is configured.
+func PushTarget(ctx context.Context, branch string) (remote, name string, err error) {
+	var values [3]string
+	for i, key := range []string{"branch." + branch + ".pushRemote", "remote.pushDefault", "branch." + branch + ".remote"} {
+		if values[i], err = configValue(ctx, key); err != nil {
+			return "", "", err
+		}
+	}
+	upstream := values[2]
+	if upstream == "." {
+		upstream = ""
+	}
+	remote = cmp.Or(values[0], values[1], upstream)
+	name = branch
+	if remote != "" && remote == upstream {
+		merge, err := configValue(ctx, "branch."+branch+".merge")
+		if err != nil {
+			return "", "", err
+		}
+		if merge != "" {
+			name = strings.TrimPrefix(merge, "refs/heads/")
+		}
+	}
+	return remote, name, nil
+}
+
+// Commit is a commit's subject and the rest of its message.
+type Commit struct {
+	Title, Body string
+}
+
+// Commits lists the commits in head that base lacks, newest first, leaving
+// out those base has an equivalent of, as gh pr create --fill does.
+func Commits(ctx context.Context, base, head string) ([]Commit, error) {
+	out, err := git(ctx, "-c", "log.showSignature=false", "log", "--format=%s%x00%b%x1e", "--cherry", base+"..."+head)
+	if err != nil {
+		return nil, err
+	}
+	var commits []Commit
+	for record := range strings.SplitSeq(out, "\x1e") {
+		if record = strings.TrimLeft(record, "\n"); record != "" {
+			title, body, _ := strings.Cut(record, "\x00")
+			commits = append(commits, Commit{title, strings.TrimSpace(body)})
+		}
+	}
+	return commits, nil
+}
+
+// Rev returns the commit that ref names.
+func Rev(ctx context.Context, ref string) (string, error) {
+	out, err := git(ctx, "rev-parse", "--verify", "--end-of-options", ref+"^{commit}")
+	return strings.TrimSpace(out), err
+}
+
+// IsAncestor reports whether commit is in the history of descendant, or is
+// it. It is false when git does not have descendant.
+func IsAncestor(ctx context.Context, commit, descendant string) bool {
+	_, err := git(ctx, "merge-base", "--is-ancestor", commit, descendant)
+	return err == nil
 }
 
 func requireRepository(ctx context.Context) error {
