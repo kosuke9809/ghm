@@ -130,6 +130,8 @@ const (
 	ciPending ciState = "pending"
 	ciPassed  ciState = "passed"
 	ciFailed  ciState = "failed"
+	// ciConflict means GitHub starts no CI, so there is nothing to wait for.
+	ciConflict ciState = "conflict"
 )
 
 // stateOf judges rows. One failure or cancellation fails them all, even

@@ -19,16 +19,17 @@ import (
 
 // IO is where a command reads and writes. Interactive reports whether stdin
 // is a terminal, the only case in which a command may ask a question.
-// Terminal reports whether Out is one.
+// Terminal and ErrTerminal report whether Out and Err are.
 type IO struct {
-	In                    io.Reader
-	Out, Err              io.Writer
-	Interactive, Terminal bool
+	In                                 io.Reader
+	Out, Err                           io.Writer
+	Interactive, Terminal, ErrTerminal bool
 }
 
 func System() IO {
 	return IO{In: os.Stdin, Out: os.Stdout, Err: os.Stderr,
-		Interactive: term.IsTerminal(int(os.Stdin.Fd())), Terminal: term.IsTerminal(int(os.Stdout.Fd()))}
+		Interactive: term.IsTerminal(int(os.Stdin.Fd())), Terminal: term.IsTerminal(int(os.Stdout.Fd())),
+		ErrTerminal: term.IsTerminal(int(os.Stderr.Fd()))}
 }
 
 // Field is one named value of a result of type T. Table fields are what a
