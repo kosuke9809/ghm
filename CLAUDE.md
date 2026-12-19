@@ -1,6 +1,7 @@
 # ghm
 
-- 仕様は `docs/spec.md`、用語は `GLOSSARY.md`。
+- 仕様は GitHub の Issue にある。全体の順番は #28、共通の約束は #29、コマンドごとの仕様はそれぞれの Issue。用語は `GLOSSARY.md`。
+- 仕様を変えるときは、その Issue の本文を直す。
 - コミットの前に `make check` を通す（`go mod tidy -diff`、フォーマット、golangci-lint、`go test -race`、ビルド）。CI も同じコマンドを動かす。
 - フォーマットの崩れは `make fmt` で直す。
 
@@ -12,4 +13,4 @@
 | どのコマンドにも区分（`ghm.category`）を付ける | `internal/commands/category_test.go` |
 | 資格情報を表示・ログ・JSON に出さない | `auth.Token` 型（秘密は `SetAuthHeader` からしか出ない） |
 | 資格情報は GitHub の API ホストにだけ送る | `ghclient` の transport と、そのテスト |
-| ADR は書かない。判断の理由は `docs/spec.md` に書く | なし（守らせる仕組みがない） |
+| ADR は書かない。判断の理由は対応する Issue に書く | なし（守らせる仕組みがない） |
