@@ -27,6 +27,8 @@ const (
 type Config struct {
 	Version       string
 	ClientOptions []ghclient.Option
+	// Browse opens a URL. Nil opens the system browser.
+	Browse func(url string) error
 }
 
 type app struct {

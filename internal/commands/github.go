@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"maps"
 	"slices"
 	"strconv"
@@ -61,7 +62,55 @@ type milestone struct {
 
 func (m milestone) String() string { return m.Title }
 
+type comment struct {
+	ID                  string         `json:"id"`
+	Author              login          `json:"author"`
+	AuthorAssociation   string         `json:"authorAssociation"`
+	Body                string         `json:"body"`
+	CreatedAt           string         `json:"createdAt"`
+	IncludesCreatedEdit bool           `json:"includesCreatedEdit"`
+	IsMinimized         bool           `json:"isMinimized"`
+	MinimizedReason     string         `json:"minimizedReason"`
+	ReactionGroups      reactionGroups `json:"reactionGroups"`
+	URL                 string         `json:"url,omitempty"`
+	ViewerDidAuthor     bool           `json:"viewerDidAuthor"`
+}
+
+type login struct {
+	Login string `json:"login"`
+}
+
+func (l login) String() string { return l.Login }
+
+type reactionGroup struct {
+	Content string `json:"content"`
+	Users   struct {
+		TotalCount int `json:"totalCount"`
+	} `json:"users"`
+}
+
+// reactionGroups prints, as gh does, only the reactions someone gave.
+type reactionGroups []reactionGroup
+
+func (rs reactionGroups) MarshalJSON() ([]byte, error) {
+	used := []reactionGroup{}
+	for _, r := range rs {
+		if r.Users.TotalCount > 0 {
+			used = append(used, r)
+		}
+	}
+	return json.Marshal(used)
+}
+
+func printComments(w io.Writer, comments []comment) {
+	for _, c := range comments {
+		fmt.Fprintf(w, "--\nauthor:\t%s\ncreatedAt:\t%s\nurl:\t%s\n\n%s\n", c.Author, c.CreatedAt, c.URL, c.Body)
+	}
+}
+
 const (
+	commentsFields = `comments(first:100){nodes{id author{login} authorAssociation body createdAt includesCreatedEdit ` +
+		`isMinimized minimizedReason reactionGroups{content users{totalCount}} url viewerDidAuthor}}`
 	labelsFields    = `labels(first:100){nodes{id name description color}}`
 	assigneesFields = `assignees(first:100){nodes{id databaseId login name}}`
 	milestoneFields = `milestone{number title description dueOn}`

@@ -18,6 +18,7 @@ type opts struct {
 	api         *httptest.Server
 	stdin       string
 	interactive bool
+	browse      func(url string) error
 }
 
 type result struct {
@@ -28,7 +29,7 @@ type result struct {
 func run(t *testing.T, o opts, args ...string) result {
 	t.Helper()
 	var stdout, stderr bytes.Buffer
-	cfg := commands.Config{Version: "test"}
+	cfg := commands.Config{Version: "test", Browse: o.browse}
 	if o.api != nil {
 		cfg.ClientOptions = []ghclient.Option{ghclient.WithURLs(o.api.URL+"/", o.api.URL+"/")}
 	}
