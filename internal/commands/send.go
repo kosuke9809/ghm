@@ -1,11 +1,13 @@
 package commands
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -24,6 +26,17 @@ type request struct {
 	Header http.Header `json:"-"`
 }
 
+// rawBody is a request body sent as it is, such as api --input. It prints as
+// JSON when it is JSON, and as a string otherwise.
+type rawBody []byte
+
+func (b rawBody) MarshalJSON() ([]byte, error) {
+	if json.Valid(b) {
+		return b, nil
+	}
+	return json.Marshal(string(b))
+}
+
 // send sends r through c and decodes the response into v. With --dry-run it
 // only adds r to the plan, which execute prints. A write it sends makes
 // execute add a.log to the audit log.
@@ -32,9 +45,18 @@ func (a *app) send(ctx context.Context, c *github.Client, r request, v any) (*gi
 		a.plan = append(a.plan, r)
 		return nil, nil
 	}
-	req, err := c.NewRequest(ctx, r.Method, r.Path, r.Body)
+	body := r.Body
+	raw, isRaw := body.(rawBody)
+	if isRaw {
+		body = nil
+	}
+	req, err := c.NewRequest(ctx, r.Method, r.Path, body)
 	if err != nil {
 		return nil, err
+	}
+	if isRaw {
+		req.Body, req.ContentLength = io.NopCloser(bytes.NewReader(raw)), int64(len(raw))
+		req.Header.Set("Content-Type", "application/json")
 	}
 	for k, values := range r.Header {
 		req.Header[k] = values
@@ -83,14 +105,33 @@ func writeJSON(w io.Writer, v any, indent string) error {
 	return enc.Encode(v)
 }
 
-// record adds the run to the audit log. A failure only warns, because the
-// write it records has happened.
+// record adds the run to the audit log, without the values of -H/--header.
+// A failure only warns, because the write it records has happened.
 func (a *app) record(args []string, failure *output.Error) {
-	a.log.Time, a.log.Command = time.Now(), args
+	a.log.Time, a.log.Command = time.Now(), withoutHeaders(args)
 	if failure != nil {
 		a.log.Error = failure.Kind
 	}
 	if err := audit.Append(a.log); err != nil {
 		fmt.Fprintf(a.io.Err, "warning: could not write the audit log: %v\n", err)
 	}
+}
+
+func withoutHeaders(args []string) []string {
+	const hidden = "[header]"
+	out := slices.Clone(args)
+	for i := 0; i < len(out); i++ {
+		switch arg := out[i]; {
+		case arg == "--":
+			return out
+		case (arg == "-H" || arg == "--header") && i+1 < len(out):
+			i++
+			out[i] = hidden
+		case strings.HasPrefix(arg, "--header="):
+			out[i] = "--header=" + hidden
+		case strings.HasPrefix(arg, "-H") && arg != "-H":
+			out[i] = "-H" + hidden
+		}
+	}
+	return out
 }

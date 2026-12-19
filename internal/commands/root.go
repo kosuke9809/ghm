@@ -18,7 +18,10 @@ import (
 // The ghm.category annotation on a command, and on a flag that changes it,
 // records what the command may change. agent-help publishes it.
 const (
-	categoryKey          = "ghm.category"
+	categoryKey = "ghm.category"
+	// categoryUnflaggedKey is the category of a command run with none of its
+	// flags that have a category.
+	categoryUnflaggedKey = "ghm.category.unflagged"
 	categoryRead         = "read"
 	categoryLocalWrite   = "local-write"
 	categoryRemoteWrite  = "remote-write"
@@ -67,7 +70,7 @@ func (a *app) execute(ctx context.Context, root *cobra.Command, argv []string) o
 	if a.wrote {
 		a.record(argv, failure)
 	}
-	if err == nil && a.dryRun && sendsRequests(invocationCategory(cmd)) {
+	if err == nil && a.dryRun && (len(a.plan) > 0 || sendsRequests(invocationCategory(cmd))) {
 		err = a.printPlan(asJSON)
 		if err != nil {
 			failure = output.Classify(err)
@@ -102,7 +105,7 @@ func newRoot(a *app) *cobra.Command {
 	root.SetOut(a.io.Out)
 	root.SetErr(a.io.Err)
 	root.PersistentFlags().StringVarP(&a.repo, "repo", "R", "", "Select the base repository as `[HOST/]OWNER/REPO`")
-	root.AddCommand(newDoctor(a), newRepo(a), newPR(a), newIssue(a), newCI(a), newReview(a), exitCodesTopic())
+	root.AddCommand(newDoctor(a), newRepo(a), newPR(a), newIssue(a), newCI(a), newReview(a), newAPI(a), exitCodesTopic())
 	guardWrites(a, root)
 	markRunErrors(root)
 	return root
