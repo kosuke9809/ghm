@@ -33,9 +33,10 @@ type Remote struct {
 }
 
 var (
-	ErrUnsupportedHost = errors.New("only github.com is supported")
-	ErrNoGitHubRemote  = errors.New("no github.com remote found; pass -R owner/repo")
-	ErrInvalidRepo     = errors.New("expected [HOST/]OWNER/REPO")
+	ErrUnsupportedHost  = errors.New("only github.com is supported")
+	ErrNoGitHubRemote   = errors.New("no github.com remote found; pass -R owner/repo")
+	ErrInvalidRepo      = errors.New("expected [HOST/]OWNER/REPO")
+	ErrNotGitRepository = errors.New("not inside a git repository; run ghm in one or pass -R owner/repo")
 )
 
 // AmbiguousError means more than one GitHub remote could be the base

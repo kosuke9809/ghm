@@ -84,6 +84,7 @@ var knownErrors = []struct {
 	{repo.ErrNoGitHubRemote, Usage, "no_github_remote"},
 	{repo.ErrInvalidRepo, Usage, "invalid_repo"},
 	{repo.ErrUnsupportedHost, Usage, "unsupported_host"},
+	{repo.ErrNotGitRepository, Usage, "not_git_repository"},
 	{ghclient.ErrDisallowedHost, Usage, "disallowed_host"},
 	{ghclient.ErrPresetAuthorization, Usage, "authorization_header"},
 }

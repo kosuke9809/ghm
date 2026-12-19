@@ -84,3 +84,27 @@ func TestBaseFlagWorksOutsideGitRepository(t *testing.T) {
 		t.Errorf("got %+v, want %+v", got, want)
 	}
 }
+
+func TestOutsideGitRepositoryReportsNotGitRepository(t *testing.T) {
+	t.Chdir(t.TempDir())
+	t.Setenv("GIT_CEILING_DIRECTORIES", filepath.Dir(mustGetwd(t)))
+
+	_, baseErr := repo.Base(t.Context(), "")
+	_, viewErr := repo.ConfiguredBase(t.Context())
+	setErr := repo.SetConfiguredBase(t.Context(), repo.Repo{Host: "github.com", Owner: "o", Name: "r"})
+
+	for name, err := range map[string]error{"Base": baseErr, "ConfiguredBase": viewErr, "SetConfiguredBase": setErr} {
+		if !errors.Is(err, repo.ErrNotGitRepository) {
+			t.Errorf("%s: got %v, want ErrNotGitRepository", name, err)
+		}
+	}
+}
+
+func mustGetwd(t *testing.T) string {
+	t.Helper()
+	wd, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return wd
+}

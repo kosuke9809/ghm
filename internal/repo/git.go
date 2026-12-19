@@ -30,6 +30,9 @@ const baseRepoKey = "ghm.base-repo"
 
 // ConfiguredBase returns git config ghm.base-repo, or "" when it is unset.
 func ConfiguredBase(ctx context.Context) (string, error) {
+	if err := requireRepository(ctx); err != nil {
+		return "", err
+	}
 	out, err := git(ctx, "config", "--get", baseRepoKey)
 	if exitCode(err) == 1 {
 		return "", nil
@@ -40,6 +43,9 @@ func ConfiguredBase(ctx context.Context) (string, error) {
 // SetConfiguredBase records r as the base repository in the repository's own
 // git config.
 func SetConfiguredBase(ctx context.Context, r Repo) error {
+	if err := requireRepository(ctx); err != nil {
+		return err
+	}
 	_, err := git(ctx, "config", "--local", baseRepoKey, r.String())
 	return err
 }
@@ -47,11 +53,22 @@ func SetConfiguredBase(ctx context.Context, r Repo) error {
 // UnsetConfiguredBase removes ghm.base-repo from the repository's own git
 // config, and reports whether there was one to remove.
 func UnsetConfiguredBase(ctx context.Context) (bool, error) {
+	if err := requireRepository(ctx); err != nil {
+		return false, err
+	}
 	_, err := git(ctx, "config", "--local", "--unset", baseRepoKey)
 	if exitCode(err) == 5 {
 		return false, nil
 	}
 	return err == nil, err
+}
+
+func requireRepository(ctx context.Context) error {
+	_, err := git(ctx, "rev-parse", "--git-dir")
+	if exitCode(err) != 0 {
+		return ErrNotGitRepository
+	}
+	return err
 }
 
 func exitCode(err error) int {
@@ -64,6 +81,9 @@ func exitCode(err error) int {
 // Remotes lists the remotes of the git repository in the current directory
 // whose fetch URLs point at an owner/repo path.
 func Remotes(ctx context.Context) ([]Remote, error) {
+	if err := requireRepository(ctx); err != nil {
+		return nil, err
+	}
 	out, err := git(ctx, "remote", "-v")
 	if err != nil {
 		return nil, err
