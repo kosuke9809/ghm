@@ -1,0 +1,11 @@
+name: inner
+description: a composite action whose second step fails
+runs:
+  using: composite
+  steps:
+    - run: echo "first inner step is fine"
+      shell: bash
+    - run: |
+        echo "inner output"
+        exit 4
+      shell: bash

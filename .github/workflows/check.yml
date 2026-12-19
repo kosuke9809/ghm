@@ -1,23 +1,72 @@
 name: check
-
 on:
-  push:
-    branches: [main]
   pull_request:
-
 permissions:
   contents: read
-
 jobs:
-  check:
+  legs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
+        os: [a, b, c]
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "go test ./..."
+          sleep 0.$RANDOM
+          printf -- '--- FAIL: TestSame (0.%02ds)\n    same_test.go:12: got 1, want 2\nFAIL\nFAIL\tgithub.com/kosuke9809/ghm/internal/same\t0.%03ds\n' $((RANDOM % 100)) $((RANDOM % 1000))
+          exit 1
+  setup:
+    runs-on: ubuntu-latest
+    outputs:
+      legs: ${{ steps.none.outputs.legs }}
+    steps:
+      - run: echo ok
+  no-step:
+    needs: setup
+    strategy:
+      matrix:
+        leg: ${{ fromJSON(needs.setup.outputs.legs) }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo never
+  bad-action:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: kosuke9809/no-such-action@v1
+  bad-container:
+    runs-on: ubuntu-latest
+    container: ghcr.io/kosuke9809/no-such-image:1
+    steps:
+      - run: echo never
+  over-time:
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    steps:
+      - run: |
+          echo "working"
+          sleep 200
+  two-steps:
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-go@v6
-        with:
-          go-version-file: go.mod
-      - run: make check
+      - name: tolerated
+        continue-on-error: true
+        run: |
+          echo "::error::a tolerated error"
+          exit 1
+      - name: first failure
+        run: |
+          echo "first says why"
+          exit 1
+      - name: second failure
+        if: always()
+        run: |
+          echo "second says why"
+          exit 1
+      - uses: ./.github/actions/inner
+        if: always()
+  slow:
+    runs-on: ubuntu-latest
+    steps:
+      - run: sleep 420
