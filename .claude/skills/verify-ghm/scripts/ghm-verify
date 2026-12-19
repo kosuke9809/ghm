@@ -1,0 +1,113 @@
+#!/usr/bin/env bash
+# Drive a freshly built ghm against real GitHub, isolated from the user's
+# config, state and checkout. See ../SKILL.md.
+set -euo pipefail
+
+REPO=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
+ROOT=${GHM_VERIFY_ROOT:-${TMPDIR:-/tmp}/ghm-verify}
+
+# The user's real config dir. ghm's config and local log are isolated by
+# pointing XDG_CONFIG_HOME and XDG_STATE_HOME at the run, but git and gh also
+# read XDG_CONFIG_HOME, so their dirs are passed through to keep credentials.
+USER_CONFIG=${XDG_CONFIG_HOME:-$HOME/.config}
+
+die() { echo "ghm-verify: $*" >&2; exit 1; }
+
+# ghenv <run dir> <cmd...>: run cmd in the scratch clone with isolated ghm dirs.
+ghenv() {
+  local d=$1; shift
+  (cd "$d/repo" && env XDG_CONFIG_HOME="$d/config" XDG_STATE_HOME="$d/state" \
+    GH_CONFIG_DIR="${GH_CONFIG_DIR:-$USER_CONFIG/gh}" "$@")
+}
+
+run_dir() {
+  [[ -n ${GHM_VERIFY_RUN:-} ]] || die "set GHM_VERIFY_RUN to the id that 'start' printed"
+  local d="$ROOT/$GHM_VERIFY_RUN"
+  [[ -d $d ]] || die "no run at $d"
+  echo "$d"
+}
+
+cmd_start() {
+  local id d sha origin
+  id=$(date +%Y%m%d-%H%M%S)-$$
+  d="$ROOT/$id"
+  mkdir -p "$d/bin" "$d/config" "$d/state" "$d/evidence"
+  [[ -e $USER_CONFIG/git ]] && ln -s "$USER_CONFIG/git" "$d/config/git"
+  sha=$(git -C "$REPO" rev-parse --short HEAD)
+  if [[ -n $(git -C "$REPO" status --porcelain --untracked-files=no) ]]; then sha="$sha-dirty"; fi
+  (cd "$REPO" && GOTOOLCHAIN=go1.26.12 go build -ldflags "-X main.version=verify-$sha" -o "$d/bin/ghm" ./cmd/ghm)
+  # The clone checks out the branch the checkout is on. It keeps local-write commands (repo set-default) out of the user's checkout.
+  origin=$(git -C "$REPO" remote get-url origin)
+  git clone -q --no-local "$REPO" "$d/repo"
+  git -C "$d/repo" remote set-url origin "$origin"
+  git -C "$d/repo" fetch -q origin
+  echo "verify-$sha" > "$d/version"
+  echo "GHM_VERIFY_RUN=$id"
+  echo "evidence: $d/evidence"
+}
+
+cmd_doctor() {
+  local d want got
+  d=$(run_dir)
+  [[ -x $d/bin/ghm ]] || die "binary missing: $d/bin/ghm (run start again)"
+  want=$(cat "$d/version")
+  got=$("$d/bin/ghm" --version | head -1)
+  [[ $got == "ghm version $want" ]] || die "binary reports '$got', want 'ghm version $want'"
+  [[ $(git -C "$d/repo" remote get-url origin) == https://github.com/* ]] || die "scratch clone origin is not a github.com URL"
+  echo "binary: $got"
+  echo "clone:  $d/repo ($(git -C "$d/repo" branch --show-current || true))"
+  ghenv "$d" "$d/bin/ghm" doctor
+}
+
+# snapshot_log <run dir>: every local log line ghm has written in this run.
+snapshot_log() {
+  local f
+  for f in "$1"/state/ghm/*.jsonl; do
+    [[ -e $f ]] || continue
+    echo "== ${f##*/}"; cat "$f"
+  done
+}
+
+# run <label> [--tty] -- <ghm args...>
+cmd_run() {
+  local d label tty=0 out code
+  d=$(run_dir)
+  label=${1:?label}; shift
+  [[ ${1:-} == --tty ]] && { tty=1; shift; }
+  [[ ${1:-} == -- ]] || die "usage: run <label> [--tty] -- <ghm args...>"
+  shift
+  out="$d/evidence/$label"
+  mkdir -p "$out"
+  printf '%q ' ghm "$@" > "$out/command"; echo >> "$out/command"
+  snapshot_log "$d" > "$out/state.before"
+  set +e
+  if (( tty )); then
+    ghenv "$d" script -qec "$(printf '%q ' "$d/bin/ghm" "$@")" /dev/null </dev/null >"$out/stdout" 2>"$out/stderr"
+  else
+    ghenv "$d" "$d/bin/ghm" "$@" </dev/null >"$out/stdout" 2>"$out/stderr"
+  fi
+  code=$?
+  set -e
+  echo "$code" > "$out/exit"
+  snapshot_log "$d" > "$out/state.after"
+  echo "--- $label: exit $code"
+  echo "--- stdout"; cat "$out/stdout"
+  echo "--- stderr"; cat "$out/stderr"
+  if ! cmp -s "$out/state.before" "$out/state.after"; then echo "--- local log changed:"; diff "$out/state.before" "$out/state.after" || true; fi
+}
+
+cmd_cleanup() {
+  local d
+  d=$(run_dir)
+  rm -rf "$d/bin" "$d/repo" "$d/config"
+  # state/ holds the local log, which is evidence of writes; keep it.
+  echo "kept: $d/evidence $d/state"
+}
+
+case ${1:-} in
+  start) cmd_start ;;
+  doctor) cmd_doctor ;;
+  run) shift; cmd_run "$@" ;;
+  cleanup) cmd_cleanup ;;
+  *) die "usage: ghm-verify start | doctor | run <label> [--tty] -- <args> | cleanup" ;;
+esac
