@@ -73,7 +73,7 @@ func newSetDefault(a *app) *cobra.Command {
 	cmd.Flags().BoolVar(&view, "view", false, "Print the recorded base repository")
 	cmd.Flags().BoolVar(&unset, "unset", false, "Remove the recorded base repository")
 	cmd.Flags().BoolVar(&dryRun, "dry-run", false, "Print what would change without changing it")
-	cmd.Flags().SetAnnotation("view", categoryKey, []string{categoryRead})
+	_ = cmd.Flags().SetAnnotation("view", categoryKey, []string{categoryRead})
 	cmd.MarkFlagsMutuallyExclusive("view", "unset")
 	return cmd
 }

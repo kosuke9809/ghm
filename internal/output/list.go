@@ -3,6 +3,7 @@ package output
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -130,7 +131,7 @@ func runJQ(w io.Writer, q *gojq.Query, data []byte) error {
 			return nil
 		}
 		if err, ok := r.(error); ok {
-			if halt, ok := err.(*gojq.HaltError); ok && halt.Value() == nil {
+			if halt, ok := errors.AsType[*gojq.HaltError](err); ok && halt.Value() == nil {
 				return nil
 			}
 			return UsageError("jq: "+err.Error(), "")

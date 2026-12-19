@@ -17,7 +17,7 @@ type Token struct {
 
 func (Token) String() string { return redacted }
 
-func (Token) Format(f fmt.State, _ rune) { io.WriteString(f, redacted) }
+func (Token) Format(f fmt.State, _ rune) { _, _ = io.WriteString(f, redacted) }
 
 func (Token) MarshalJSON() ([]byte, error) { return []byte(`"` + redacted + `"`), nil }
 
