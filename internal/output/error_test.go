@@ -80,6 +80,37 @@ func TestClassifyAPIResponses(t *testing.T) {
 	}
 }
 
+func TestClassifyGraphQLErrors(t *testing.T) {
+	tests := []struct {
+		errType string
+		code    output.ExitCode
+		kind    string
+	}{
+		{"NOT_FOUND", output.NotFound, "not_found"},
+		{"FORBIDDEN", output.Forbidden, "missing_scope"},
+		{"RATE_LIMITED", output.RateLimited, "rate_limited"},
+		{"INTERNAL", output.Unexpected, "unexpected"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.errType, func(t *testing.T) {
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				fmt.Fprintf(w, `{"data":null,"errors":[{"type":%q,"message":"m"}]}`, tt.errType)
+			}))
+			t.Cleanup(srv.Close)
+			c, err := ghclient.New(authtest.Token(t, secret), ghclient.WithURLs(srv.URL+"/", srv.URL+"/"))
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			got := output.Classify(ghclient.GraphQL(t.Context(), c, "{}", nil, &struct{}{}))
+
+			if got.Code != tt.code || got.Kind != tt.kind || got.Message != "m" {
+				t.Errorf("got %d %s %q, want %d %s", got.Code, got.Kind, got.Message, tt.code, tt.kind)
+			}
+		})
+	}
+}
+
 func TestClassifyHintNamesTheMissingPermission(t *testing.T) {
 	err := apiError(t, 403, http.Header{"X-Accepted-Github-Permissions": {"pull_requests=write"}}, `{}`)
 

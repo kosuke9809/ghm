@@ -125,7 +125,21 @@ func Classify(err error) *Error {
 	if resp, ok := errors.AsType[*github.ErrorResponse](err); ok && resp.Response != nil {
 		classifyResponse(e, resp.Response)
 	}
+	if gql, ok := errors.AsType[*ghclient.GraphQLError](err); ok {
+		if known, ok := graphQLErrors[gql.Type()]; ok {
+			e.Code, e.Kind, e.Hint = known.code, known.kind, known.hint
+		}
+	}
 	return e
+}
+
+var graphQLErrors = map[string]struct {
+	code       ExitCode
+	kind, hint string
+}{
+	"NOT_FOUND":    {NotFound, "not_found", "check the number or name; a private repository also looks missing when the credential cannot read it"},
+	"FORBIDDEN":    {Forbidden, "missing_scope", "the credential lacks a permission this request needs"},
+	"RATE_LIMITED": {RateLimited, "rate_limited", "wait a minute and try again"},
 }
 
 func classifyResponse(e *Error, resp *http.Response) {
