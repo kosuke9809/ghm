@@ -1,0 +1,36 @@
+# ghm verification map
+
+This directory is the maintained source for verifying ghm's user-facing behavior. Read this index before you drive ghm, then use the matching feature file as the recipe.
+
+## Baseline preconditions
+
+- A run was started with `ghm-verify start`, and `GHM_VERIFY_RUN=<id> ghm-verify doctor` exits 0.
+- The base repository is `kosuke9809/ghm`, resolved from the clone's `origin`.
+- git's credential helper returns a github.com credential (`doctor` shows `credential true`).
+- The repo has merged PRs #1 through #9. Their numbers are stable, and the read recipes use them.
+
+## Driving conventions
+
+- Run every command as `GHM_VERIFY_RUN=<id> ghm-verify run <label> -- <args>`. The label names the feature and the entry point, such as `pr-view-number`.
+- Use `--json` with fields for stable assertions. Use `--tty` only to prove the human-facing output.
+- Treat every command as literal. Don't change quoted values or flags.
+- Run a write without `--dry-run` only with the user's consent, and undo it afterward.
+
+## Proof and skip reporting
+
+- A CLI proof is the evidence directory: command, stdout, stderr, exit code, and the local log before and after.
+- A proof of a write is the read-back from a second command, plus exactly one new line in the local log.
+- Every claim names its feature ID and its evidence label.
+- If you can't reach a path, report the command you tried and the precondition that was missing. Don't report a path as verified because you verified a different one.
+
+## Feature entry contract
+
+Each feature file starts with an H1 title and a paragraph that describes the behavior. It then has four H2 sections, in this order: `Sub-features`, `How to get to it (user POV)`, `Driving it with ghm-verify`, and `Gotchas`.
+
+## Features
+
+- [Doctor](./doctor.md): the setup checks and the exit codes they lead to.
+- [Read pull requests](./pr-read.md): `pr list` and `pr view`, as text and as JSON.
+- [Create a pull request](./pr-create.md): the dry-run plan, the unpushed-branch stop, and returning the existing PR.
+- [CI status](./ci-status.md): `ci status` and its alias `pr checks`, with their exit codes.
+- [API](./api.md): `ghm api` reads, the write gate, and the host guard.
