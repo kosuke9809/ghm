@@ -18,6 +18,9 @@ import (
 var (
 	ErrDisallowedHost      = errors.New("refusing to send credentials to a host other than the GitHub API")
 	ErrPresetAuthorization = errors.New("refusing a request that already sets Authorization")
+	// ErrCrossHostRedirect is the ErrDisallowedHost of a host that GitHub, not
+	// the caller, chose.
+	ErrCrossHostRedirect = fmt.Errorf("GitHub redirected to another host: %w", ErrDisallowedHost)
 )
 
 type Option func(*options)
@@ -71,7 +74,11 @@ func (t *transport) RoundTrip(req *http.Request) (*http.Response, error) {
 	case req.Header.Get("Authorization") != "":
 		err = ErrPresetAuthorization
 	case !t.allowed[origin(req.URL)]:
-		err = fmt.Errorf("%w: %s", ErrDisallowedHost, req.URL.Host)
+		refused := ErrDisallowedHost
+		if req.Response != nil {
+			refused = ErrCrossHostRedirect
+		}
+		err = fmt.Errorf("%w: %s", refused, req.URL.Host)
 	}
 	if err != nil {
 		if req.Body != nil {

@@ -9,6 +9,7 @@ import (
 	"maps"
 	"net/http"
 	"net/url"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -96,6 +97,11 @@ func Classify(err error) *Error {
 		return e
 	}
 	e := &Error{Code: Unexpected, Kind: "unexpected", Message: err.Error()}
+	_, unfollowed := errors.AsType[*github.RedirectionError](err)
+	if unfollowed || errors.Is(err, ghclient.ErrCrossHostRedirect) {
+		e.Kind, e.Hint = "redirect_refused", "ghm sends the credential to no other host, and does not follow this redirect"
+		return e
+	}
 	for _, k := range knownErrors {
 		if errors.Is(err, k.err) {
 			e.Code, e.Kind = k.code, k.kind
@@ -207,10 +213,27 @@ func ssoExtra(header string) map[string]any {
 	return extra
 }
 
+// quotedURL and bareURL match a URL, and in quotes also a path, whose query
+// is everything after the first group.
+var (
+	quotedURL = regexp.MustCompile(`("(?:[A-Za-z][\w+.-]*:)?/[^"?]*)\?(?:[^"\\]|\\.)*`)
+	bareURL   = regexp.MustCompile(`([A-Za-z][\w+.-]*://[^\s"?]*)\?(?:[^\s"]*[^\s":])?`)
+)
+
+func withoutQueries(s string) string {
+	return bareURL.ReplaceAllString(quotedURL.ReplaceAllString(s, "$1"), "$1")
+}
+
+// Text is err's message without the query of any URL in it. GitHub redirects
+// to URLs whose query alone gives access, and net/http puts them in errors.
+// Print an error with PrintError or Text, never with its Error method.
+func Text(err error) string { return withoutQueries(err.Error()) }
+
 // PrintError writes e to w, as {"error":{...}} when asJSON is set.
 func PrintError(w io.Writer, e *Error, asJSON bool) {
+	message := withoutQueries(e.Message)
 	if asJSON {
-		members := []member{{"code", int(e.Code)}, {"kind", e.Kind}, {"message", e.Message}, {"hint", e.Hint}}
+		members := []member{{"code", int(e.Code)}, {"kind", e.Kind}, {"message", message}, {"hint", e.Hint}}
 		for _, k := range slices.Sorted(maps.Keys(e.Extra)) {
 			if !slices.ContainsFunc(members, func(m member) bool { return m.key == k }) {
 				members = append(members, member{k, e.Extra[k]})
@@ -221,7 +244,7 @@ func PrintError(w io.Writer, e *Error, asJSON bool) {
 			return
 		}
 	}
-	fmt.Fprintln(w, e.Message)
+	fmt.Fprintln(w, message)
 	if e.Hint != "" {
 		fmt.Fprintln(w, "hint:", e.Hint)
 	}

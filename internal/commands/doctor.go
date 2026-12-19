@@ -59,7 +59,7 @@ func (a *app) doctor(ctx context.Context) ([]check, error) {
 	var first error
 	record := func(name, detail string, err error) {
 		if err != nil {
-			detail = err.Error()
+			detail = output.Text(err)
 			if first == nil {
 				first = err
 			}
