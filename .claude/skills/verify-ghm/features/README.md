@@ -31,6 +31,7 @@ Each feature file starts with an H1 title and a paragraph that describes the beh
 
 - [Doctor](./doctor.md): the setup checks and the exit codes they lead to.
 - [Read pull requests](./pr-read.md): `pr list` and `pr view`, as text and as JSON.
+- [Reply to and resolve review threads](./review-reply.md): `review reply` and `review resolve`, their dry runs, and what names a thread.
 - [Create a pull request](./pr-create.md): the dry-run plan, the unpushed-branch stop, and returning the existing PR.
 - [CI status](./ci-status.md): `ci status` and its alias `pr checks`, with their exit codes.
 - [Wait for CI](./wait-ci.md): `wait ci` until the checks pass, fail, conflict or time out.
