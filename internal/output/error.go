@@ -180,6 +180,8 @@ func classifyResponse(e *Error, resp *http.Response) {
 	case http.StatusNotFound:
 		e.Code, e.Kind = NotFound, "not_found"
 		e.Hint = "check the name; a private repository also looks missing when the credential cannot read it"
+	case http.StatusTeapot:
+		e.Code = Usage
 	}
 }
 
