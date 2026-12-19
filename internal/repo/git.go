@@ -20,9 +20,19 @@ func Base(ctx context.Context, flag string) (Repo, error) {
 	if err != nil && !(errors.As(err, &exitErr) && exitErr.ExitCode() == 1) {
 		return Repo{}, err
 	}
-	out, err := git(ctx, "remote", "-v")
+	remotes, err := Remotes(ctx)
 	if err != nil {
 		return Repo{}, err
+	}
+	return ResolveBase(remotes, strings.TrimSpace(configured), "")
+}
+
+// Remotes lists the remotes of the git repository in the current directory
+// whose fetch URLs point at an owner/repo path.
+func Remotes(ctx context.Context) ([]Remote, error) {
+	out, err := git(ctx, "remote", "-v")
+	if err != nil {
+		return nil, err
 	}
 	var remotes []Remote
 	for line := range strings.Lines(out) {
@@ -33,7 +43,7 @@ func Base(ctx context.Context, flag string) (Repo, error) {
 			}
 		}
 	}
-	return ResolveBase(remotes, strings.TrimSpace(configured), "")
+	return remotes, nil
 }
 
 func git(ctx context.Context, args ...string) (string, error) {
