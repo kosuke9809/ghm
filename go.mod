@@ -2,6 +2,17 @@ module github.com/kosuke9809/ghm
 
 go 1.26.0
 
-require github.com/google/go-github/v93 v93.0.0
+require (
+	github.com/google/go-github/v93 v93.0.0
+	github.com/itchyny/gojq v0.12.21
+	github.com/spf13/cobra v1.10.2
+	github.com/spf13/pflag v1.0.9
+	golang.org/x/term v0.49.0
+)
 
-require github.com/google/go-querystring v1.2.0 // indirect
+require (
+	github.com/google/go-querystring v1.2.0 // indirect
+	github.com/inconshreveable/mousetrap v1.1.0 // indirect
+	github.com/itchyny/timefmt-go v0.1.9 // indirect
+	golang.org/x/sys v0.51.0 // indirect
+)

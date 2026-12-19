@@ -33,10 +33,15 @@ func Git(t *testing.T, helper string) {
 	t.Chdir(dir)
 }
 
+// Helper is a credential helper script that answers get with secret.
+func Helper(secret string) string {
+	return "#!/bin/sh\ncat >/dev/null\n[ \"$1\" = get ] && printf 'username=ghm-test\\npassword=%s\\n' '" + secret + "'\n"
+}
+
 // Token returns a token holding secret, read through auth.Fill.
 func Token(t *testing.T, secret string) auth.Token {
 	t.Helper()
-	Git(t, "#!/bin/sh\ncat >/dev/null\n[ \"$1\" = get ] && printf 'username=ghm-test\\npassword=%s\\n' '"+secret+"'\n")
+	Git(t, Helper(secret))
 	tok, err := auth.Fill(t.Context(), auth.Request{Host: "github.com"})
 	if err != nil {
 		t.Fatal(err)

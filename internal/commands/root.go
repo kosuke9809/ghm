@@ -1,0 +1,117 @@
+// Package commands defines ghm's cobra commands.
+package commands
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strings"
+	"text/tabwriter"
+
+	"github.com/spf13/cobra"
+
+	"github.com/kosuke9809/ghm/internal/ghclient"
+	"github.com/kosuke9809/ghm/internal/output"
+)
+
+// The ghm.category annotation on a command, and on a flag that changes it,
+// records what the command may change. agent-help publishes it.
+const (
+	categoryKey          = "ghm.category"
+	categoryRead         = "read"
+	categoryLocalWrite   = "local-write"
+	categoryRemoteWrite  = "remote-write"
+	categoryIrreversible = "irreversible"
+)
+
+type Config struct {
+	Version       string
+	ClientOptions []ghclient.Option
+}
+
+type app struct {
+	io   output.IO
+	cfg  Config
+	repo string
+}
+
+// Run runs ghm with args, prints any error to io.Err, and returns the exit
+// code.
+func Run(ctx context.Context, io output.IO, args []string, cfg Config) output.ExitCode {
+	root := newRoot(&app{io: io, cfg: cfg})
+	if cmd, _, err := root.Find(args); err == nil {
+		args = output.JSONArgs(cmd, args)
+	}
+	root.SetArgs(args)
+	cmd, err := root.ExecuteContextC(ctx)
+	if err == nil {
+		return output.OK
+	}
+	e := classify(cmd, err)
+	output.PrintError(io.Err, e, output.WantsJSON(args))
+	return e.Code
+}
+
+func newRoot(a *app) *cobra.Command {
+	root := &cobra.Command{
+		Use:               "ghm",
+		Short:             "Work with GitHub using the credential git already has",
+		Example:           "  ghm doctor\n  ghm repo set-default owner/repo\n  ghm help exit-codes",
+		Version:           a.cfg.Version,
+		SilenceErrors:     true,
+		SilenceUsage:      true,
+		CompletionOptions: cobra.CompletionOptions{DisableDefaultCmd: true},
+	}
+	root.SetVersionTemplate(fmt.Sprintf("ghm version {{.Version}}\nschema_version %d\n", output.SchemaVersion))
+	root.SetIn(a.io.In)
+	root.SetOut(a.io.Out)
+	root.SetErr(a.io.Err)
+	root.PersistentFlags().StringVarP(&a.repo, "repo", "R", "", "Select the base repository as `[HOST/]OWNER/REPO`")
+	root.AddCommand(newDoctor(a), newRepo(a), exitCodesTopic())
+	markRunErrors(root)
+	return root
+}
+
+func exitCodesTopic() *cobra.Command {
+	var b strings.Builder
+	fmt.Fprintf(&b, "ghm exits with one of these codes (schema_version %d):\n\n", output.SchemaVersion)
+	tw := tabwriter.NewWriter(&b, 0, 0, 2, ' ', 0)
+	for _, c := range output.ExitCodes {
+		fmt.Fprintf(tw, "  %d\t%s\n", c.Code, c.Meaning)
+	}
+	tw.Flush()
+	b.WriteString("\nWith --json, an error goes to stderr as\n" +
+		`{"error":{"code":4,"kind":"sso_required","message":"...","hint":"...",...}}` + "\n" +
+		"where kind is finer than the code and extra fields depend on the kind.\n")
+	return &cobra.Command{Use: "exit-codes", Short: "Exit codes and what they mean", Long: b.String()}
+}
+
+// runError marks an error returned by a command's RunE. Anything else cobra
+// returns is a rejected command line.
+type runError struct{ err error }
+
+func (e runError) Error() string { return e.err.Error() }
+func (e runError) Unwrap() error { return e.err }
+
+func markRunErrors(c *cobra.Command) {
+	if run := c.RunE; run != nil {
+		c.RunE = func(cmd *cobra.Command, args []string) error {
+			if err := run(cmd, args); err != nil {
+				return runError{err}
+			}
+			return nil
+		}
+	}
+	for _, sub := range c.Commands() {
+		markRunErrors(sub)
+	}
+}
+
+func classify(cmd *cobra.Command, err error) *output.Error {
+	_, ran := errors.AsType[runError](err)
+	_, classified := errors.AsType[*output.Error](err)
+	if ran || classified {
+		return output.Classify(err)
+	}
+	return output.UsageError(err.Error(), "see `"+cmd.CommandPath()+" --help`")
+}
