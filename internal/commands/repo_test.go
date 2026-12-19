@@ -66,7 +66,9 @@ func TestSetDefaultView(t *testing.T) {
 	gitRepo(t, "")
 
 	unset := run(t, opts{}, "repo", "set-default", "--view")
-	exec.Command("git", "config", "ghm.base-repo", "up/r").Run()
+	if err := exec.Command("git", "config", "ghm.base-repo", "up/r").Run(); err != nil {
+		t.Fatal(err)
+	}
 	set := run(t, opts{}, "repo", "set-default", "--view")
 
 	if unset.code != output.OK || unset.stdout != "" || !strings.Contains(unset.stderr, "ghm repo set-default owner/repo") {

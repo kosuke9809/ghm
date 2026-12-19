@@ -2,6 +2,8 @@ module github.com/kosuke9809/ghm
 
 go 1.26.0
 
+toolchain go1.26.12
+
 require (
 	github.com/google/go-github/v93 v93.0.0
 	github.com/itchyny/gojq v0.12.21
