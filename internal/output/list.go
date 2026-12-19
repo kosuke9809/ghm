@@ -19,14 +19,16 @@ import (
 
 // IO is where a command reads and writes. Interactive reports whether stdin
 // is a terminal, the only case in which a command may ask a question.
+// Terminal reports whether Out is one.
 type IO struct {
-	In          io.Reader
-	Out, Err    io.Writer
-	Interactive bool
+	In                    io.Reader
+	Out, Err              io.Writer
+	Interactive, Terminal bool
 }
 
 func System() IO {
-	return IO{In: os.Stdin, Out: os.Stdout, Err: os.Stderr, Interactive: term.IsTerminal(int(os.Stdin.Fd()))}
+	return IO{In: os.Stdin, Out: os.Stdout, Err: os.Stderr,
+		Interactive: term.IsTerminal(int(os.Stdin.Fd())), Terminal: term.IsTerminal(int(os.Stdout.Fd()))}
 }
 
 // Field is one named value of a result of type T. Table fields are what a
@@ -247,6 +249,21 @@ func (f *jqFlag) Set(s string) (err error) {
 	f.query, err = gojq.Parse(s)
 	return err
 }
+
+// JQ is a --jq flag on its own, for output that is JSON already.
+type JQ struct{ flag jqFlag }
+
+func BindJQ(cmd *cobra.Command) *JQ {
+	j := &JQ{}
+	cmd.Flags().Var(&j.flag, "jq", "Filter JSON output with a jq `expression`")
+	return j
+}
+
+// Set reports whether --jq was given.
+func (j *JQ) Set() bool { return j.flag.query != nil }
+
+// Write writes the jq expression's results for the JSON data.
+func (j *JQ) Write(w io.Writer, data []byte) error { return runJQ(w, j.flag.query, data) }
 
 // JSONArgs rewrites "--json a,b" to "--json=a,b" for cmd. pflag cannot,
 // because a bare --json is allowed too. The argument after --json is its value

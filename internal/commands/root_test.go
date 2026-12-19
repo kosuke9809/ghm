@@ -18,6 +18,7 @@ type opts struct {
 	api         *httptest.Server
 	stdin       string
 	interactive bool
+	terminal    bool
 	browse      func(url string) error
 }
 
@@ -33,7 +34,7 @@ func run(t *testing.T, o opts, args ...string) result {
 	if o.api != nil {
 		cfg.ClientOptions = []ghclient.Option{ghclient.WithURLs(o.api.URL+"/", o.api.URL+"/")}
 	}
-	io := output.IO{In: strings.NewReader(o.stdin), Out: &stdout, Err: &stderr, Interactive: o.interactive}
+	io := output.IO{In: strings.NewReader(o.stdin), Out: &stdout, Err: &stderr, Interactive: o.interactive, Terminal: o.terminal}
 	code := commands.Run(t.Context(), io, args, cfg)
 	return result{code, stdout.String(), stderr.String()}
 }

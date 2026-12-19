@@ -12,11 +12,14 @@ import (
 	"github.com/kosuke9809/ghm/internal/output"
 )
 
-// categories are every category c can run in: its own, and those of its flags.
+// categories are every category c can run in: its own, those of its flags,
+// and that without them.
 func categories(c *cobra.Command) []string {
 	var all []string
-	if cat, ok := c.Annotations[categoryKey]; ok {
-		all = append(all, cat)
+	for _, key := range []string{categoryKey, categoryUnflaggedKey} {
+		if cat, ok := c.Annotations[key]; ok {
+			all = append(all, cat)
+		}
 	}
 	c.LocalFlags().VisitAll(func(f *pflag.Flag) {
 		all = append(all, f.Annotations[categoryKey]...)
@@ -25,14 +28,18 @@ func categories(c *cobra.Command) []string {
 }
 
 // invocationCategory is the category of cmd as invoked: that of a flag given
-// that has one, else the command's.
+// that has one, else the command's category without such flags, if it has
+// one, else its own.
 func invocationCategory(cmd *cobra.Command) string {
-	cat := cmd.Annotations[categoryKey]
+	cat, flagged := cmd.Annotations[categoryKey], false
 	cmd.Flags().Visit(func(f *pflag.Flag) {
 		if values, ok := f.Annotations[categoryKey]; ok {
-			cat = values[0]
+			cat, flagged = values[0], true
 		}
 	})
+	if unflagged, ok := cmd.Annotations[categoryUnflaggedKey]; ok && !flagged {
+		return unflagged
+	}
 	return cat
 }
 

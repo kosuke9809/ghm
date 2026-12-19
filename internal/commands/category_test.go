@@ -17,6 +17,9 @@ func TestEveryCommandRecordsItsCategory(t *testing.T) {
 		if c.Runnable() && !slices.Contains(valid, c.Annotations[categoryKey]) {
 			t.Errorf("%s: %s = %q, want one of %v", c.CommandPath(), categoryKey, c.Annotations[categoryKey], valid)
 		}
+		if cat, ok := c.Annotations[categoryUnflaggedKey]; ok && !slices.Contains(valid, cat) {
+			t.Errorf("%s: %s = %q, want one of %v", c.CommandPath(), categoryUnflaggedKey, cat, valid)
+		}
 		c.LocalFlags().VisitAll(func(f *pflag.Flag) {
 			if values, ok := f.Annotations[categoryKey]; ok && (len(values) != 1 || !slices.Contains(valid, values[0])) {
 				t.Errorf("%s --%s: %s = %q, want one of %v", c.CommandPath(), f.Name, categoryKey, values, valid)
