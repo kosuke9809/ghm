@@ -95,7 +95,7 @@ func TestRunListLimitsAndSelects(t *testing.T) {
 		{[]string{"-w", "check.yml"}, output.OK, 20, "/repos/o/r/actions/workflows/9/runs", ""},
 		{[]string{"-w", "9"}, output.OK, 20, "/repos/o/r/actions/workflows/9/runs", ""},
 		{[]string{"-w", "nope"}, output.NotFound, 0, "", "nope"},
-		{[]string{"-w", "twice"}, output.Usage, 0, "", "a.yml, b.yml"},
+		{[]string{"-w", "twice"}, output.Usage, 0, "", `"a.yml", "b.yml"`},
 		{[]string{"-s", "bogus"}, output.Usage, 0, "", "--status"},
 		{[]string{"-L", "0"}, output.Usage, 0, "", "--limit"},
 	} {
