@@ -40,4 +40,5 @@ Each feature file starts with an H1 title and a paragraph that describes the beh
 - [Wait for CI](./wait-ci.md): `wait ci` until the checks pass, fail, conflict or time out.
 - [Wait for a review](./wait-review.md): `wait review` until a login, Copilot or everyone requested has reviewed.
 - [Wait for a mergeable pull request](./wait-mergeable.md): `wait mergeable` until a PR is clean, cannot become so, or time runs out.
+- [Search](./search.md): `search prs`, `search issues` and `search code`, their quoting, and the limits of GitHub search.
 - [API](./api.md): `ghm api` reads, the write gate, and the host guard.
