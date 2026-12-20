@@ -16,6 +16,10 @@ import (
 // with its ETag, so that GitHub answers 304, which does not count against the
 // rate limit, while nothing has changed.
 type Conditional struct {
+	// APIVersion, when set, is sent as X-GitHub-Api-Version in place of the
+	// client's.
+	APIVersion string
+
 	client  *github.Client
 	timeout time.Duration
 	answers map[string]answer
@@ -45,6 +49,9 @@ func (c *Conditional) Get(ctx context.Context, path string, v any) error {
 	req, err := c.client.NewRequest(ctx, http.MethodGet, path, nil)
 	if err != nil {
 		return err
+	}
+	if c.APIVersion != "" {
+		req.Header.Set("X-GitHub-Api-Version", c.APIVersion)
 	}
 	last := c.answers[path]
 	if last.etag != "" {
