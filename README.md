@@ -21,7 +21,6 @@ go build -o ghm ./cmd/ghm
 下の表はコマンドの定義から作る。コマンドを足したり説明を変えたりしたら、`make generate` で作り直す。
 
 <!-- BEGIN commands -->
-<!-- may be missing until the next make generate: workflow run -->
 | Command | What it does | Category |
 | --- | --- | --- |
 | `ghm agent-help` | Describe every command in one JSON document, for agents | read |
@@ -64,4 +63,5 @@ go build -o ghm ./cmd/ghm
 | `ghm wait ci` | Wait for the CI checks of a pull request to finish | read |
 | `ghm wait mergeable` | Wait for a pull request to become mergeable | read |
 | `ghm wait review` | Wait for someone to review a pull request | read |
+| `ghm workflow run` | Run a workflow by creating a workflow_dispatch event | remote-write |
 <!-- END commands -->

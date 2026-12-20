@@ -332,13 +332,18 @@ func (j *JQ) Write(w io.Writer, data []byte) error { return runJQ(w, j.flag.quer
 // because a bare --json is allowed too. The argument after --json is its value
 // when it is not a flag and any item in it is a field of cmd, or when cmd
 // would reject it as a positional argument anyway. Otherwise it stays
-// positional, so "pr view --json 123" keeps 123.
+// positional, so "pr view --json 123" keeps 123. The --json of workflow run
+// takes no fields, so its arguments stay as they are.
 func JSONArgs(cmd *cobra.Command, args []string) []string {
 	f := cmd.Flags().Lookup("json")
 	if f == nil {
 		return args
 	}
-	known := f.Value.(*jsonFlag).known
+	fields, ok := f.Value.(*jsonFlag)
+	if !ok {
+		return args
+	}
+	known := fields.known
 	args = slices.Clone(args)
 	for i := 0; i < len(args)-1; i++ {
 		if args[i] == "--" {
@@ -356,8 +361,9 @@ func JSONArgs(cmd *cobra.Command, args []string) []string {
 	return args
 }
 
-// WantsJSON reports whether args ask for JSON output, so that errors are
-// printed as JSON too.
+// WantsJSON reports whether args have --json, so that errors and --dry-run
+// plans are printed as JSON. That holds for workflow run too, whose --json
+// reads its inputs.
 func WantsJSON(args []string) bool {
 	for _, a := range args {
 		if a == "--" {

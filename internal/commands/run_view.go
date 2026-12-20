@@ -89,11 +89,11 @@ func newRunList(a *app) *cobra.Command {
 		filter.PerPage = min(limit, 100)
 		all := c.Actions.ListRepositoryWorkflowRunsIter(ctx, base.Owner, base.Name, filter)
 		if workflow != "" {
-			id, err := workflowID(ctx, c, base, workflow)
+			w, err := findWorkflow(ctx, c, base, workflow)
 			if err != nil {
 				return err
 			}
-			all = c.Actions.ListWorkflowRunsByIDIter(ctx, base.Owner, base.Name, id, filter)
+			all = c.Actions.ListWorkflowRunsByIDIter(ctx, base.Owner, base.Name, w.GetID(), filter)
 		}
 		runs, err := firstOf(all, limit)
 		if err != nil {
@@ -122,26 +122,38 @@ func firstOf[T any](all iter.Seq2[T, error], n int) ([]T, error) {
 	return items, nil
 }
 
-// workflowID is the ID of base's one workflow that selector names.
-func workflowID(ctx context.Context, c *github.Client, base repo.Repo, selector string) (int64, error) {
-	var ids []int64
-	var files []string
+// findWorkflow is base's one workflow that selector names: by its name, its ID,
+// or its file, with the directory or without. As in gh, an active workflow wins
+// over disabled ones of the same name.
+func findWorkflow(ctx context.Context, c *github.Client, base repo.Repo, selector string) (*github.Workflow, error) {
+	var found, active []*github.Workflow
 	for w, err := range c.Actions.ListWorkflowsIter(ctx, base.Owner, base.Name, &github.ListOptions{PerPage: 100}) {
 		if err != nil {
-			return 0, err
+			return nil, err
 		}
-		if file := path.Base(w.GetPath()); file == selector || strconv.FormatInt(w.GetID(), 10) == selector || strings.EqualFold(w.GetName(), selector) {
-			ids, files = append(ids, w.GetID()), append(files, file)
+		names := []string{path.Base(w.GetPath()), w.GetPath(), strconv.FormatInt(w.GetID(), 10)}
+		if slices.Contains(names, selector) || strings.EqualFold(w.GetName(), selector) {
+			found = append(found, w)
+			if w.GetState() == "active" {
+				active = append(active, w)
+			}
 		}
 	}
-	switch len(ids) {
+	if len(active) == 1 {
+		found = active
+	}
+	switch len(found) {
 	case 0:
-		return 0, &output.Error{Code: output.NotFound, Kind: "not_found", Message: fmt.Sprintf("%s has no workflow %q", base, selector),
+		return nil, &output.Error{Code: output.NotFound, Kind: "not_found", Message: fmt.Sprintf("%s has no workflow %q", base, selector),
 			Hint: "pass the workflow's name, or the name of its file, such as check.yml"}
 	case 1:
-		return ids[0], nil
+		return found[0], nil
 	}
-	return 0, output.UsageError(fmt.Sprintf("%d workflows are named %q", len(ids), selector), "pass the name of the file: "+strings.Join(files, ", "))
+	files := make([]string, len(found))
+	for i, w := range found {
+		files[i] = strconv.Quote(path.Base(w.GetPath()))
+	}
+	return nil, output.UsageError(fmt.Sprintf("%d workflows are named %q", len(found), selector), "pass the name of the file: "+strings.Join(files, ", "))
 }
 
 // withWorkflows adds the names of their workflows to runs. A workflow that an
