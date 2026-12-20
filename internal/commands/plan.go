@@ -49,13 +49,23 @@ func (a *app) git(ctx context.Context, args ...string) (string, error) {
 		a.plan = append(a.plan, gitCommand{Command: append([]string{"git"}, args...)})
 		return "", nil
 	}
+	if a.unconfirmed {
+		return "", errUnconfirmed
+	}
 	return repo.Run(ctx, args...)
 }
 
-// printPlan prints the plan, as {"operations":[...]} when asJSON is set.
+// printPlan prints the plan, as {"operations":[...]} when asJSON is set, with
+// a "summary" when there is one.
 func (a *app) printPlan(asJSON bool) error {
 	if asJSON {
-		return writeJSON(a.io.Out, map[string][]operation{"operations": append([]operation{}, a.plan...)}, "")
+		return writeJSON(a.io.Out, struct {
+			Operations []operation  `json:"operations"`
+			Summary    fmt.Stringer `json:"summary,omitempty"`
+		}{append([]operation{}, a.plan...), a.planSummary}, "")
+	}
+	if a.planSummary != nil {
+		fmt.Fprintln(a.io.Out, a.planSummary)
 	}
 	if len(a.plan) == 0 {
 		fmt.Fprintln(a.io.Out, cmp.Or(a.idle, "nothing to send"))

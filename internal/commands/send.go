@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -27,6 +28,9 @@ type request struct {
 	Header http.Header `json:"-"`
 }
 
+// errUnconfirmed is a bug in a command with asksLaterKey.
+var errUnconfirmed = errors.New("refusing to write before the user confirmed it")
+
 // rawBody is a request body sent as it is, such as api --input. It prints as
 // JSON when it is JSON, and as a string otherwise.
 type rawBody []byte
@@ -49,6 +53,9 @@ func (a *app) send(ctx context.Context, c *github.Client, r request, v any) (*gi
 		a.plan = append(a.plan, r)
 		return nil, nil
 	}
+	if a.unconfirmed && r.Method != http.MethodGet {
+		return nil, errUnconfirmed
+	}
 	body := r.Body
 	raw, isRaw := body.(rawBody)
 	if isRaw {
@@ -66,6 +73,9 @@ func (a *app) send(ctx context.Context, c *github.Client, r request, v any) (*gi
 		req.Header[k] = values
 	}
 	resp, err := c.Do(req, v)
+	if accepted, ok := errors.AsType[*github.AcceptedError](err); ok {
+		err = decodeAccepted(accepted.Raw, v)
+	}
 	if r.Method != http.MethodGet {
 		a.wrote = true
 		if resp != nil && a.log.Result.Status == 0 {
@@ -73,6 +83,19 @@ func (a *app) send(ctx context.Context, c *github.Client, r request, v any) (*gi
 		}
 	}
 	return resp, err
+}
+
+// decodeAccepted decodes the body of a 202, which go-github takes for an error
+// and leaves undecoded, into v as Do does.
+func decodeAccepted(body []byte, v any) error {
+	if w, ok := v.(io.Writer); ok {
+		_, err := w.Write(body)
+		return err
+	}
+	if v == nil || len(bytes.TrimSpace(body)) == 0 {
+		return nil
+	}
+	return json.Unmarshal(body, v)
 }
 
 // mutate sends a GraphQL mutation as send does, and decodes the response's

@@ -3,6 +3,7 @@ package commands
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -86,6 +87,63 @@ func TestIrreversibleCommandNeedsConsent(t *testing.T) {
 					got.code, ran, got.stderr, tt.wantCode, tt.wantRan, tt.wantStderr)
 			}
 		})
+	}
+}
+
+// A command that asks later cannot forget to.
+func TestWriteBeforeTheQuestionIsRefused(t *testing.T) {
+	tests := []struct {
+		name  string
+		asks  bool
+		args  []string
+		stdin string
+		code  output.ExitCode
+		sent  int
+	}{
+		{"never asked", false, nil, "y\n", output.Unexpected, 0},
+		{"answered yes", true, nil, "y\n", output.OK, 1},
+		{"answered no", true, nil, "n\n", output.Usage, 0},
+		{"--yes", false, []string{"--yes"}, "", output.OK, 1},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			writeEnv(t)
+			api, sent := issueAPI(t, http.StatusCreated)
+			later := func(a *app) *cobra.Command {
+				cmd := file(api)(a)
+				cmd.Annotations = map[string]string{categoryKey: categoryIrreversible, asksLaterKey: ""}
+				write := cmd.RunE
+				cmd.RunE = func(cmd *cobra.Command, args []string) error {
+					if tt.asks {
+						if err := a.consent("Burn #1 and #2."); err != nil {
+							return err
+						}
+					}
+					return write(cmd, args)
+				}
+				return cmd
+			}
+
+			got := runWith(t, later, tt.stdin, true, append([]string{"file"}, tt.args...)...)
+
+			if got.code != tt.code || len(sent()) != tt.sent {
+				t.Errorf("got %d %q, sent %v", got.code, got.stderr, sent())
+			}
+			if asked := strings.HasPrefix(got.stderr, "Burn #1 and #2. Continue? [y/N] "); asked != tt.asks {
+				t.Errorf("stderr = %q", got.stderr)
+			}
+		})
+	}
+}
+
+func TestGitBeforeTheQuestionIsRefused(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "new")
+	a := &app{unconfirmed: true}
+	if _, err := a.git(t.Context(), "init", "--quiet", dir); !errors.Is(err, errUnconfirmed) {
+		t.Errorf("err = %v, want errUnconfirmed", err)
+	}
+	if _, err := os.Stat(dir); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("git ran: stat = %v", err)
 	}
 }
 
@@ -201,6 +259,22 @@ func TestSentWriteIsRecordedInTheAuditLog(t *testing.T) {
 	}
 	if cmd, _ := l["command"].([]any); len(cmd) != 1 || cmd[0] != "file" {
 		t.Errorf("command = %v", l["command"])
+	}
+}
+
+// go-github takes a 202 for an error, and does not decode its body.
+func TestAcceptedWriteIsASuccess(t *testing.T) {
+	dir := writeEnv(t)
+	api, _ := issueAPI(t, http.StatusAccepted)
+
+	got := runWith(t, file(api), "", false, "file")
+
+	lines := auditLines(t, dir)
+	if got.code != output.OK || len(lines) != 1 {
+		t.Fatalf("got %d %q, %d audit lines", got.code, got.stderr, len(lines))
+	}
+	if result, _ := lines[0]["result"].(map[string]any); result["status"] != 202.0 || result["url"] != "https://github.com/o/r/issues/1" || lines[0]["error"] != nil {
+		t.Errorf("audit line = %v", lines[0])
 	}
 }
 
