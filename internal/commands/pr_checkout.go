@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"regexp"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -48,7 +47,7 @@ func newPRCheckout(a *app) *cobra.Command {
 		case err != nil:
 			return err
 		case a.dryRun:
-			return c.printPlan(out.JSON())
+			return nil
 		case out.JSON():
 			return out.Print(a.io, done)
 		}
@@ -63,8 +62,6 @@ type checkout struct {
 	*app
 	branch        string
 	detach, force bool
-	// plan is the git commands --dry-run kept from running.
-	plan [][]string
 }
 
 // checkoutPR is the pull request to check out. HeadRef is nil once its branch
@@ -437,48 +434,4 @@ func (c *checkout) follow(ctx context.Context, b localBranch, track repo.BranchC
 		}
 	}
 	return nil
-}
-
-// git runs a git command that changes the repository, or with --dry-run adds
-// it to the plan.
-func (c *checkout) git(ctx context.Context, args ...string) (string, error) {
-	if c.dryRun {
-		c.plan = append(c.plan, append([]string{"git"}, args...))
-		return "", nil
-	}
-	return repo.Run(ctx, args...)
-}
-
-type gitOperation struct {
-	Command []string `json:"command"`
-}
-
-// printPlan prints the plan, as {"operations":[...]} when asJSON is set.
-func (c *checkout) printPlan(asJSON bool) error {
-	operations := []gitOperation{}
-	for _, command := range c.plan {
-		operations = append(operations, gitOperation{command})
-		if !asJSON {
-			quoted := make([]string, len(command))
-			for i, arg := range command {
-				quoted[i] = shellQuote(arg)
-			}
-			fmt.Fprintln(c.io.Out, strings.Join(quoted, " "))
-		}
-	}
-	if asJSON {
-		return writeJSON(c.io.Out, map[string][]gitOperation{"operations": operations}, "")
-	}
-	return nil
-}
-
-var shellSafe = regexp.MustCompile(`^[\w@%+=:,./-]+$`)
-
-// shellQuote makes s one word for a shell. The name of a pull request's
-// branch is its author's choice, and $(...) is a valid one.
-func shellQuote(s string) string {
-	if shellSafe.MatchString(s) {
-		return s
-	}
-	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
 }
