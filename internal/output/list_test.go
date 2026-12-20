@@ -56,6 +56,16 @@ func TestListPrintsTableColumns(t *testing.T) {
 	}
 }
 
+func TestTableKeepsOneRowOnOneLineAndInItsColumns(t *testing.T) {
+	var out bytes.Buffer
+
+	err := output.Table(&out, rowFields, []row{{name: "a\tb\x1b[31m red\r\nsecond line", n: 1}})
+
+	if want := "NAME            N\na b [31m red …  1\n"; out.String() != want || err != nil {
+		t.Errorf("got %q, %v, want %q", out.String(), err, want)
+	}
+}
+
 func TestListJSONSelectsFields(t *testing.T) {
 	all := `[{"name":"a","n":1,"tags":["x"]},{"name":"b<c>","n":2,"tags":[]}]` + "\n"
 	tests := []struct {
@@ -114,6 +124,15 @@ func TestListUsageErrors(t *testing.T) {
 				t.Errorf("extra = %v, want %v", e.Extra, tt.extra)
 			}
 		})
+	}
+}
+
+func TestListRejectsAnUnknownFieldWhereArgumentsAreAllowed(t *testing.T) {
+	got := runList(t, cobra.ArbitraryArgs, "--json", "name,bogus", "keyword")
+
+	e, ok := errors.AsType[*output.Error](got.err)
+	if !ok || e.Code != output.Usage || e.Extra["available_fields"] == nil {
+		t.Errorf("err = %v with arguments %q, want the unknown field", got.err, got.positional)
 	}
 }
 

@@ -53,6 +53,21 @@ type user struct {
 
 func (u user) String() string { return u.Login }
 
+// repository is a repository in output that spans several.
+type repository struct {
+	Name          string `json:"name"`
+	NameWithOwner string `json:"nameWithOwner"`
+}
+
+func (r repository) String() string { return r.NameWithOwner }
+
+// repositoryAt is the repository whose name ends s, its full name or the URL
+// GitHub's API has for it.
+func repositoryAt(s string) repository {
+	parts := strings.Split(s, "/")
+	return repository{parts[len(parts)-1], strings.Join(parts[max(0, len(parts)-2):], "/")}
+}
+
 type milestone struct {
 	Number      int     `json:"number"`
 	Title       string  `json:"title"`
@@ -181,13 +196,9 @@ func (f listFilter) searchQuery(base repo.Repo, kind string) string {
 		q = append(q, f.query)
 	}
 	add := func(key, value string) {
-		if value == "" {
-			return
+		if value != "" {
+			q = append(q, key+":"+searchValue(value))
 		}
-		if strings.ContainsAny(value, " \t\"") {
-			value = strconv.Quote(value)
-		}
-		q = append(q, key+":"+value)
 	}
 	add("assignee", f.assignee)
 	add("author", f.author)
@@ -207,6 +218,16 @@ func (f listFilter) searchQuery(base repo.Repo, kind string) string {
 	}
 	add("type", kind)
 	return strings.Join(q, " ")
+}
+
+// searchValue quotes s, as gh does, when it holds a quote or a character that
+// ends a term in a GitHub search query, so that the rest of s cannot become
+// another term.
+func searchValue(s string) string {
+	if strings.ContainsAny(s, " \"\t\r\n") {
+		return strconv.Quote(s)
+	}
+	return s
 }
 
 func (f listFilter) check(states map[string][]string) error {

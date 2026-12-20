@@ -26,6 +26,17 @@ func (a *app) clientAs(ctx context.Context, username string) (*github.Client, er
 	return ghclient.New(tok, a.cfg.ClientOptions...)
 }
 
+// anyClient returns a GitHub API client for a command that needs no
+// repository. Inside a git repository it holds the credential of the base
+// repository's account, so that ghm and git push act as the same user.
+func (a *app) anyClient(ctx context.Context) (*github.Client, error) {
+	username := ""
+	if base, err := repo.Base(ctx, ""); err == nil {
+		username = account(ctx, base)
+	}
+	return a.clientAs(ctx, username)
+}
+
 // account is the user@ of the remote that points at base, so that git is asked
 // for the account that remote's URL names.
 func account(ctx context.Context, base repo.Repo) string {

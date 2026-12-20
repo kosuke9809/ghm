@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strings"
 	"text/tabwriter"
+	"unicode"
 
 	"github.com/itchyny/gojq"
 	"github.com/spf13/cobra"
@@ -99,7 +100,7 @@ func BindList[T any](cmd *cobra.Command, fields []Field[T]) *List[T] {
 
 func (l *List[T]) Print(io IO, rows []T) error {
 	if !l.json.set {
-		return table(io.Out, l.fields, rows)
+		return Table(io.Out, l.fields, rows)
 	}
 	b := []byte{'['}
 	for i, row := range rows {
@@ -146,7 +147,8 @@ func PrintFields[T any](w io.Writer, fields []Field[T], v T) {
 	}
 }
 
-func table[T any](w io.Writer, fields []Field[T], rows []T) error {
+// Table prints the table fields of rows as aligned columns under a header.
+func Table[T any](w io.Writer, fields []Field[T], rows []T) error {
 	tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
 	var header []string
 	for _, f := range fields {
@@ -168,7 +170,9 @@ func table[T any](w io.Writer, fields []Field[T], rows []T) error {
 }
 
 // text is v for a person to read: a nil pointer is empty, a pointer shows
-// what it points to, and text stops at its first line.
+// what it points to, and text stops at its first line. Control characters
+// become spaces, because a tab would split a column and an escape sequence in
+// someone else's text would reach the terminal.
 func text(v any) string {
 	if rv := reflect.ValueOf(v); rv.Kind() == reflect.Pointer {
 		if rv.IsNil() {
@@ -177,6 +181,12 @@ func text(v any) string {
 		v = rv.Elem().Interface()
 	}
 	s, _, cut := strings.Cut(fmt.Sprint(v), "\n")
+	s = strings.Map(func(r rune) rune {
+		if unicode.IsControl(r) {
+			return ' '
+		}
+		return r
+	}, strings.TrimSuffix(s, "\r"))
 	if cut {
 		s += " …"
 	}
@@ -273,7 +283,7 @@ func (j *JQ) Write(w io.Writer, data []byte) error { return runJQ(w, j.flag.quer
 
 // JSONArgs rewrites "--json a,b" to "--json=a,b" for cmd. pflag cannot,
 // because a bare --json is allowed too. The argument after --json is its value
-// when it is not a flag and every item in it is a field of cmd, or when cmd
+// when it is not a flag and any item in it is a field of cmd, or when cmd
 // would reject it as a positional argument anyway. Otherwise it stays
 // positional, so "pr view --json 123" keeps 123.
 func JSONArgs(cmd *cobra.Command, args []string) []string {
@@ -291,11 +301,8 @@ func JSONArgs(cmd *cobra.Command, args []string) []string {
 		if args[i] != "--json" || strings.HasPrefix(next, "-") {
 			continue
 		}
-		allKnown := true
-		for name := range strings.SplitSeq(next, ",") {
-			allKnown = allKnown && slices.Contains(known, strings.TrimSpace(name))
-		}
-		if allKnown || cmd.ValidateArgs([]string{next}) != nil {
+		isField := func(name string) bool { return slices.Contains(known, strings.TrimSpace(name)) }
+		if slices.ContainsFunc(strings.Split(next, ","), isField) || cmd.ValidateArgs([]string{next}) != nil {
 			args = slices.Replace(args, i, i+2, "--json="+next)
 		}
 	}

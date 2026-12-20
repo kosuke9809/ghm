@@ -95,7 +95,10 @@ func TestPRListSearchesForAuthorAssigneeLabelAndQuery(t *testing.T) {
 			[]string{"state:"},
 		},
 		"open by default": {[]string{"--author", "alice"}, []string{"author:alice", "state:open", "repo:o/r", "type:pr"}, []string{"is:merged"}},
-		"all states":      {[]string{"--label", "bug", "--state", "all"}, []string{"label:bug"}, []string{"state:", "is:merged"}},
+		"a newline stays in its value": {
+			[]string{"--author", "alice\nis:merged"}, []string{`author:"alice\nis:merged"`}, []string{"\n"},
+		},
+		"all states": {[]string{"--label", "bug", "--state", "all"}, []string{"label:bug"}, []string{"state:", "is:merged"}},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
