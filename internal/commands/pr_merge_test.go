@@ -21,6 +21,8 @@ type mergeWorld struct {
 	mu      sync.Mutex
 	prs     []*worldPR
 	stacked bool
+	// stackNumber, when stacked, is the number that names the stack.
+	stackNumber int
 	// branches are those on GitHub, by the commit they are at. A pull
 	// request's branch is there unless it is listed as "".
 	branches map[string]string
@@ -126,6 +128,9 @@ func (w *mergeWorld) graphQL(t *testing.T, call gqlCall) string {
 	case strings.Contains(q, "enablePullRequestAutoMerge"):
 		return data(`{"enablePullRequestAutoMerge":{"pullRequest":{"isInMergeQueue":` + strconv.FormatBool(w.queue) + `}}}`)
 	case strings.Contains(q, "mergeCommitAllowed"):
+		if !slices.ContainsFunc(w.prs, func(p *worldPR) bool { return p.number == number() }) {
+			return gqlError("NOT_FOUND")
+		}
 		p := w.json(w.pr(number()))
 		p["isInMergeQueue"], p["mergeCommit"] = w.pr(number()).inQueue, nil
 		if p["state"] == "MERGED" {
@@ -164,7 +169,14 @@ func (w *mergeWorld) graphQL(t *testing.T, call gqlCall) string {
 			"into": map[string]any{"nodes": into}, "from": map[string]any{"nodes": from}}})
 		return data(string(b))
 	case strings.Contains(q, "headRefName:$head"):
-		return data(fmt.Sprintf(`{"repository":{"pullRequests":{"nodes":[{"number":%d,"state":"OPEN"}]}}}`, w.prs[0].number))
+		nodes := []any{}
+		for _, p := range w.prs {
+			if p.head == call.Variables["head"] {
+				nodes = append(nodes, map[string]any{"number": p.number, "state": p.state})
+			}
+		}
+		b, _ := json.Marshal(map[string]any{"repository": map[string]any{"pullRequests": map[string]any{"nodes": nodes}}})
+		return data(string(b))
 	}
 	t.Errorf("unexpected query %s", call.Query)
 	return data("null")
@@ -203,6 +215,17 @@ func mergeAPI(t *testing.T, w *mergeWorld) *fakeREST {
 				return w.put(w, c)
 			}
 			return http.StatusAccepted, fmt.Sprintf(asyncAccepted, w.pr(number(c)).sha)
+		}),
+		"GET /repos/o/r/stacks/{n}": locked(func(c restCall) (int, string) {
+			if !w.stacked || number(c) != w.stackNumber {
+				return http.StatusNotFound, `{"message":"Not Found"}`
+			}
+			entries := []any{}
+			for _, p := range w.prs {
+				entries = append(entries, map[string]any{"number": p.number, "state": strings.ToLower(p.state)})
+			}
+			b, _ := json.Marshal(map[string]any{"number": w.stackNumber, "base": map[string]any{"ref": "main"}, "pull_requests": entries})
+			return http.StatusOK, string(b)
 		}),
 		"GET /repos/o/r/pulls/{n}/merge-async/u1": locked(func(c restCall) (int, string) {
 			answer := w.polls[min(polled, len(w.polls)-1)]

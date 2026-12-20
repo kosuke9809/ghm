@@ -43,6 +43,8 @@ func invocationCategory(cmd *cobra.Command) string {
 	return cat
 }
 
+const yesUsage = "Run without asking for confirmation; required without a terminal"
+
 // guardWrites gives every command that can write --dry-run, and every one
 // that can be irreversible --yes.
 func guardWrites(a *app, c *cobra.Command) {
@@ -50,8 +52,9 @@ func guardWrites(a *app, c *cobra.Command) {
 	if slices.ContainsFunc(cats, func(cat string) bool { return cat != categoryRead }) {
 		c.Flags().BoolVar(&a.dryRun, "dry-run", false, "Show what would change without changing anything")
 	}
-	if slices.Contains(cats, categoryIrreversible) {
-		c.Flags().BoolVar(&a.yes, "yes", false, "Run without asking for confirmation; required without a terminal")
+	// A command defines --yes itself only to give it a shorthand.
+	if slices.Contains(cats, categoryIrreversible) && c.Flags().Lookup("yes") == nil {
+		c.Flags().BoolVar(&a.yes, "yes", false, yesUsage)
 	}
 	for _, sub := range c.Commands() {
 		guardWrites(a, sub)

@@ -314,11 +314,14 @@ func newPRMerge(a *app) *cobra.Command {
 	return cmd
 }
 
-// prMerge is one run of pr merge.
+// prMerge is one run of pr merge, or of stack merge when stack is set.
 type prMerge struct {
 	*app
-	flags  prMergeFlags
-	json   bool
+	flags prMergeFlags
+	json  bool
+	// stack requires the pull request to be in a GitHub stack, and lets a
+	// number name a stack.
+	stack  bool
 	m      merging
 	result mergeResult
 }
@@ -352,7 +355,12 @@ func (p *prMerge) run(ctx context.Context, arg string) error {
 	if err != nil {
 		return err
 	}
-	if err := p.read(ctx, t); err != nil {
+	if p.stack {
+		err = p.readStack(ctx, t, arg)
+	} else {
+		err = p.read(ctx, t)
+	}
+	if err != nil {
 		return err
 	}
 	pr := p.m.pr()
