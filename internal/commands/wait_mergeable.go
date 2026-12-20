@@ -138,23 +138,13 @@ func (w *mergeWait) result() waitMergeableResult {
 
 // outcome is the error a finished wait ends with.
 func (w *mergeWait) outcome() error {
-	base := w.seen.pr.GetBase().GetRef()
 	unmet := &output.Error{Code: output.Unmet, Kind: string(w.state)}
 	switch w.state {
-	case mergeConflict:
-		return w.conflict("")
+	case mergeConflict, mergeBehind, mergeDraft, mergeClosed:
+		return notMergeable(w.state, w.target.number, w.seen.pr.GetBase().GetRef())
 	case mergeCIFailed:
 		unmet.Message = ciOutcome(w.seen.checks).Error()
 		unmet.Hint = "fix the failed checks and push, or rerun them, then run the same command again"
-	case mergeBehind:
-		unmet.Message = fmt.Sprintf("pull request #%d is behind %s, which requires it to be up to date", w.target.number, base)
-		unmet.Hint = fmt.Sprintf("merge %s into the branch and push, then run the same command again", base)
-	case mergeDraft:
-		unmet.Message = fmt.Sprintf("pull request #%d is a draft", w.target.number)
-		unmet.Hint = "mark it ready for review, then run the same command again"
-	case mergeClosed:
-		unmet.Message = fmt.Sprintf("pull request #%d is closed", w.target.number)
-		unmet.Hint = "reopen it, then run the same command again"
 	case mergeMerged:
 		unmet.Message = fmt.Sprintf("pull request #%d is already merged", w.target.number)
 	case mergeHasHooks:
@@ -164,4 +154,25 @@ func (w *mergeWait) outcome() error {
 		return nil
 	}
 	return unmet
+}
+
+// notMergeable is the error for pull request number when state, one that only
+// work on it can change, keeps it from merging into base.
+func notMergeable(state mergeState, number int, base string) *output.Error {
+	e := &output.Error{Code: output.Unmet, Kind: string(state)}
+	switch state {
+	case mergeConflict:
+		e.Message = fmt.Sprintf("pull request #%d has conflicts with %s", number, base)
+		e.Hint = fmt.Sprintf("merge %s into the branch, resolve the conflicts and push, then run the same command again", base)
+	case mergeBehind:
+		e.Message = fmt.Sprintf("pull request #%d is behind %s, which requires it to be up to date", number, base)
+		e.Hint = fmt.Sprintf("merge %s into the branch and push, then run the same command again", base)
+	case mergeDraft:
+		e.Message = fmt.Sprintf("pull request #%d is a draft", number)
+		e.Hint = "mark it ready for review, then run the same command again"
+	case mergeClosed:
+		e.Message = fmt.Sprintf("pull request #%d is closed", number)
+		e.Hint = "reopen it, then run the same command again"
+	}
+	return e
 }
