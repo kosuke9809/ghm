@@ -135,10 +135,6 @@ func (a *app) api(ctx context.Context, f *apiFlags, methodGiven bool, endpoint s
 		if a.dryRun {
 			return nil
 		}
-		if accepted, ok := errors.AsType[*github.AcceptedError](err); ok {
-			out.Write(accepted.Raw)
-			err = nil
-		}
 		if err != nil && resp != nil {
 			_, _ = io.Copy(&out, resp.Body)
 		}

@@ -22,9 +22,9 @@ func newPR(a *app) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "pr",
 		Short:   "Work with pull requests",
-		Example: "  ghm pr create --fill\n  ghm pr list --author @me\n  ghm pr view 123\n  ghm pr context --json",
+		Example: "  ghm pr create --fill\n  ghm pr list --author @me\n  ghm pr view 123\n  ghm pr context --json\n  ghm pr merge 123 --squash --yes",
 	}
-	cmd.AddCommand(newPRCreate(a), newPRList(a), newPRView(a), newPRContext(a), newPROpen(a), newPRDiff(a), newPRCheckout(a), newPRSync(a), newCIStatus(a, "checks"))
+	cmd.AddCommand(newPRCreate(a), newPRList(a), newPRView(a), newPRContext(a), newPROpen(a), newPRDiff(a), newPRCheckout(a), newPRSync(a), newPRMerge(a), newCIStatus(a, "checks"))
 	return cmd
 }
 

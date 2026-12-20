@@ -2,6 +2,7 @@
 package commands
 
 import (
+	"bufio"
 	"context"
 	"errors"
 	"fmt"
@@ -46,8 +47,13 @@ type app struct {
 	cfg         Config
 	repo        string
 	dryRun, yes bool
-	// plan holds the operations --dry-run kept from running.
-	plan []operation
+	// unconfirmed is set while an irreversible run still needs a yes.
+	unconfirmed bool
+	lines       *bufio.Reader
+	// plan holds the operations --dry-run kept from running, and planSummary,
+	// when set, what they add up to.
+	plan        []operation
+	planSummary fmt.Stringer
 	// idle is what --dry-run says when there is nothing to do. A command that
 	// only runs git sets it then, or else no plan prints.
 	idle string

@@ -58,6 +58,11 @@ func guardWrites(a *app, c *cobra.Command) {
 	}
 }
 
+// asksLaterKey marks an irreversible command that asks for its own
+// confirmation, with consent, once it knows what it would do. Until then send
+// and git refuse to change anything.
+const asksLaterKey = "ghm.asks-later"
+
 // confirm lets an irreversible run go ahead only with --yes, or with a yes
 // typed at the terminal.
 func (a *app) confirm(cmd *cobra.Command) error {
@@ -69,10 +74,33 @@ func (a *app) confirm(cmd *cobra.Command) error {
 			Message: fmt.Sprintf("`%s` cannot be undone, and stdin is not a terminal to confirm it", cmd.CommandPath()),
 			Hint:    "pass --yes to run it, or --dry-run to see what it would do"}
 	}
-	fmt.Fprintf(a.io.Err, "`%s` cannot be undone. Continue? [y/N] ", cmd.CommandPath())
-	line, _ := bufio.NewReader(a.io.In).ReadString('\n')
-	if answer := strings.ToLower(strings.TrimSpace(line)); answer == "y" || answer == "yes" {
+	a.unconfirmed = true
+	if _, later := cmd.Annotations[asksLaterKey]; later {
 		return nil
 	}
-	return &output.Error{Code: output.Usage, Kind: "cancelled", Message: "cancelled"}
+	return a.consent(fmt.Sprintf("`%s` cannot be undone.", cmd.CommandPath()))
+}
+
+// consent asks at the terminal whether to go ahead with what, unless the run
+// needs no answer.
+func (a *app) consent(what string) error {
+	if !a.unconfirmed {
+		return nil
+	}
+	fmt.Fprint(a.io.Err, what, " Continue? [y/N] ")
+	if answer := strings.ToLower(a.readLine()); answer != "y" && answer != "yes" {
+		return &output.Error{Code: output.Usage, Kind: "cancelled", Message: "cancelled"}
+	}
+	a.unconfirmed = false
+	return nil
+}
+
+// readLine is the next line typed at the terminal, without the space around
+// it. All questions of a run share one reader, since each reads ahead.
+func (a *app) readLine() string {
+	if a.lines == nil {
+		a.lines = bufio.NewReader(a.io.In)
+	}
+	line, _ := a.lines.ReadString('\n')
+	return strings.TrimSpace(line)
 }

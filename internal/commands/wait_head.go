@@ -12,7 +12,6 @@ import (
 	"github.com/google/go-github/v93/github"
 
 	"github.com/kosuke9809/ghm/internal/ghclient"
-	"github.com/kosuke9809/ghm/internal/output"
 	"github.com/kosuke9809/ghm/internal/repo"
 )
 
@@ -277,10 +276,9 @@ func (w *headWatch) elapsed() time.Duration { return w.cfg.Clock.Now().Sub(w.sta
 
 // conflict is the error for a pull request that conflicts with its base.
 func (w *headWatch) conflict(consequence string) error {
-	base := w.seen.pr.GetBase().GetRef()
-	return &output.Error{Code: output.Unmet, Kind: "conflict",
-		Message: fmt.Sprintf("pull request #%d has conflicts with %s%s", w.target.number, base, consequence),
-		Hint:    fmt.Sprintf("merge %s into the branch, resolve the conflicts and push, then run the same command again", base)}
+	e := notMergeable(mergeConflict, w.target.number, w.seen.pr.GetBase().GetRef())
+	e.Message += consequence
+	return e
 }
 
 // pushedHead is a branch on GitHub and the commit that git last pushed there.
