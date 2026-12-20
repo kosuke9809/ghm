@@ -2,6 +2,7 @@ package repo
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"fmt"
 	"net/url"
@@ -12,15 +13,18 @@ import (
 )
 
 // Run runs a git command that changes the repository, and returns what it
-// wrote to stderr. Like auth.Fill, it never lets git ask for a login.
+// wrote to stderr. Like auth.Fill, it never lets git ask for a login, and it
+// never lets it open an editor.
 func Run(ctx context.Context, args ...string) (string, error) {
-	var stderr bytes.Buffer
+	var stdout, stderr bytes.Buffer
 	cmd := exec.CommandContext(ctx, "git", args...)
-	cmd.Env = append(os.Environ(), "GCM_INTERACTIVE=never", "GIT_TERMINAL_PROMPT=0", "GIT_ASKPASS=")
-	cmd.Stderr = &stderr
+	cmd.Env = append(os.Environ(), "GCM_INTERACTIVE=never", "GIT_TERMINAL_PROMPT=0", "GIT_ASKPASS=", "GIT_EDITOR=:")
+	cmd.Stdout, cmd.Stderr = &stdout, &stderr
 	err := cmd.Run()
 	message := strings.TrimSpace(stderr.String())
 	if err != nil {
+		// git says some of its refusals on stdout only.
+		message = cmp.Or(message, strings.TrimSpace(stdout.String()))
 		err = fmt.Errorf("git %s: %w: %s", args[0], err, message)
 	}
 	return message, err
