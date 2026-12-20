@@ -34,6 +34,7 @@ Each feature file starts with an H1 title and a paragraph that describes the beh
 - [Read pull requests](./pr-read.md): `pr list` and `pr view`, as text and as JSON.
 - [Show a pull request's changes](./pr-diff.md): `pr diff` as a diff, patches or file names, its colors, and a diff GitHub refuses to make.
 - [Open a pull request in the browser](./pr-open.md): `pr open`, with a stand-in for the browser.
+- [Update a pull request branch](./pr-update-branch.md): `pr update-branch` by merge and `--rebase`, up to date, and conflicts.
 - [Reply to and resolve review threads](./review-reply.md): `review reply` and `review resolve`, their dry runs, and what names a thread.
 - [Pull request context](./pr-context.md): `pr context`, which gathers the failures, conflicts and unresolved threads of a PR up to a limit.
 - [Check out a pull request](./pr-checkout.md): `pr checkout` for branches and forks, existing local branches, and what it refuses to overwrite.
