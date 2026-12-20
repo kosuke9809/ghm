@@ -16,7 +16,7 @@ import (
 	"github.com/kosuke9809/ghm/internal/repo"
 )
 
-// checkGrace is how long a commit's first check may take to appear. After a
+// checkGrace is how long a commit's checks may take to appear. After a
 // push or a new pull request it took 2.5 to 6 seconds.
 const checkGrace = 30 * time.Second
 
@@ -215,6 +215,42 @@ func restContexts(checkRuns []*github.CheckRun, statuses []*github.RepoStatus, r
 			Description: s.GetDescription(), CreatedAt: s.GetCreatedAt().Time})
 	}
 	return contexts
+}
+
+// settled reports whether what was seen is good enough to end on with success:
+// checks have had time to appear, for which left is how much more they need,
+// and the branch is still at head. If not, again is when to look again.
+func (w *headWatch) settled(ctx context.Context, left time.Duration) (ok bool, again time.Duration, err error) {
+	if left > 0 {
+		return false, left, nil
+	}
+	moved, err := w.branchMoved(ctx)
+	return err == nil && !moved, 0, err
+}
+
+// checksDue is how much longer another check may take to appear next to those
+// seen. A push or a new pull request sets updated_at, and GitHub's clock tells
+// its age, since the local one may be wrong.
+func (w *headWatch) checksDue() time.Duration {
+	age := w.api.Now().Sub(w.seen.pr.GetUpdatedAt().Time)
+	return min(w.giveUp.Sub(w.cfg.Clock.Now()), w.grace-age)
+}
+
+// branchMoved reports whether the pull request's branch is past head. For about
+// a second after a push, the branch has the new commit and the pull request
+// does not. It is false when the branch cannot be read, as in a private fork.
+func (w *headWatch) branchMoved(ctx context.Context) (bool, error) {
+	head := w.seen.pr.GetHead()
+	branch := url.URL{Path: head.GetRef()}
+	var ref github.Reference
+	err := w.api.Get(ctx, fmt.Sprintf("repos/%s/git/ref/heads/%s", head.GetRepo().GetFullName(), branch.EscapedPath()), &ref)
+	if err != nil {
+		if transient(err) {
+			return false, err
+		}
+		return false, nil
+	}
+	return ref.GetObject().GetSHA() != w.head, nil
 }
 
 // progress tells a person at a terminal that the state changed.
