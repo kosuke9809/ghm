@@ -40,6 +40,7 @@ Each feature file starts with an H1 title and a paragraph that describes the beh
 - [Delete merged local branches](./branch-clean.md): `branch clean` after merge commits and squash merges, what it keeps and why, and how a branch comes back.
 - [Create a pull request](./pr-create.md): the dry-run plan, the unpushed-branch stop, and returning the existing PR.
 - [Take the base branch into a pull request locally](./pr-sync.md): `pr sync` by merge and rebase, stopping on a conflict and going on, the push, and what it refuses.
+- [Merge a pull request](./pr-merge.md): `pr merge` of one PR and of a stack, its dry run, what stops it, and which branches it deletes.
 - [Comment on an issue](./issue-comment.md): `issue comment` on an issue or PR, its dry run, and the missing-body stop.
 - [CI status](./ci-status.md): `ci status` and its alias `pr checks`, with their exit codes.
 - [CI logs](./ci-logs.md): `ci logs`, the part of a failed job's log that says why, and the signed URL that stays out of errors.
