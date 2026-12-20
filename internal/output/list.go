@@ -95,6 +95,7 @@ type List[T any] struct{ format[T] }
 func BindList[T any](cmd *cobra.Command, fields []Field[T]) *List[T] {
 	l := &List[T]{format[T]{fields: fields}}
 	l.bind(cmd)
+	l.json.list = true
 	return l
 }
 
@@ -124,6 +125,50 @@ func BindObject[T any](cmd *cobra.Command, fields []Field[T]) *Object[T] {
 	o := &Object[T]{format[T]{fields: fields}}
 	o.bind(cmd)
 	return o
+}
+
+// BindJSON is BindObject for output that is JSON with or without --json.
+func BindJSON[T any](cmd *cobra.Command, fields []Field[T]) *Object[T] {
+	o := BindObject(cmd, fields)
+	o.json.set = true
+	return o
+}
+
+// JSONFields are the fields that cmd's --json takes, and list reports
+// whether it prints an array of them. ok is false when cmd has no such flag.
+func JSONFields(cmd *cobra.Command) (fields []string, list, ok bool) {
+	f := cmd.Flags().Lookup("json")
+	if f == nil {
+		return nil, false, false
+	}
+	j, ok := f.Value.(*jsonFlag)
+	if !ok {
+		return nil, false, false
+	}
+	return j.known, j.list, true
+}
+
+// BindHelpJSON gives cmd the --json and --jq it lacks, so that --help --json
+// and --jq parse on every command.
+func BindHelpJSON(cmd *cobra.Command) {
+	if cmd.Flags().Lookup("json") == nil {
+		cmd.Flags().VarPF(&jsonFlag{}, "json", "", "").NoOptDefVal = allFields
+	}
+	if cmd.Flags().Lookup("jq") == nil {
+		cmd.Flags().Var(&jqFlag{}, "jq", "")
+	}
+}
+
+// PrintJSON prints every field of v as JSON, filtered by cmd's --jq when it
+// was given.
+func PrintJSON[T any](io IO, cmd *cobra.Command, fields []Field[T], v T) error {
+	o := &Object[T]{format[T]{fields: fields, json: jsonFlag{set: true}}}
+	if f := cmd.Flags().Lookup("jq"); f != nil {
+		if jq, ok := f.Value.(*jqFlag); ok {
+			o.jq = *jq
+		}
+	}
+	return o.Print(io, v)
 }
 
 func (o *Object[T]) Print(io IO, v T) error {
@@ -228,6 +273,8 @@ type jsonFlag struct {
 	known    []string
 	selected []string
 	set      bool
+	// list is set when the output is an array of objects.
+	list bool
 }
 
 func (f *jsonFlag) Type() string   { return "fields" }

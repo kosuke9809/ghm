@@ -1,0 +1,59 @@
+# ghm
+
+git の資格情報（Git Credential Manager など）を使って、GitHub の日常操作をする CLI。人もエージェント（Claude Code など）も同じコマンドを使う。資格情報は表示も保存もしない。
+
+仕様は GitHub の Issue にある。全体の順番は #28、共通の約束は #29。
+
+## ビルド
+
+```sh
+go build -o ghm ./cmd/ghm
+```
+
+## エージェントから使う
+
+- `ghm agent-help` が、全コマンドの用途・フラグ・出力の形・終了コード・区分・gh との違いを1つの JSON で返す。1コマンド分は `ghm <command> --help --json`。
+- 終了コードは `ghm help exit-codes`、設定ファイルは `ghm help config`。
+
+## コマンド
+
+下の表はコマンドの定義から作る。コマンドを足したり説明を変えたりしたら、`make generate` で作り直す。
+
+<!-- BEGIN commands -->
+<!-- may be missing until the next make generate: branch clean, pr sync, pr merge, pr update-branch, pr review, pr ready, workflow run -->
+| Command | What it does | Category |
+| --- | --- | --- |
+| `ghm agent-help` | Describe every command in one JSON document, for agents | read |
+| `ghm api` | Make an authenticated GitHub API request | irreversible; read without `--field`, `--input`, `--method`, `--raw-field` |
+| `ghm ci logs` | Show why the CI checks of a pull request failed | read |
+| `ghm ci rerun` | Run the failed CI jobs of a pull request again | remote-write |
+| `ghm ci status` | Show the CI checks of a pull request | read |
+| `ghm ci watch` | Show the CI checks of a pull request until they have all finished | read |
+| `ghm doctor` | Check git, the base repository, the credential and the GitHub API | read |
+| `ghm issue comment` | Add a comment to an issue or pull request | remote-write |
+| `ghm issue list` | List issues in the base repository | read |
+| `ghm issue view` | Show an issue | read |
+| `ghm pr checkout` | Check out a pull request in the local repository | local-write |
+| `ghm pr checks` | Show the CI checks of a pull request | read |
+| `ghm pr context` | Show all it takes to fix a pull request, in one bounded result | read |
+| `ghm pr create` | Create a pull request, or return the open one for the branch | remote-write; read with `--web` |
+| `ghm pr diff` | Show the changes in a pull request | read |
+| `ghm pr list` | List pull requests in the base repository | read |
+| `ghm pr open` | Open a pull request in the browser | read |
+| `ghm pr view` | Show a pull request and whether it can merge | read |
+| `ghm repo set-default` | Record the base repository for this git repository | local-write; read with `--view` |
+| `ghm review comments` | List the unresolved review threads of a pull request | read |
+| `ghm review reply` | Reply in a review thread | remote-write |
+| `ghm review resolve` | Resolve a review thread | remote-write |
+| `ghm run list` | List GitHub Actions runs, newest first | read |
+| `ghm run rerun` | Run the failed jobs of a workflow run again | remote-write |
+| `ghm run view` | Show a GitHub Actions run, its jobs and their logs | read |
+| `ghm run watch` | Show the jobs of a GitHub Actions run until it has finished | read |
+| `ghm search code` | Search code across GitHub | read |
+| `ghm search issues` | Search issues across GitHub | read |
+| `ghm search prs` | Search pull requests across GitHub | read |
+| `ghm status` | Show the issues, pull requests and mentions that concern you, across repositories | read |
+| `ghm wait ci` | Wait for the CI checks of a pull request to finish | read |
+| `ghm wait mergeable` | Wait for a pull request to become mergeable | read |
+| `ghm wait review` | Wait for someone to review a pull request | read |
+<!-- END commands -->

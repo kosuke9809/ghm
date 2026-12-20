@@ -30,6 +30,7 @@ Each feature file starts with an H1 title and a paragraph that describes the beh
 ## Features
 
 - [Doctor](./doctor.md): the setup checks and the exit codes they lead to.
+- [Help for agents](./agent-help.md): `agent-help`, `<command> --help --json` and `help config`.
 - [Status](./status.md): `status` across repositories, its sections, and what notifications need.
 - [Read pull requests](./pr-read.md): `pr list` and `pr view`, as text and as JSON.
 - [Show a pull request's changes](./pr-diff.md): `pr diff` as a diff, patches or file names, its colors, and a diff GitHub refuses to make.
