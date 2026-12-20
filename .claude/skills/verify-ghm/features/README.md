@@ -42,6 +42,8 @@ Each feature file starts with an H1 title and a paragraph that describes the beh
 - [CI status](./ci-status.md): `ci status` and its alias `pr checks`, with their exit codes.
 - [CI logs](./ci-logs.md): `ci logs`, the part of a failed job's log that says why, and the signed URL that stays out of errors.
 - [Run failed CI jobs again](./ci-rerun.md): `ci rerun` and `run rerun --failed`, with what they say when GitHub can't.
+- [Watch CI checks](./ci-watch.md): `ci watch`, `pr checks --watch` and `run watch`, at a terminal and away from one.
+- [GitHub Actions runs](./run.md): `run list` and `run view`, with gh's JSON names and the whole logs of failed jobs.
 - [Wait for CI](./wait-ci.md): `wait ci` until the checks pass, fail, conflict or time out.
 - [Wait for a review](./wait-review.md): `wait review` until a login, Copilot or everyone requested has reviewed.
 - [Wait for a mergeable pull request](./wait-mergeable.md): `wait mergeable` until a PR is clean, cannot become so, or time runs out.
