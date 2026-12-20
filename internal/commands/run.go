@@ -1,0 +1,107 @@
+package commands
+
+import (
+	"context"
+	"fmt"
+	"strconv"
+	"strings"
+
+	"github.com/google/go-github/v93/github"
+	"github.com/spf13/cobra"
+
+	"github.com/kosuke9809/ghm/internal/output"
+	"github.com/kosuke9809/ghm/internal/repo"
+)
+
+// newRun has the names that gh gives to what ghm ci does.
+func newRun(a *app) *cobra.Command {
+	cmd := &cobra.Command{
+		Use:     "run",
+		Short:   "Work with GitHub Actions runs by their ID, as gh run does",
+		Example: "  ghm run rerun 12345 --failed",
+	}
+	cmd.AddCommand(newRunRerun(a))
+	return cmd
+}
+
+func newRunRerun(a *app) *cobra.Command {
+	var failed bool
+	cmd := &cobra.Command{
+		Use:   "rerun [<run-id>] --failed",
+		Short: "Run the failed jobs of a workflow run again",
+		Long:  rerunHelp + "\n\nWithout a run ID, this is `ghm ci rerun` for the pull request whose head is the current branch.",
+		Example: "  ghm run rerun 12345 --failed\n" +
+			"  ghm run rerun 12345 --failed --dry-run",
+		Args:        cobra.MaximumNArgs(1),
+		Annotations: map[string]string{categoryKey: categoryRemoteWrite},
+	}
+	out := output.BindList(cmd, failedRunFields)
+	cmd.Flags().BoolVar(&failed, "failed", false, "Run only failed jobs again, and the jobs that need them (required)")
+	cmd.RunE = func(cmd *cobra.Command, args []string) error {
+		if !failed {
+			return output.UsageError("ghm reruns only the failed jobs of a run", "pass --failed")
+		}
+		ctx := cmd.Context()
+		if len(args) == 0 {
+			return a.rerunPR(ctx, out, "")
+		}
+		r, err := a.workflowRun(ctx, args[0])
+		if err != nil {
+			return err
+		}
+		return a.rerunFailed(ctx, out, r.client, r.base, r.checks(), []*github.WorkflowRun{r.WorkflowRun})
+	}
+	return cmd
+}
+
+// workflowRun is a GitHub Actions run and its jobs.
+type workflowRun struct {
+	*github.WorkflowRun
+	base   repo.Repo
+	client *github.Client
+	jobs   []*github.WorkflowJob
+}
+
+// workflowRun reads the run whose ID is arg from the base repository.
+func (a *app) workflowRun(ctx context.Context, arg string) (workflowRun, error) {
+	id, err := strconv.ParseInt(arg, 10, 64)
+	if err != nil {
+		return workflowRun{}, output.UsageError(fmt.Sprintf("%q is not a run ID", arg), "pass the number after /runs/ in the run's URL")
+	}
+	base, c, err := a.baseClient(ctx, repo.Repo{})
+	if err != nil {
+		return workflowRun{}, err
+	}
+	r := workflowRun{base: base, client: c}
+	if r.WorkflowRun, _, err = c.Actions.GetWorkflowRunByID(ctx, base.Owner, base.Name, id); err != nil {
+		return workflowRun{}, err
+	}
+	for job, err := range c.Actions.ListWorkflowJobsIter(ctx, base.Owner, base.Name, id, &github.ListWorkflowJobsOptions{ListOptions: github.ListOptions{PerPage: 100}}) {
+		if err != nil {
+			return workflowRun{}, err
+		}
+		r.jobs = append(r.jobs, job)
+	}
+	return r, nil
+}
+
+// checks are the jobs of r as ghm ci status shows them, and r itself when it
+// failed without a failed job, as with an invalid workflow file.
+func (r workflowRun) checks() []ciCheck {
+	contextOf := func(name, status, conclusion, url string) checkContext {
+		c := checkContext{Name: name, Status: strings.ToUpper(status), Conclusion: strings.ToUpper(conclusion), DetailsURL: url}
+		c.CheckSuite.WorkflowRun.Event, c.CheckSuite.WorkflowRun.Workflow.Name = r.GetEvent(), r.GetName()
+		return c
+	}
+	var contexts []checkContext
+	for _, j := range r.jobs {
+		c := contextOf(j.GetName(), j.GetStatus(), j.GetConclusion(), j.GetHTMLURL())
+		c.StartedAt, c.CompletedAt = j.GetStartedAt().Time, j.GetCompletedAt().Time
+		contexts = append(contexts, c)
+	}
+	checks := ciChecks(contexts, false)
+	if whole := ciChecks([]checkContext{contextOf(r.GetName(), r.GetStatus(), r.GetConclusion(), r.GetHTMLURL())}, false); stateOf(checks) != ciFailed && stateOf(whole) == ciFailed {
+		checks = append(checks, whole...)
+	}
+	return checks
+}

@@ -24,6 +24,8 @@ const checkGrace = 30 * time.Second
 type headObservation struct {
 	pr     *github.PullRequest
 	checks checkList
+	// runs are the commit's GitHub Actions runs in the base repository.
+	runs []*github.WorkflowRun
 	// running is set while a GitHub Actions run for the commit has not
 	// finished. A job that needs another has no check run until then.
 	running bool
@@ -160,6 +162,7 @@ func (w *headWatch) observe(ctx context.Context, pr *github.PullRequest) (headOb
 	return headObservation{
 		pr:      pr,
 		checks:  ciChecks(contexts, w.requiredOnly),
+		runs:    runs,
 		running: slices.ContainsFunc(runs, func(r *github.WorkflowRun) bool { return r.GetStatus() != "completed" && !isHidden(r) }),
 	}, nil
 }
