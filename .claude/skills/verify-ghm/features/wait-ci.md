@@ -4,12 +4,13 @@
 
 ## Sub-features
 
-- `wait-pass` exits 0 with `"state":"passed"`.
+- `wait-pass` exits 0 with `"state":"passed"`, at once when the PR has not changed for `--grace`.
+- `wait-pass-early` does not exit 0 when a fast workflow has passed before the checks of another appear.
 - `wait-fail` exits 8 with `"state":"failed"`, even while other checks run.
 - `wait-no-checks` exits 0 with `"state":"none"` and `"no_checks":true` once `--grace` has passed.
 - `wait-conflict` exits 9 with kind `conflict`.
 - `wait-timeout` exits 124 with the state so far on stdout, and a hint to run the same command again.
-- `wait-after-push` reports on the pushed commit, not on the one before it.
+- `wait-after-push` reports on the pushed commit, not on the one before it. A pass holds to this in another checkout too, and with `-R` outside a repository.
 - `wait-same-checks` lists the same checks as `gh pr checks`, with and without `--required`.
 - `wait-progress` prints a line on stderr for each state change, only when stderr is a terminal.
 
@@ -33,6 +34,7 @@ Preconditions:
 
 ## Gotchas
 
-- `wait-after-push` needs a throwaway PR, so get the user's consent first. In the run's clone, check out the PR's branch, push an empty commit, and run `wait ci --timeout 5m --json` at once. `head_sha` must be the new commit. GitHub shows the old head for about a second, so a wait that starts later proves nothing.
+- `wait-after-push` needs a throwaway PR, so get the user's consent first. In the run's clone, check out the PR's branch, push an empty commit, and run `wait ci --timeout 5m --json` at once. `head_sha` must be the new commit. GitHub shows the old head for about a second, so a wait that starts later proves nothing. Then do the same on a PR whose old head passed, with waits from outside the clone: start several over the first second, each with `-R kosuke9809/ghm --timeout 7s`. Every one must exit `124` on the new commit.
+- `wait-pass-early` needs a throwaway PR too. Give its branch one workflow on `push` that runs `true`, and one on `pull_request` that runs `sleep 15; exit 1`. Once the first has passed, open the PR and run `wait ci <n> --timeout 3m --json` at once. It must exit `8`.
 - `--required` can't be proved on this repo, because `main` requires no checks. Compare `wait ci <n> -R cli/cli --required --json checks` with `gh pr checks <n> -R cli/cli --required`.
 - `run --tty` sends stderr to a file, so it never shows progress. To see `wait-progress`, run the binary itself under `script(1)`.

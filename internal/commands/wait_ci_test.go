@@ -508,7 +508,7 @@ func TestWaitCIFollowsALaterPushOnceItsOwnHeadWasSeen(t *testing.T) {
 
 	got, w := waitCI(t, clock, api, "--timeout", "10m")
 
-	if got.code != output.OK || w.HeadSHA != newSHA || w.ElapsedSeconds != 10 {
+	if got.code != output.OK || w.HeadSHA != newSHA || w.ElapsedSeconds != 40 {
 		t.Errorf("got %d %q %+v", got.code, got.stderr, w)
 	}
 }
@@ -516,10 +516,148 @@ func TestWaitCIFollowsALaterPushOnceItsOwnHeadWasSeen(t *testing.T) {
 func TestWaitCIDoesNotHoldAnotherBranchToTheCurrentOne(t *testing.T) {
 	githubRepo(t, []string{"checkout", "-q", "-b", "other"}, commitArgs("one"), []string{"update-ref", "refs/remotes/origin/other", "HEAD"})
 	clock := &fakeClock{}
-	api := waitAPI(t, clock, change{0, both(headIs(newSHA), ci(newSHA, "completed", check("test", "completed", "success")))})
+	api := waitAPI(t, clock, change{-time.Hour, both(headIs(newSHA), ci(newSHA, "completed", check("test", "completed", "success")))})
 
 	if got, w := waitCI(t, clock, api, "7", "--timeout", "10m"); got.code != output.OK || w.ElapsedSeconds != 0 {
 		t.Errorf("got %d %q %+v", got.code, got.stderr, w)
+	}
+}
+
+// Only the branch itself tells of a push from another checkout.
+func TestWaitCIAfterAPushFromElsewhereWaitsForTheNewHead(t *testing.T) {
+	passed, none := ci(oldSHA, "completed", check("test", "completed", "success").asRequired()), func(*ciWorld) {}
+	tests := []struct {
+		name  string
+		atOld func(*ciWorld)
+		args  []string
+	}{
+		{"passed", passed, nil},
+		{"passed, required", passed, []string{"--required"}},
+		{"passed, no grace", passed, []string{"--grace", "0"}},
+		{"no checks, no grace", none, []string{"--grace", "0"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			githubRepo(t)
+			clock := &fakeClock{}
+			api := waitAPI(t, clock,
+				change{-time.Hour, both(headIs(oldSHA), tt.atOld)},
+				change{0, func(g *ciWorld) { g.pushed = newSHA }},
+				change{time.Second, both(headIs(newSHA), ci(newSHA, "in_progress", check("test", "in_progress", "").asRequired()))},
+				change{50 * time.Second, ci(newSHA, "completed", check("test", "completed", "failure").asRequired())},
+			)
+
+			got, w := waitCI(t, clock, api, append([]string{"7", "--timeout", "10m"}, tt.args...)...)
+
+			if got.code != output.CIFailed || w.State != "failed" || w.NoChecks || w.HeadSHA != newSHA {
+				t.Errorf("got %d %q %+v", got.code, got.stderr, w)
+			}
+		})
+	}
+}
+
+// Right after a push or a new pull request, the checks of one workflow can
+// have passed before those of another appear.
+func TestWaitCIDoesNotTrustAPassBeforeEveryCheckHadTimeToAppear(t *testing.T) {
+	for _, args := range [][]string{nil, {"--required"}} {
+		t.Run(fmt.Sprint(args), func(t *testing.T) {
+			githubRepo(t)
+			clock := &fakeClock{}
+			fast := check("fast", "completed", "success").asRequired()
+			api := waitAPI(t, clock,
+				change{0, both(headIs(newSHA), ci(newSHA, "completed", fast))},
+				change{6 * time.Second, ci(newSHA, "in_progress", fast, check("slow", "in_progress", "").asRequired())},
+				change{50 * time.Second, ci(newSHA, "completed", fast, check("slow", "completed", "failure").asRequired())},
+			)
+
+			if got, w := waitCI(t, clock, api, append([]string{"7", "--timeout", "10m"}, args...)...); got.code != output.CIFailed || w.State != "failed" {
+				t.Errorf("got %d %q %+v", got.code, got.stderr, w)
+			}
+		})
+	}
+}
+
+func TestWaitCITrustsAPassOnceTheGraceHasGoneBy(t *testing.T) {
+	passed := both(headIs(newSHA), ci(newSHA, "completed", check("test", "completed", "success")))
+	tests := []struct {
+		name    string
+		world   change
+		args    []string
+		elapsed int
+	}{
+		{"just pushed", change{0, passed}, nil, 30},
+		{"pushed 20 seconds ago", change{-20 * time.Second, passed}, nil, 10},
+		{"pushed long ago", change{-time.Hour, passed}, nil, 0},
+		{"just pushed, shorter grace", change{0, passed}, []string{"--grace", "5s"}, 5},
+		{"just pushed, no grace", change{0, passed}, []string{"--grace", "0"}, 0},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			githubRepo(t)
+			clock := &fakeClock{}
+
+			got, w := waitCI(t, clock, waitAPI(t, clock, tt.world), append([]string{"7", "--timeout", "10m"}, tt.args...)...)
+
+			if got.code != output.OK || w.State != "passed" || w.NoChecks || w.ElapsedSeconds != tt.elapsed {
+				t.Errorf("got %d %q %+v, want 0 after %d seconds", got.code, got.stderr, w, tt.elapsed)
+			}
+		})
+	}
+}
+
+func TestWaitCIFailureAndConflictNeedNoGrace(t *testing.T) {
+	tests := []struct {
+		name  string
+		world func(*ciWorld)
+		code  output.ExitCode
+	}{
+		{"failure", ci(newSHA, "completed", check("test", "completed", "failure")), output.CIFailed},
+		{"conflict", mergeable("dirty"), output.Unmet},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			githubRepo(t)
+			clock := &fakeClock{}
+			api := waitAPI(t, clock, change{0, both(headIs(newSHA), tt.world)})
+
+			if got, w := waitCI(t, clock, api, "7", "--timeout", "10m"); got.code != tt.code || w.ElapsedSeconds != 0 {
+				t.Errorf("got %d %+v, want %d at once", got.code, w, tt.code)
+			}
+		})
+	}
+}
+
+// Whoever reads only stdout must not take a pass for settled too early.
+func TestWaitCITimesOutPendingBeforeAPassIsTrusted(t *testing.T) {
+	githubRepo(t)
+	clock := &fakeClock{}
+	api := waitAPI(t, clock, change{0, both(headIs(newSHA), ci(newSHA, "completed", check("test", "completed", "success")))})
+
+	if got, w := waitCI(t, clock, api, "7", "--timeout", "20s"); got.code != output.Timeout || w.State != "pending" || w.buckets() != "test=pass" {
+		t.Errorf("got %d %+v", got.code, w)
+	}
+}
+
+func TestWaitCIPassesWhenTheBranchSaysNothingOfThePullRequest(t *testing.T) {
+	tests := map[string]func(*ciWorld){
+		// Such as that of a private fork.
+		"it cannot be read": func(g *ciWorld) {
+			g.brokenPath = "/git/ref/heads/feat/x"
+			g.broken = func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNotFound) }
+		},
+		// A closed pull request keeps its head, wherever the branch goes.
+		"the pull request is closed": func(g *ciWorld) { g.pushed, g.more = oldSHA, `,"state":"closed"` },
+	}
+	for name, world := range tests {
+		t.Run(name, func(t *testing.T) {
+			githubRepo(t)
+			clock := &fakeClock{}
+			api := waitAPI(t, clock, change{-time.Hour, both(headIs(newSHA), ci(newSHA, "completed", check("test", "completed", "success")), world)})
+
+			if got, w := waitCI(t, clock, api, "7", "--timeout", "10m"); got.code != output.OK || w.State != "passed" || w.ElapsedSeconds != 0 {
+				t.Errorf("got %d %q %+v", got.code, got.stderr, w)
+			}
+		})
 	}
 }
 

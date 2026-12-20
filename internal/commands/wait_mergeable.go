@@ -4,10 +4,8 @@ import (
 	"cmp"
 	"context"
 	"fmt"
-	"net/url"
 	"time"
 
-	"github.com/google/go-github/v93/github"
 	"github.com/spf13/cobra"
 
 	"github.com/kosuke9809/ghm/internal/output"
@@ -124,41 +122,11 @@ func (w *mergeWait) look(ctx context.Context) (done bool, again time.Duration, e
 	if w.state != mergeReady {
 		return w.state != mergePending, 0, nil
 	}
-	w.state = mergePending
-	if left := w.checksDue(); left > 0 {
-		return false, left, nil
+	done, again, err = w.settled(ctx, w.checksDue())
+	if !done {
+		w.state = mergePending
 	}
-	moved, err := w.branchMoved(ctx)
-	if err != nil || moved {
-		return false, 0, err
-	}
-	w.state = mergeReady
-	return true, 0, nil
-}
-
-// checksDue is how much longer clean may only mean that no check has appeared
-// yet. A push or a new pull request sets updated_at, and GitHub's clock tells
-// its age, since the local one may be wrong.
-func (w *mergeWait) checksDue() time.Duration {
-	age := w.api.Now().Sub(w.seen.pr.GetUpdatedAt().Time)
-	return min(w.giveUp.Sub(w.cfg.Clock.Now()), w.grace-age)
-}
-
-// branchMoved reports whether the pull request's branch is past head. For about
-// a second after a push, the branch has the new commit and the pull request
-// does not. It is false when the branch cannot be read, as in a private fork.
-func (w *mergeWait) branchMoved(ctx context.Context) (bool, error) {
-	head := w.seen.pr.GetHead()
-	branch := url.URL{Path: head.GetRef()}
-	var ref github.Reference
-	err := w.api.Get(ctx, fmt.Sprintf("repos/%s/git/ref/heads/%s", head.GetRepo().GetFullName(), branch.EscapedPath()), &ref)
-	if err != nil {
-		if transient(err) {
-			return false, err
-		}
-		return false, nil
-	}
-	return ref.GetObject().GetSHA() != w.head, nil
+	return done, again, err
 }
 
 // mergeableState is GitHub's own word, which is unknown while it has none.
