@@ -33,7 +33,7 @@ var ciCheckFields = []output.Field[ciCheck]{
 }
 
 const ciStatusQuery = `query($owner:String!,$repo:String!,$number:Int!,$first:Int!,$after:String){` +
-	`repository(owner:$owner,name:$repo){pullRequest(number:$number){commits(last:1){nodes{commit{statusCheckRollup{` +
+	`repository(owner:$owner,name:$repo){pullRequest(number:$number){commits(last:1){nodes{commit{oid statusCheckRollup{` +
 	`contexts(first:$first,after:$after){nodes{` + checkContextFields + `} ` + pageInfoFields + `}}}}}}}}`
 
 // newCIStatus is ghm ci status, and under the name use, its alias ghm pr
@@ -78,7 +78,13 @@ func newCIStatus(a *app, use string) *cobra.Command {
 
 // checkContexts are all the checks of t's head commit.
 func (t prTarget) checkContexts(ctx context.Context) ([]checkContext, error) {
-	return paginate(0, func(first int, after *string) (connection[checkContext], error) {
+	_, contexts, err := t.headChecks(ctx)
+	return contexts, err
+}
+
+// headChecks are t's head commit and all its checks.
+func (t prTarget) headChecks(ctx context.Context) (sha string, contexts []checkContext, err error) {
+	contexts, err = paginate(0, func(first int, after *string) (connection[checkContext], error) {
 		vars := t.vars()
 		vars["first"], vars["after"] = first, after
 		var data struct {
@@ -86,10 +92,12 @@ func (t prTarget) checkContexts(ctx context.Context) ([]checkContext, error) {
 		}
 		err := ghclient.GraphQL(ctx, t.client, ciStatusQuery, vars, &data)
 		if commits := data.Repository.PullRequest.Commits.Nodes; len(commits) > 0 {
+			sha = commits[0].Commit.Oid
 			return commits[0].Commit.StatusCheckRollup.Contexts, err
 		}
 		return connection[checkContext]{}, err
 	})
+	return sha, contexts, err
 }
 
 func ciOutcome(rows []ciCheck) error {
