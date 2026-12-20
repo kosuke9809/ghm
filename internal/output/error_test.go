@@ -139,6 +139,7 @@ func TestClassifyKnownErrors(t *testing.T) {
 		{"invalid repo", fmt.Errorf("%w, got %q", repo.ErrInvalidRepo, "x"), output.Usage, "invalid_repo"},
 		{"unsupported host", repo.ErrUnsupportedHost, output.Usage, "unsupported_host"},
 		{"disallowed host", ghclient.ErrDisallowedHost, output.Usage, "disallowed_host"},
+		{"redirect to another host", fmt.Errorf("%w: logs.example", ghclient.ErrCrossHostRedirect), output.Unexpected, "redirect_refused"},
 		{"preset authorization", ghclient.ErrPresetAuthorization, output.Usage, "authorization_header"},
 		{"invalid config", fmt.Errorf("%w: /x/.ghm.yml: bad", config.ErrInvalid), output.Usage, "invalid_config"},
 		{"already classified", fmt.Errorf("wrapped: %w", usage), output.Usage, "usage"},
@@ -188,6 +189,36 @@ func TestPrintErrorForHumans(t *testing.T) {
 
 	if got, want := buf.String(), "no such repo\nhint: check the name\n"; got != want {
 		t.Errorf("got %q, want %q", got, want)
+	}
+}
+
+func TestPrintErrorDropsOnlyTheQueriesOfURLsInTheMessage(t *testing.T) {
+	hint := "authorize it: https://github.com/orgs/acme/sso?authorization_request=abc"
+	for message, want := range map[string]string{
+		`Get "https://h.example/a.txt?se=1&sig=x%2By": refused`:            `Get "https://h.example/a.txt": refused`,
+		`GET https://api.github.com/repos/o/r/pulls?page=2: 404 Not Found`: `GET https://api.github.com/repos/o/r/pulls: 404 Not Found`,
+		`parse "/%zz b?sig=x y": invalid URL escape "%zz"`:                 `parse "/%zz b": invalid URL escape "%zz"`,
+		`is this "a/b" right? yes`:                                         `is this "a/b" right? yes`,
+	} {
+		for _, asJSON := range []bool{false, true} {
+			var buf bytes.Buffer
+
+			output.PrintError(&buf, &output.Error{Message: message, Hint: hint}, asJSON)
+
+			got := strings.TrimSuffix(buf.String(), "\nhint: "+hint+"\n")
+			if asJSON {
+				var e struct {
+					Error struct{ Message, Hint string }
+				}
+				if err := json.Unmarshal(buf.Bytes(), &e); err != nil || e.Error.Hint != hint {
+					t.Fatalf("%v: %s", err, buf.Bytes())
+				}
+				got = e.Error.Message
+			}
+			if got != want {
+				t.Errorf("got %q, want %q", got, want)
+			}
+		}
 	}
 }
 

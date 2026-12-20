@@ -1,0 +1,24 @@
+--- FAIL: TestCIStatusRequiredShowsAndJudgesOnlyRequiredChecks (0.04s)
+    ci_test.go:112: with --required: got 8 [flaky]
+--- FAIL: TestPRViewForHumansShowsMergeability (0.04s)
+    pr_view_test.go:158: stdout lacks "required checks:\t1 pass, 1 fail":
+        title:	Fix the thing
+        number:	7
+        state:	OPEN
+        author:	alice
+        url:	https://github.com/o/r/pull/7
+        baseRefName:	main
+        headRefName:	feat/x
+        isDraft:	false
+        labels:	bug
+        assignees:	
+        milestone:	
+        reviewDecision:	REVIEW_REQUIRED
+        mergeable:	MERGEABLE
+        mergeStateStatus:	BLOCKED
+        checks:	1 pass, 1 fail, 1 pending
+        required checks:	1 pending
+        --
+... 2 more lines
+FAIL	github.com/kosuke9809/ghm/internal/commands	4.140s
+make: *** [Makefile:22: test] Error 1

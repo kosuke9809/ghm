@@ -603,7 +603,7 @@ func (p *prCreation) addExtras(ctx context.Context, number int, x extras) []warn
 	warnings := []warning{}
 	try := func(step string, r request, ok func(error) bool) {
 		if _, err := p.send(ctx, c, r, nil); err != nil && !ok(err) {
-			warnings = append(warnings, warning{step, err.Error()})
+			warnings = append(warnings, warning{step, output.Text(err)})
 		}
 	}
 	never := func(error) bool { return false }
@@ -631,7 +631,7 @@ func (p *prCreation) addExtras(ctx context.Context, number int, x extras) []warn
 	if x.milestone != "" {
 		n, err := milestoneNumber(ctx, c, base, x.milestone)
 		if err != nil {
-			warnings = append(warnings, warning{"milestone", err.Error()})
+			warnings = append(warnings, warning{"milestone", output.Text(err)})
 		} else {
 			try("milestone", request{Method: http.MethodPatch, Path: issue, Body: map[string]any{"milestone": n}}, never)
 		}

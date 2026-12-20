@@ -1,0 +1,48 @@
+﻿2026-12-19T23:40:20.9316366Z Current runner version: '2.338.2'
+2026-12-19T23:40:21.4597521Z ##[group]Run actions/checkout@v5
+2026-12-19T23:40:21.4597987Z with:
+2026-12-19T23:40:21.4598265Z   repository: kosuke9809/ghm
+2026-12-19T23:40:21.4604657Z ##[endgroup]
+2026-12-19T23:40:21.9822547Z ##[group]Run echo "::error::a tolerated error"
+2026-12-19T23:40:21.9823215Z [36;1mecho "::error::a tolerated error"[0m
+2026-12-19T23:40:21.9823577Z [36;1mexit 1[0m
+2026-12-19T23:40:21.9860803Z shell: /usr/bin/bash -e {0}
+2026-12-19T23:40:21.9861179Z ##[endgroup]
+2026-12-19T23:40:21.9944848Z ##[error]a tolerated error
+2026-12-19T23:40:21.9952718Z ##[error]Process completed with exit code 1.
+2026-12-19T23:40:22.0001224Z ##[group]Run echo "first says why"
+2026-12-19T23:40:22.0001637Z [36;1mecho "first says why"[0m
+2026-12-19T23:40:22.0001952Z [36;1mexit 1[0m
+2026-12-19T23:40:22.0035112Z shell: /usr/bin/bash -e {0}
+2026-12-19T23:40:22.0035444Z ##[endgroup]
+2026-12-19T23:40:22.0088937Z first says why
+2026-12-19T23:40:22.0093056Z ##[error]Process completed with exit code 1.
+2026-12-19T23:40:22.0212487Z ##[group]Run echo "second says why"
+2026-12-19T23:40:22.0213126Z [36;1mecho "second says why"[0m
+2026-12-19T23:40:22.0213481Z [36;1mexit 1[0m
+2026-12-19T23:40:22.0246980Z shell: /usr/bin/bash -e {0}
+2026-12-19T23:40:22.0247313Z ##[endgroup]
+2026-12-19T23:40:22.0302104Z second says why
+2026-12-19T23:40:22.0306159Z ##[error]Process completed with exit code 1.
+2026-12-19T23:40:22.0397460Z Prepare all required actions
+2026-12-19T23:40:22.0435114Z ##[group]Run ./.github/actions/inner
+2026-12-19T23:40:22.0435477Z ##[endgroup]
+2026-12-19T23:40:22.0478707Z ##[start-action display=Run echo "first inner step is fine";id=__self.__run]
+2026-12-19T23:40:22.0506495Z ##[group]Run echo "first inner step is fine"
+2026-12-19T23:40:22.0506930Z [36;1mecho "first inner step is fine"[0m
+2026-12-19T23:40:22.0541979Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-19T23:40:22.0542411Z ##[endgroup]
+2026-12-19T23:40:22.0601902Z first inner step is fine
+2026-12-19T23:40:22.0613424Z ##[end-action id=__self.__run;outcome=success;conclusion=success;duration_ms=13]
+2026-12-19T23:40:22.0616611Z ##[start-action display=Run echo "inner output";id=__self.__run_2]
+2026-12-19T23:40:22.0639619Z ##[group]Run echo "inner output"
+2026-12-19T23:40:22.0640002Z [36;1mecho "inner output"[0m
+2026-12-19T23:40:22.0640317Z [36;1mexit 4[0m
+2026-12-19T23:40:22.0673499Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-19T23:40:22.0673924Z ##[endgroup]
+2026-12-19T23:40:22.0727938Z inner output
+2026-12-19T23:40:22.0731027Z ##[error]Process completed with exit code 4.
+2026-12-19T23:40:22.0737038Z ##[end-action id=__self.__run_2;outcome=failure;conclusion=failure;duration_ms=11]
+2026-12-19T23:40:22.0848525Z Post job cleanup.
+2026-12-19T23:40:22.1482520Z [command]/usr/bin/git version
+2026-12-19T23:40:22.1521562Z git version 2.56.1

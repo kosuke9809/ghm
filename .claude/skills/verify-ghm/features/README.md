@@ -35,6 +35,7 @@ Each feature file starts with an H1 title and a paragraph that describes the beh
 - [Create a pull request](./pr-create.md): the dry-run plan, the unpushed-branch stop, and returning the existing PR.
 - [Comment on an issue](./issue-comment.md): `issue comment` on an issue or PR, its dry run, and the missing-body stop.
 - [CI status](./ci-status.md): `ci status` and its alias `pr checks`, with their exit codes.
+- [CI logs](./ci-logs.md): `ci logs`, the part of a failed job's log that says why, and the signed URL that stays out of errors.
 - [Wait for CI](./wait-ci.md): `wait ci` until the checks pass, fail, conflict or time out.
 - [Wait for a review](./wait-review.md): `wait review` until a login, Copilot or everyone requested has reviewed.
 - [Wait for a mergeable pull request](./wait-mergeable.md): `wait mergeable` until a PR is clean, cannot become so, or time runs out.

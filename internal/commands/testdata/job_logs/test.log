@@ -1,0 +1,63 @@
+﻿2026-12-19T13:27:45.8773985Z Current runner version: '2.338.2'
+2026-12-19T13:27:46.6869717Z ##[group]Run actions/checkout@v5
+2026-12-19T13:27:46.6870680Z with:
+2026-12-19T13:27:46.6871189Z   repository: kosuke9809/ghm
+2026-12-19T13:27:46.6882432Z ##[endgroup]
+2026-12-19T13:27:47.2678145Z ##[group]Run actions/setup-go@v6
+2026-12-19T13:27:47.2679339Z with:
+2026-12-19T13:27:47.2680218Z   go-version-file: go.mod
+2026-12-19T13:27:47.2681262Z   check-latest: false
+2026-12-19T13:27:47.2691788Z   token: ***
+2026-12-19T13:27:47.2692691Z   cache: true
+2026-12-19T13:27:47.2693578Z ##[endgroup]
+2026-12-19T13:27:53.0846968Z ##[group]Run make check
+2026-12-19T13:27:53.0847327Z [36;1mmake check[0m
+2026-12-19T13:27:53.0892267Z shell: /usr/bin/bash -e {0}
+2026-12-19T13:27:53.0892574Z env:
+2026-12-19T13:27:53.0892793Z   GOTOOLCHAIN: local
+2026-12-19T13:27:53.0893060Z ##[endgroup]
+2026-12-19T13:27:53.1025779Z go mod tidy -diff
+2026-12-19T13:27:57.5317912Z go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0 fmt --diff
+2026-12-19T13:28:00.0330260Z go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0 run
+2026-12-19T13:28:07.6283911Z 0 issues.
+2026-12-19T13:28:07.6920840Z go test -race -count=1 ./...
+2026-12-19T13:28:09.4679416Z ?   	github.com/kosuke9809/ghm/cmd/ghm	[no test files]
+2026-12-19T13:28:10.4884276Z ok  	github.com/kosuke9809/ghm/internal/audit	1.019s
+2026-12-19T13:28:10.5538113Z ok  	github.com/kosuke9809/ghm/internal/auth	1.084s
+2026-12-19T13:28:10.5538858Z ?   	github.com/kosuke9809/ghm/internal/auth/authtest	[no test files]
+2026-12-19T13:28:15.6480577Z --- FAIL: TestCIStatusRequiredShowsAndJudgesOnlyRequiredChecks (0.04s)
+2026-12-19T13:28:15.6481618Z     ci_test.go:112: with --required: got 8 [flaky]
+2026-12-19T13:28:15.6482054Z --- FAIL: TestPRViewForHumansShowsMergeability (0.04s)
+2026-12-19T13:28:15.6482646Z     pr_view_test.go:158: stdout lacks "required checks:\t1 pass, 1 fail":
+2026-12-19T13:28:15.6483123Z         title:	Fix the thing
+2026-12-19T13:28:15.6483404Z         number:	7
+2026-12-19T13:28:15.6483654Z         state:	OPEN
+2026-12-19T13:28:15.6483912Z         author:	alice
+2026-12-19T13:28:15.6484251Z         url:	https://github.com/o/r/pull/7
+2026-12-19T13:28:15.6484606Z         baseRefName:	main
+2026-12-19T13:28:15.6484903Z         headRefName:	feat/x
+2026-12-19T13:28:15.6485202Z         isDraft:	false
+2026-12-19T13:28:15.6485456Z         labels:	bug
+2026-12-19T13:28:15.6485713Z         assignees:	
+2026-12-19T13:28:15.6485960Z         milestone:	
+2026-12-19T13:28:15.6486267Z         reviewDecision:	REVIEW_REQUIRED
+2026-12-19T13:28:15.6486616Z         mergeable:	MERGEABLE
+2026-12-19T13:28:15.6486939Z         mergeStateStatus:	BLOCKED
+2026-12-19T13:28:15.6487292Z         checks:	1 pass, 1 fail, 1 pending
+2026-12-19T13:28:15.6487660Z         required checks:	1 pending
+2026-12-19T13:28:15.6488526Z         --
+2026-12-19T13:28:15.6488810Z         First line
+2026-12-19T13:28:15.6489194Z         second line
+2026-12-19T13:28:15.6489416Z FAIL
+2026-12-19T13:28:15.6489708Z FAIL	github.com/kosuke9809/ghm/internal/commands	4.140s
+2026-12-19T13:28:15.6490130Z ok  	github.com/kosuke9809/ghm/internal/config	1.030s
+2026-12-19T13:28:15.6490537Z ok  	github.com/kosuke9809/ghm/internal/ghclient	1.112s
+2026-12-19T13:28:15.6490936Z ok  	github.com/kosuke9809/ghm/internal/output	1.172s
+2026-12-19T13:28:15.6491323Z ok  	github.com/kosuke9809/ghm/internal/repo	1.238s
+2026-12-19T13:28:15.6491640Z FAIL
+2026-12-19T13:28:15.6618922Z make: *** [Makefile:22: test] Error 1
+2026-12-19T13:28:15.6636719Z ##[error]Process completed with exit code 2.
+2026-12-19T13:28:15.6786906Z Post job cleanup.
+2026-12-19T13:28:15.7648693Z [command]/usr/bin/git version
+2026-12-19T13:28:15.7694701Z git version 2.56.1
+2026-12-19T13:28:15.7740143Z Temporarily overriding HOME='/home/runner/work/_temp/27aa9293-f8ed-4fea-812c-ae0159a0d03e' before making global git config changes

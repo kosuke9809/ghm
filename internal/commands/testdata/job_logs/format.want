@@ -1,0 +1,16 @@
+go mod tidy -diff
+go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0 fmt --diff
+diff internal/audit/audit.go.orig internal/audit/audit.go
+--- internal/audit/audit.go.orig
++++ internal/audit/audit.go
+@@ -32,7 +32,7 @@
+ )
+ 
+ // Dir is $XDG_STATE_HOME/ghm, or ~/.local/state/ghm, on every OS.
+-func Dir()  (string,error) {
++func Dir() (string, error) {
+ 	if dir := os.Getenv("XDG_STATE_HOME"); filepath.IsAbs(dir) {
+ 		return filepath.Join(dir, "ghm"), nil
+ 	}
+exit status 1
+make: *** [Makefile:16: fmt-check] Error 1

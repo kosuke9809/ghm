@@ -1,0 +1,6 @@
+go mod tidy -diff
+go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0 fmt --diff
+go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0 run
+##[error]cmd/ghm/main.go:7:2: could not import github.com/kosuke9809/ghm/internal/commands (-: # github.com/kosuke9809/ghm/internal/commands
+##[error]internal/commands/checks.go:130:12: undefined: countBucket) (typecheck)
+make: *** [Makefile:19: lint] Error 1

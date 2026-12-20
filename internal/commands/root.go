@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
 	"strings"
 	"text/tabwriter"
 
@@ -35,6 +36,9 @@ type Config struct {
 	Browse func(url string) error
 	// Clock is what wait measures time with. Nil is the system clock.
 	Clock Clock
+	// LogHost reaches the host that GitHub keeps job logs on, without the
+	// credential. Nil is http.DefaultTransport.
+	LogHost http.RoundTripper
 }
 
 type app struct {

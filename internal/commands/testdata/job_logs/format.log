@@ -1,0 +1,39 @@
+﻿2026-12-19T13:43:41.7938503Z Current runner version: '2.338.2'
+2026-12-19T13:43:44.0458205Z ##[group]Run actions/checkout@v5
+2026-12-19T13:43:44.0458714Z with:
+2026-12-19T13:43:44.0459021Z   repository: kosuke9809/ghm
+2026-12-19T13:43:44.0465366Z ##[endgroup]
+2026-12-19T13:43:45.1416448Z ##[group]Run actions/setup-go@v6
+2026-12-19T13:43:45.1416730Z with:
+2026-12-19T13:43:45.1416983Z   go-version-file: go.mod
+2026-12-19T13:43:45.1417226Z   check-latest: false
+2026-12-19T13:43:45.1419208Z   token: ***
+2026-12-19T13:43:45.1419442Z   cache: true
+2026-12-19T13:43:45.1419669Z ##[endgroup]
+2026-12-19T13:43:53.6361558Z ##[group]Run make check
+2026-12-19T13:43:53.6361932Z [36;1mmake check[0m
+2026-12-19T13:43:53.9859142Z shell: /usr/bin/bash -e {0}
+2026-12-19T13:43:53.9859486Z env:
+2026-12-19T13:43:53.9859806Z   GOTOOLCHAIN: local
+2026-12-19T13:43:53.9860078Z ##[endgroup]
+2026-12-19T13:43:54.0414940Z go mod tidy -diff
+2026-12-19T13:43:54.6837778Z go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0 fmt --diff
+2026-12-19T13:43:57.9896058Z diff internal/audit/audit.go.orig internal/audit/audit.go
+2026-12-19T13:43:57.9896514Z --- internal/audit/audit.go.orig
+2026-12-19T13:43:57.9896942Z +++ internal/audit/audit.go
+2026-12-19T13:43:57.9897189Z @@ -32,7 +32,7 @@
+2026-12-19T13:43:57.9897398Z  )
+2026-12-19T13:43:57.9897642Z  
+2026-12-19T13:43:57.9897946Z  // Dir is $XDG_STATE_HOME/ghm, or ~/.local/state/ghm, on every OS.
+2026-12-19T13:43:57.9898306Z -func Dir()  (string,error) {
+2026-12-19T13:43:57.9898566Z +func Dir() (string, error) {
+2026-12-19T13:43:57.9899056Z  	if dir := os.Getenv("XDG_STATE_HOME"); filepath.IsAbs(dir) {
+2026-12-19T13:43:57.9899539Z  		return filepath.Join(dir, "ghm"), nil
+2026-12-19T13:43:57.9899845Z  	}
+2026-12-19T13:43:58.1686038Z exit status 1
+2026-12-19T13:43:58.1719707Z make: *** [Makefile:16: fmt-check] Error 1
+2026-12-19T13:43:58.1734007Z ##[error]Process completed with exit code 2.
+2026-12-19T13:43:58.1850140Z Post job cleanup.
+2026-12-19T13:43:58.2559057Z [command]/usr/bin/git version
+2026-12-19T13:43:58.2589878Z git version 2.56.1
+2026-12-19T13:43:58.2616150Z Temporarily overriding HOME='/home/runner/work/_temp/ad6aacda-f117-4b1b-a5e7-8f15f7701ab3' before making global git config changes
