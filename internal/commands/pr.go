@@ -24,7 +24,7 @@ func newPR(a *app) *cobra.Command {
 		Short:   "Work with pull requests",
 		Example: "  ghm pr create --fill\n  ghm pr list --author @me\n  ghm pr view 123\n  ghm pr context --json",
 	}
-	cmd.AddCommand(newPRCreate(a), newPRList(a), newPRView(a), newPRContext(a), newCIStatus(a, "checks"))
+	cmd.AddCommand(newPRCreate(a), newPRList(a), newPRView(a), newPRContext(a), newPROpen(a), newPRDiff(a), newCIStatus(a, "checks"))
 	return cmd
 }
 
@@ -207,7 +207,7 @@ func newPRView(a *app) *cobra.Command {
 			return err
 		}
 		if web {
-			return a.browse(ctx, fmt.Sprintf("https://github.com/%s/pull/%d", t.base, t.number))
+			return a.browsePR(ctx, t)
 		}
 		var data struct {
 			Repository struct{ PullRequest pullRequest }
