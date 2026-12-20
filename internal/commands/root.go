@@ -71,6 +71,9 @@ func (a *app) execute(ctx context.Context, root *cobra.Command, argv []string) o
 	}
 	root.SetArgs(args)
 	asJSON := output.WantsJSON(args)
+	if help := helpAsked(args); help != nil {
+		return a.printHelp(help)
+	}
 	cmd, err := root.ExecuteContextC(ctx)
 	var failure *output.Error
 	if err != nil {
@@ -113,6 +116,7 @@ func newRoot(a *app) *cobra.Command {
 	root.SetIn(a.io.In)
 	root.SetOut(a.io.Out)
 	root.SetErr(a.io.Err)
+	root.AddCommand(newAgentHelp(a))
 	root.PersistentFlags().StringVarP(&a.repo, "repo", "R", "", "Select the base repository as `[HOST/]OWNER/REPO`")
 	root.AddCommand(newDoctor(a), newRepo(a), newPR(a), newIssue(a), newCI(a), newWait(a), newReview(a), newSearch(a), newStatus(a), newRun(a), newAPI(a), exitCodesTopic())
 	guardWrites(a, root)
