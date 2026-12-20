@@ -4,6 +4,31 @@ git の資格情報（Git Credential Manager など）を使って、GitHub の�
 
 仕様は GitHub の Issue にある。全体の順番は #28、共通の約束は #29。
 
+## インストール
+
+[Releases](https://github.com/kosuke9809/ghm/releases) に Linux と macOS（amd64・arm64）のバイナリがある。
+
+```sh
+VERSION=v0.1.0   # 最新は Releases を見る
+OS=linux         # linux か darwin
+ARCH=amd64       # amd64 か arm64
+BASE=https://github.com/kosuke9809/ghm/releases/download/$VERSION
+curl -fsSLO "$BASE/ghm_${VERSION}_${OS}_${ARCH}.tar.gz"
+curl -fsSLO "$BASE/checksums.txt"
+grep " ghm_${VERSION}_${OS}_${ARCH}.tar.gz\$" checksums.txt | sha256sum -c -   # macOS は shasum -a 256 -c -
+tar -xzf "ghm_${VERSION}_${OS}_${ARCH}.tar.gz"
+install -m 755 "ghm_${VERSION}_${OS}_${ARCH}/ghm" ~/.local/bin/ghm             # ~/.local/bin が PATH にあること
+ghm --version
+```
+
+Go が入っていれば、`go install github.com/kosuke9809/ghm/cmd/ghm@latest` でも入る（この場合 `ghm --version` は `dev` と出る）。署名はまだない。チェックサムは、ダウンロードが壊れていないことだけを確かめる。
+
+ghm は資格情報を自分では持たない。git の資格情報ヘルパー（Git Credential Manager など）が GitHub の資格情報を返す状態にして、`ghm doctor` で確かめる。
+
+## リリースを作る
+
+`v` で始まるタグ（`v0.1.0` など）を push すると、`.github/workflows/release.yml` が4つのバイナリと `checksums.txt` を作り、Release に載せる。手元で試すには `scripts/build-release.sh v0.0.0-test dist`。
+
 ## ビルド
 
 ```sh
