@@ -540,6 +540,8 @@ func TestPRCheckoutRefusesANameThatIsNoBranch(t *testing.T) {
 
 func TestPRCheckoutDetach(t *testing.T) {
 	lab := newCheckoutLab(t, headPR{owner: "alice", branch: "feat/x", forkDeleted: true})
+	refs := func() string { return gitOut(t, "for-each-ref", "--format=%(refname) %(objectname)") }
+	before := refs()
 
 	got := lab.run("--detach", "--json")
 
@@ -549,8 +551,8 @@ func TestPRCheckoutDetach(t *testing.T) {
 	if b, at := currentBranchOf(t), gitOut(t, "rev-parse", "HEAD"); b != "" || at != lab.head {
 		t.Errorf("on %q at %s", b, at)
 	}
-	if refs := gitOut(t, "for-each-ref", "--format=%(refname)"); refs != "refs/heads/main\nrefs/remotes/origin/main" {
-		t.Errorf("refs = %s", refs)
+	if after := refs(); after != before {
+		t.Errorf("refs = %s, want %s", after, before)
 	}
 
 	gitOut(t, "commit", "-q", "--allow-empty", "-m", "on no branch")
