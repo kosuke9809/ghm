@@ -22,9 +22,9 @@ func newPR(a *app) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "pr",
 		Short:   "Work with pull requests",
-		Example: "  ghm pr create --fill\n  ghm pr list --author @me\n  ghm pr view 123",
+		Example: "  ghm pr create --fill\n  ghm pr list --author @me\n  ghm pr view 123\n  ghm pr context --json",
 	}
-	cmd.AddCommand(newPRCreate(a), newPRList(a), newPRView(a), newCIStatus(a, "checks"))
+	cmd.AddCommand(newPRCreate(a), newPRList(a), newPRView(a), newPRContext(a), newCIStatus(a, "checks"))
 	return cmd
 }
 
@@ -45,6 +45,7 @@ type pullRequest struct {
 	Comments                             connection[comment]
 	Commits                              connection[struct {
 		Commit struct {
+			Oid               string
 			StatusCheckRollup struct{ Contexts connection[checkContext] }
 		}
 	}]

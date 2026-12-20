@@ -82,7 +82,11 @@ func newCILogs(a *app) *cobra.Command {
 			return err
 		}
 		checks := ciChecks(contexts, false)
-		failed, err := a.failedChecks(ctx, t.client, checks, full)
+		lines := maxExcerpt
+		if full {
+			lines = wholeLog
+		}
+		failed, err := a.failedChecks(ctx, t.client, checks, lines)
 		if err != nil {
 			return err
 		}
@@ -128,12 +132,15 @@ func logsOutcome(failed []failedCheck) error {
 		Hint: "run the failed jobs again, for example by pushing a commit"}
 }
 
-// failedChecks reads the log of every failed or cancelled check in checks:
-// the excerpt that says why it failed, or with full, all of it.
-func (a *app) failedChecks(ctx context.Context, c *github.Client, checks []ciCheck, full bool) ([]failedCheck, error) {
+// wholeLog in place of a number of lines asks for a log without extraction.
+const wholeLog = 0
+
+// failedChecks reads the log of every failed or cancelled check in checks: at
+// most lines lines that say why it failed, or the wholeLog.
+func (a *app) failedChecks(ctx context.Context, c *github.Client, checks []ciCheck, lines int) ([]failedCheck, error) {
 	checks = slices.DeleteFunc(slices.Clone(checks), func(c ciCheck) bool { return c.Bucket != "fail" && c.Bucket != "cancel" })
 	return parallel(ctx, checks, func(ctx context.Context, check ciCheck) (failedCheck, error) {
-		return a.readFailure(ctx, c, check, full)
+		return a.readFailure(ctx, c, check, lines)
 	})
 }
 
@@ -141,7 +148,7 @@ func (a *app) failedChecks(ctx context.Context, c *github.Client, checks []ciChe
 // another name than the pull request's when that was renamed.
 var jobLink = regexp.MustCompile(`^https://github\.com/([^/]+)/([^/]+)/actions/runs/\d+/job/(\d+)`)
 
-func (a *app) readFailure(ctx context.Context, c *github.Client, check ciCheck, full bool) (failedCheck, error) {
+func (a *app) readFailure(ctx context.Context, c *github.Client, check ciCheck, limit int) (failedCheck, error) {
 	f := failedCheck{ciCheck: check, steps: stepNames{}}
 	link := jobLink.FindStringSubmatch(check.Link)
 	if link == nil {
@@ -185,15 +192,15 @@ func (a *app) readFailure(ctx context.Context, c *github.Client, check ciCheck, 
 	}
 	lines := parseLog(raw)
 	switch {
-	case full:
+	case limit == wholeLog:
 		f.log = textOf(lines)
 		return f, nil
 	case len(failedSteps) == 0:
-		f.log = excerpt(textOf(lines), maxExcerpt)
+		f.log = excerpt(textOf(lines), limit)
 	}
 	parts := failedParts(lines, failedSteps)
 	for _, part := range parts {
-		f.log = append(f.log, excerpt(part, max(maxExcerpt/len(parts), 5))...)
+		f.log = append(f.log, excerpt(part, max(limit/len(parts), 1))...)
 	}
 	return f, nil
 }
