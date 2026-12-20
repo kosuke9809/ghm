@@ -81,6 +81,50 @@ func TestPRViewFindsThePullRequest(t *testing.T) {
 	}
 }
 
+// Branches like these come from pr checkout. They can have another name than
+// the pull request's branch, which other forks can have too.
+func TestPRViewFollowsWhereGitPushesTheCurrentBranch(t *testing.T) {
+	const branchPRs = `[{"number":9,"state":"OPEN","headRepositoryOwner":{"login":"bob"}},{"number":8,"state":"OPEN","headRepositoryOwner":null},` +
+		`{"number":7,"state":"OPEN","headRepositoryOwner":{"login":"Alice"}}]`
+	tests := []struct {
+		name                      string
+		remote, pushRemote, merge string
+		// head is the branch to look up, "" when the merge ref has the number.
+		head string
+		want float64
+	}{
+		{"fork by URL", "https://github.com/alice/r.git", "https://github.com/alice/r.git", "refs/heads/main", "main", 7},
+		{"fork by remote", "al", "al", "refs/heads/main", "main", 7},
+		{"pull request ref", "origin", "origin", "refs/pull/12/head", "", 12},
+		{"pull request ref of another repository", "al", "al", "refs/pull/12/head", "refs/pull/12/head", 7},
+		{"push to a fork, pull from the base", "origin", "al", "refs/heads/main", "review", 7},
+		{"tracks what it was started from", "origin", "", "refs/heads/main", "review", 9},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			githubRepo(t, []string{"remote", "add", "al", "https://github.com/alice/r.git"}, []string{"config", "ghm.base-repo", "o/r"},
+				[]string{"checkout", "-q", "-b", "review"}, []string{"config", "branch.review.remote", tt.remote}, []string{"config", "branch.review.merge", tt.merge})
+			if tt.pushRemote != "" {
+				gitOut(t, "config", "branch.review.pushRemote", tt.pushRemote)
+			}
+			api := prAPI(t, branchPRs, prViewNode)
+
+			got := run(t, opts{api: api.Server}, "pr", "view", "--json", "number")
+
+			if got.code != output.OK {
+				t.Fatalf("got %d %s", got.code, got.stderr)
+			}
+			calls := api.Calls()
+			if n := calls[len(calls)-1].Variables["number"]; n != tt.want {
+				t.Errorf("found #%v, want #%v", n, tt.want)
+			}
+			if tt.head == "" && len(calls) != 1 || tt.head != "" && calls[0].Variables["head"] != tt.head {
+				t.Errorf("calls = %v, want a lookup of %q", calls, tt.head)
+			}
+		})
+	}
+}
+
 func TestPRViewWithoutAPullRequestForTheBranchExitsNotFound(t *testing.T) {
 	githubRepo(t, []string{"checkout", "-q", "-b", "lonely"})
 	api := prAPI(t, `[]`, "null")

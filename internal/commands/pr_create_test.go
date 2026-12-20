@@ -449,6 +449,23 @@ func TestPRCreateUsesTheWorkRepositoryAndItsAccount(t *testing.T) {
 	}
 }
 
+// pr checkout makes a branch follow a fork by URL when no remote points at it.
+func TestPRCreateFindsThePullRequestOfABranchThatFollowsAURL(t *testing.T) {
+	featRepo(t, []string{"config", "branch.feat.remote", "https://github.com/alice/r.git"}, []string{"config", "branch.feat.merge", "refs/heads/patch"})
+	world := prWorld(gitOut(t, "rev-parse", "HEAD"))
+	world["GET /repos/{owner}/{repo}/pulls"] = reply(200, existingPR)
+	api := restAPI(t, world)
+
+	got := run(t, opts{api: api.Server}, "pr", "create", "--title", "Old title", "--json", "existing")
+
+	if pr := decode[map[string]any](t, got.stdout); got.code != output.OK || pr["existing"] != true || !strings.Contains(got.stderr, "pull/5") {
+		t.Errorf("got %d %v %s", got.code, pr, got.stderr)
+	}
+	if list, _ := api.Find(http.MethodGet, "/repos/o/r/pulls"); !strings.Contains(list.Query, "head=alice%3Apatch") {
+		t.Errorf("existing pull request lookup = %+v", list)
+	}
+}
+
 func TestPRCreateHeadFlag(t *testing.T) {
 	tests := []struct {
 		head, branchPath, wantHead string

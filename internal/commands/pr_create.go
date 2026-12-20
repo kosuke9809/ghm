@@ -319,12 +319,11 @@ func resolveHead(ctx context.Context, base repo.Repo, remotes []repo.Remote, fla
 		return head{}, notPushed(head{remote: baseRemote(remotes, base), branch: branch, local: branch},
 			fmt.Sprintf("branch %q has no upstream, so ghm cannot tell where it is pushed", branch))
 	}
-	i := slices.IndexFunc(remotes, func(r repo.Remote) bool { return r.Name == remote })
-	if i < 0 || remotes[i].Host != base.Host {
+	r, ok := repo.FindRemote(remotes, remote)
+	if !ok || r.Host != base.Host {
 		return head{}, output.UsageError(fmt.Sprintf("branch %q is pushed to remote %q, which is not a github.com repository", branch, remote),
 			"set its upstream to a github.com remote with `git push -u <remote> "+branch+"`, or pass --head")
 	}
-	r := remotes[i]
 	return head{repo: repo.Repo{Host: r.Host, Owner: r.Owner, Name: r.Repo}, branch: name, remote: r.Name, username: r.Username, local: branch}, nil
 }
 
