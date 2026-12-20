@@ -99,14 +99,21 @@ func newReviewComments(a *app) *cobra.Command {
 		if err != nil {
 			return err
 		}
-		threads, err := listThreads[reviewThread](ctx, t, reviewThreadSelection)
+		threads, err := t.reviewThreads(ctx, all)
 		if err != nil {
 			return err
-		}
-		if !all {
-			threads = slices.DeleteFunc(threads, func(t reviewThread) bool { return t.IsResolved })
 		}
 		return out.Print(a.io, threads)
 	}
 	return cmd
+}
+
+// reviewThreads are the unresolved review threads of t, or with all, also the
+// resolved ones.
+func (t prTarget) reviewThreads(ctx context.Context, all bool) ([]reviewThread, error) {
+	threads, err := listThreads[reviewThread](ctx, t, reviewThreadSelection)
+	if all {
+		return threads, err
+	}
+	return slices.DeleteFunc(threads, func(t reviewThread) bool { return t.IsResolved }), err
 }
