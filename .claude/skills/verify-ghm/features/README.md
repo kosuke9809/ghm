@@ -37,6 +37,7 @@ Each feature file starts with an H1 title and a paragraph that describes the beh
 - [Reply to and resolve review threads](./review-reply.md): `review reply` and `review resolve`, their dry runs, and what names a thread.
 - [Pull request context](./pr-context.md): `pr context`, which gathers the failures, conflicts and unresolved threads of a PR up to a limit.
 - [Check out a pull request](./pr-checkout.md): `pr checkout` for branches and forks, existing local branches, and what it refuses to overwrite.
+- [Delete merged local branches](./branch-clean.md): `branch clean` after merge commits and squash merges, what it keeps and why, and how a branch comes back.
 - [Create a pull request](./pr-create.md): the dry-run plan, the unpushed-branch stop, and returning the existing PR.
 - [Comment on an issue](./issue-comment.md): `issue comment` on an issue or PR, its dry run, and the missing-body stop.
 - [CI status](./ci-status.md): `ci status` and its alias `pr checks`, with their exit codes.
