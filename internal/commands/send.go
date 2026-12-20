@@ -43,6 +43,9 @@ func (b rawBody) MarshalJSON() ([]byte, error) {
 // execute add a.log to the audit log.
 func (a *app) send(ctx context.Context, c *github.Client, r request, v any) (*github.Response, error) {
 	if a.dryRun {
+		if !strings.Contains(r.Path, "://") {
+			r.Path = "/" + r.Path
+		}
 		a.plan = append(a.plan, r)
 		return nil, nil
 	}
@@ -81,33 +84,6 @@ func (a *app) mutate(ctx context.Context, c *github.Client, query string, vars m
 		return err
 	}
 	return resp.Decode(data)
-}
-
-// printPlan prints the requests --dry-run held back, as
-// {"operations":[...]} when asJSON is set.
-func (a *app) printPlan(asJSON bool) error {
-	plan := make([]request, len(a.plan))
-	for i, r := range a.plan {
-		plan[i] = r
-		if !strings.Contains(r.Path, "://") {
-			plan[i].Path = "/" + r.Path
-		}
-	}
-	if asJSON {
-		return writeJSON(a.io.Out, map[string][]request{"operations": plan}, "")
-	}
-	if len(plan) == 0 {
-		fmt.Fprintln(a.io.Out, "nothing to send")
-	}
-	for _, r := range plan {
-		fmt.Fprintln(a.io.Out, r.Method, r.Path)
-		if r.Body != nil {
-			if err := writeJSON(a.io.Out, r.Body, "  "); err != nil {
-				return err
-			}
-		}
-	}
-	return nil
 }
 
 func writeJSON(w io.Writer, v any, indent string) error {

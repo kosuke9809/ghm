@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"os"
 	"os/exec"
+	"slices"
 	"strings"
 )
 
@@ -68,22 +69,35 @@ func CloneURL(ctx context.Context, remote string, r Repo) string {
 	return u.String()
 }
 
+// Worktree is one of the repository's worktrees. Branch is the branch that its
+// HEAD is on, or "".
+type Worktree struct{ Dir, Branch string }
+
+// Worktrees lists the worktrees, the main one first.
+func Worktrees(ctx context.Context) ([]Worktree, error) {
+	out, err := git(ctx, "worktree", "list", "--porcelain")
+	if err != nil {
+		return nil, err
+	}
+	var all []Worktree
+	for line := range strings.Lines(out) {
+		line = strings.TrimSuffix(line, "\n")
+		if dir, ok := strings.CutPrefix(line, "worktree "); ok {
+			all = append(all, Worktree{Dir: dir})
+		}
+		if branch, ok := strings.CutPrefix(line, "branch refs/heads/"); ok && len(all) > 0 {
+			all[len(all)-1].Branch = branch
+		}
+	}
+	return all, nil
+}
+
 // WorktreeOf returns the directory of the worktree that has branch checked
 // out, or "" when none has.
 func WorktreeOf(ctx context.Context, branch string) (string, error) {
-	out, err := git(ctx, "worktree", "list", "--porcelain")
-	if err != nil {
-		return "", err
+	all, err := Worktrees(ctx)
+	if i := slices.IndexFunc(all, func(w Worktree) bool { return w.Branch == branch }); i >= 0 {
+		return all[i].Dir, nil
 	}
-	var dir string
-	for line := range strings.Lines(out) {
-		line = strings.TrimSuffix(line, "\n")
-		if d, ok := strings.CutPrefix(line, "worktree "); ok {
-			dir = d
-		}
-		if line == "branch refs/heads/"+branch {
-			return dir, nil
-		}
-	}
-	return "", nil
+	return "", err
 }

@@ -46,8 +46,11 @@ type app struct {
 	cfg         Config
 	repo        string
 	dryRun, yes bool
-	// plan holds the requests --dry-run kept from being sent.
-	plan []request
+	// plan holds the operations --dry-run kept from running.
+	plan []operation
+	// idle is what --dry-run says when there is nothing to do. A command that
+	// only runs git sets it then, or else no plan prints.
+	idle string
 	// log is what the run changed. Commands fill in the repository, target
 	// and URL; it is recorded when wrote is set.
 	log   audit.Entry
@@ -79,7 +82,7 @@ func (a *app) execute(ctx context.Context, root *cobra.Command, argv []string) o
 	if a.wrote {
 		a.record(argv, failure)
 	}
-	if err == nil && a.dryRun && (len(a.plan) > 0 || sendsRequests(invocationCategory(cmd))) {
+	if err == nil && a.dryRun && (len(a.plan) > 0 || a.idle != "" || sendsRequests(invocationCategory(cmd))) {
 		err = a.printPlan(asJSON)
 		if err != nil {
 			failure = output.Classify(err)
@@ -114,7 +117,7 @@ func newRoot(a *app) *cobra.Command {
 	root.SetOut(a.io.Out)
 	root.SetErr(a.io.Err)
 	root.PersistentFlags().StringVarP(&a.repo, "repo", "R", "", "Select the base repository as `[HOST/]OWNER/REPO`")
-	root.AddCommand(newDoctor(a), newRepo(a), newPR(a), newIssue(a), newCI(a), newWait(a), newReview(a), newSearch(a), newStatus(a), newRun(a), newAPI(a), exitCodesTopic())
+	root.AddCommand(newDoctor(a), newRepo(a), newPR(a), newIssue(a), newCI(a), newWait(a), newReview(a), newSearch(a), newStatus(a), newRun(a), newBranch(a), newAPI(a), exitCodesTopic())
 	guardWrites(a, root)
 	markRunErrors(root)
 	return root
