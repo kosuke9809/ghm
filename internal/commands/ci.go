@@ -14,9 +14,9 @@ func newCI(a *app) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "ci",
 		Short:   "Work with CI checks",
-		Example: "  ghm ci status\n  ghm ci status 123 --required\n  ghm ci logs\n  ghm ci rerun",
+		Example: "  ghm ci status\n  ghm ci status 123 --required\n  ghm ci watch\n  ghm ci logs\n  ghm ci rerun",
 	}
-	cmd.AddCommand(newCIStatus(a, "status"), newCILogs(a), newCIRerun(a))
+	cmd.AddCommand(newCIStatus(a, "status"), newCIWatch(a), newCILogs(a), newCIRerun(a))
 	return cmd
 }
 
@@ -32,6 +32,8 @@ var ciCheckFields = []output.Field[ciCheck]{
 	{Name: "event", Get: func(c ciCheck) any { return c.Event }},
 }
 
+var ciCheckTable = tableOf(ciCheckFields, "name", "bucket", "workflow", "link")
+
 const ciStatusQuery = `query($owner:String!,$repo:String!,$number:Int!,$first:Int!,$after:String){` +
 	`repository(owner:$owner,name:$repo){pullRequest(number:$number){commits(last:1){nodes{commit{oid statusCheckRollup{` +
 	`contexts(first:$first,after:$after){nodes{` + checkContextFields + `} ` + pageInfoFields + `}}}}}}}}`
@@ -39,7 +41,8 @@ const ciStatusQuery = `query($owner:String!,$repo:String!,$number:Int!,$first:In
 // newCIStatus is ghm ci status, and under the name use, its alias ghm pr
 // checks.
 func newCIStatus(a *app, use string) *cobra.Command {
-	var required bool
+	var watch bool
+	var flags watchFlags
 	cmd := &cobra.Command{
 		Use:   use + " [<number> | <url> | <branch>]",
 		Short: "Show the CI checks of a pull request",
@@ -47,18 +50,29 @@ func newCIStatus(a *app, use string) *cobra.Command {
 			"each check. Without an argument, use the pull request whose head is the current branch. " +
 			"ghm ci status and ghm pr checks are the same command.\n\n" +
 			"Exits 0 when every check passed or was skipped, or there are none; 8 when any failed or was cancelled; " +
-			"and otherwise 10 while any is still pending.",
+			"and otherwise 10 while any is still pending.\n\n" +
+			"With --watch, this is `ghm ci watch`: it shows the checks until they have all finished.",
 		Example: "  ghm ci status\n" +
 			"  ghm ci status 123 --required\n" +
 			"  ghm pr checks my-branch\n" +
+			"  ghm pr checks --watch --fail-fast\n" +
 			"  ghm ci status --json name,bucket,link --jq '.[] | select(.bucket == \"fail\")'",
 		Args:        cobra.MaximumNArgs(1),
 		Annotations: map[string]string{categoryKey: categoryRead},
 	}
-	out := output.BindList(cmd, tableOf(ciCheckFields, "name", "bucket", "workflow", "link"))
-	cmd.Flags().BoolVar(&required, "required", false, "Only show the checks that branch protection requires")
+	out := output.BindList(cmd, ciCheckTable)
+	cmd.Flags().BoolVar(&watch, "watch", false, "Show the checks until they have all finished")
+	flags.bind(cmd)
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
 		ctx := cmd.Context()
+		if watch {
+			return a.watchPR(ctx, out, optionalArg(args), flags)
+		}
+		for _, name := range []string{"interval", "fail-fast"} {
+			if cmd.Flags().Changed(name) {
+				return output.UsageError(fmt.Sprintf("--%s requires --watch", name), "add --watch")
+			}
+		}
 		t, err := a.resolvePR(ctx, optionalArg(args))
 		if err != nil {
 			return err
@@ -67,7 +81,7 @@ func newCIStatus(a *app, use string) *cobra.Command {
 		if err != nil {
 			return err
 		}
-		rows := ciChecks(contexts, required)
+		rows := ciChecks(contexts, flags.required)
 		if err := out.Print(a.io, rows); err != nil {
 			return err
 		}

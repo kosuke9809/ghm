@@ -124,8 +124,10 @@ func (w *ciWait) result() waitCIResult {
 	return waitCIResult{number: w.target.number, head: w.head, state: w.state(), checks: w.seen.checks, noChecks: w.trusted && w.state() == ciNone, elapsed: w.elapsed()}
 }
 
-// outcome is the error a finished wait ends with.
-func (w *ciWait) outcome() error {
+func (w *ciWait) outcome() error { return w.ciOutcome() }
+
+// ciOutcome is the error that waiting for the checks of w's head ends with.
+func (w *headWatch) ciOutcome() error {
 	if w.seen.ciState() == ciConflict {
 		return w.conflict(", and GitHub starts no CI until they are resolved")
 	}
