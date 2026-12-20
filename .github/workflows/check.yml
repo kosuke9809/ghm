@@ -1,0 +1,7 @@
+name: proto
+on: pull_request
+jobs:
+  red:
+    runs-on: ubuntu-latest
+    steps:
+      - run: exit 1
