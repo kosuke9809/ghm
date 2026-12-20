@@ -152,9 +152,7 @@ func helpOf(top *cobra.Command) helpDoc {
 	}
 	walk(top)
 	root := top.Root()
-	if c, _, err := root.Find([]string{"stack"}); err == nil && c != root {
-		d.hasStack = true
-	}
+	d.hasStack = hasStack(root)
 	for _, r := range recipesOf(root) {
 		uses, _ := commandsIn(root, strings.Join(r.Steps, "\n"))
 		if top == root || slices.ContainsFunc(uses, func(path string) bool {
@@ -164,6 +162,12 @@ func helpOf(top *cobra.Command) helpDoc {
 		}
 	}
 	return d
+}
+
+// hasStack reports whether root has the stack commands.
+func hasStack(root *cobra.Command) bool {
+	c, _, err := root.Find([]string{"stack"})
+	return err == nil && c != root
 }
 
 // sameAs is c, or when it is the same as one of earlier but for its name, a

@@ -49,6 +49,7 @@ var ghCommands = map[string]ghCommand{
 	"search code":      {"search code", "Lists 20 by default, not 30."},
 	"search issues":    {"search issues", "Lists 20 by default, not 30."},
 	"search prs":       {"search prs", "Lists 20 by default, not 30."},
+	"skill export":     {},
 	"status":           {"status", ""},
 	"wait ci":          {},
 	"wait mergeable":   {},
