@@ -25,7 +25,7 @@ Preconditions:
 
 - **Unpushed branch.** Run `run pr-create-unpushed -- pr create --fill --dry-run`. You get exit `2`, and stderr says `branch "<b>" is not on kosuke9809/ghm` with the hint ``run `git push -u origin <b>` first``.
 - **Dry-run plan.** Run `run pr-create-dryrun -- pr create --head main --title verify --body x --reviewer copilot --closes 1 --dry-run --json`. You get exit `0`, and stdout is `{"operations":[{"method":"POST","path":"/repos/kosuke9809/ghm/pulls",...,"body":"x\n\nCloses #1"...},{"method":"POST","path":"/repos/kosuke9809/ghm/pulls/{number}/copilot-code-review"}]}`. The local log doesn't change, and `gh pr list --state all --json number --jq length` gives the same count before and after.
-- **Existing PR.** Run `run pr-create-existing -- pr create --head <open-pr-branch> --title other --json number,existing,mismatches --dry-run`. You get `existing: true`, and `mismatches` includes `title`.
+- **Existing PR.** Run `run pr-create-existing -- pr create --head <open-pr-branch> --title other --json number,existing,mismatches`, without `--dry-run`. You get exit `0`, `existing: true` and `mismatches` with `title`, and no write is sent, so the local log doesn't change. With `--dry-run` the same run prints only `{"operations":[]}` on stdout and the existing PR and the difference on stderr.
 
 ## Gotchas
 

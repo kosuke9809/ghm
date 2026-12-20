@@ -4,7 +4,8 @@
 
 ## Sub-features
 
-- `review-arrives` exits 0 with `"state":"reviewed"`, and the review's `url`.
+- `review-org` exits 5 for an organization login, because an organization can't review.
+- `review-arrives` exits 0 with `"state":"reviewed"`, and the review's `reviewers[].url`.
 - `review-old` doesn't count a review from before the wait.
 - `review-reply` keeps waiting after a reply to a thread, which GitHub records as a `COMMENTED` review with an empty body.
 - `review-draft` counts a draft from before the wait once it's submitted.

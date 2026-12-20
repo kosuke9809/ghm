@@ -1,6 +1,6 @@
 # Wait for CI
 
-`ghm wait ci` polls the checks of a PR's head commit until they finish, and prints one JSON object. It exits 0 when they passed or there are none, 8 as soon as one failed, 9 when the PR has conflicts, and 124 at `--timeout`.
+`ghm wait ci` polls the checks of a PR's head commit until they finish, and prints one JSON object. It exits 0 when they passed or there are none, 8 once one failed (without waiting for `--grace`), 9 when the PR has conflicts, and 124 at `--timeout`.
 
 ## Sub-features
 
@@ -10,7 +10,7 @@
 - `wait-no-checks` exits 0 with `"state":"none"` and `"no_checks":true` once `--grace` has passed.
 - `wait-conflict` exits 9 with kind `conflict`.
 - `wait-timeout` exits 124 with the state so far on stdout, and a hint to run the same command again.
-- `wait-after-push` reports on the pushed commit, not on the one before it. A pass holds to this in another checkout too, and with `-R` outside a repository.
+- `wait-after-push` reports on the pushed commit, not on the one before it, whether the old head passed or failed. A pass or a failure holds to this in another checkout too, and with `-R` outside a repository.
 - `wait-same-checks` lists the same checks as `gh pr checks`, with and without `--required`.
 - `wait-progress` prints a line on stderr for each state change, only when stderr is a terminal.
 

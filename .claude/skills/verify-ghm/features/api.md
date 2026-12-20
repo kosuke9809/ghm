@@ -22,7 +22,7 @@ Preconditions:
 
 - **GET.** Run `run api-get -- api 'repos/{owner}/{repo}' --jq .full_name`. You get exit `0`, and stdout is `kosuke9809/ghm`.
 - **GraphQL.** Run `run api-graphql -- api graphql -f 'query=query{viewer{login}}' --jq .data.viewer.login`. This sends a POST because of the field. It's a read, but ghm still requires `--yes`, so you get exit `2` until you add `--yes`. With `--yes` you get exit `0`, the login, and one line in the local log.
-- **Write gate.** Run `run api-write-gate -- api -X POST 'repos/{owner}/{repo}/issues' -f title=verify`. You get exit `2`, and stderr says that `--yes` is required. Afterward, `gh issue list --search verify --state all` shows no new issue, and the local log doesn't change.
+- **Write gate.** Run `run api-write-gate -- api -X POST 'repos/{owner}/{repo}/issues' -f title=verify`. You get exit `2`, and stderr says that the command cannot be undone and the hint says to pass `--yes` (kind `confirmation_required`). Afterward, `gh issue list --search verify --state all` shows no new issue, and the local log doesn't change.
 - **Dry-run.** Run `run api-dryrun -- api -X POST 'repos/{owner}/{repo}/issues' -f title=verify --dry-run`. You get exit `0`, stdout shows the planned POST, and the local log doesn't change.
 - **Host guard.** Run `run api-host -- api https://example.com/x` and `run api-auth -- api user -H 'Authorization: token x'`. Both give exit `2` and send nothing.
 

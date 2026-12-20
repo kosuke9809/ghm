@@ -37,4 +37,4 @@ Preconditions:
 - Leaving out `--dry-run` writes at once, and every `review reply` posts again. Nothing stops a duplicate.
 - `--dry-run` still reads the thread, so it fails for one that doesn't exist. For a resolved thread, `review resolve --dry-run` prints `nothing to send`.
 - ghm has no unresolve command. Use `gh api graphql` with `unresolveReviewThread` to undo a resolve.
-- A thread id is global. The write goes to the thread's own repository, even when that isn't the base repository.
+- A thread id is global, but ghm refuses one from another repository than the base. It exits 2 and the hint says to pass `-R <thread repository>`; the write then goes to that repository.

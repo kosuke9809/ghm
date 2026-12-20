@@ -22,7 +22,7 @@ Preconditions:
 printf '#!/bin/sh\necho "$@" >> /tmp/ghm-opened\n' > /tmp/ghm-browser && chmod +x /tmp/ghm-browser
 ```
 
-- **By number.** Run `BROWSER=/tmp/ghm-browser $S run pr-open -- pr open 10`. You get exit `0`, no stdout, and `/tmp/ghm-opened` has `https://github.com/kosuke9809/ghm/pull/10`.
+- **By number.** Run `BROWSER=/tmp/ghm-browser $S run pr-open -- pr open 10`. You get exit `0`, no stdout, stderr `Opening <url> in your browser.`, and `/tmp/ghm-opened` has `https://github.com/kosuke9809/ghm/pull/10`.
 - **By branch.** Run the same with `pr open docs/rule-table`. The URL is the same.
 
 ## Gotchas

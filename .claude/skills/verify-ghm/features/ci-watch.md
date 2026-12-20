@@ -7,7 +7,7 @@
 - `watch-finished` prints the checks and exits at once for a PR that is done, with the exit codes of `ci status`.
 - `watch-until-done` goes on after a failure until every check has finished, and for 30 seconds after a push.
 - `watch-fail-fast` stops at the first failed check of the newest commit.
-- `watch-changes` writes one line to stderr for each check whose state changed, and no escape sequences, when stdout is not a terminal.
+- `watch-changes` writes one line to stderr for each check whose state changed, and no escape sequences, when it is not drawing live (stdout is not a terminal, or `--json` is set).
 - `watch-json` prints only the last state as JSON. Without a terminal, stderr has nothing but the JSON error.
 - `watch-tty` redraws the checks on the alternate screen, leaves the last state on the normal one, and gives the screen back on Ctrl+C.
 - `watch-run` follows a run by its ID and goes by the run's conclusion.
