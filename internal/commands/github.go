@@ -181,13 +181,9 @@ func (f listFilter) searchQuery(base repo.Repo, kind string) string {
 		q = append(q, f.query)
 	}
 	add := func(key, value string) {
-		if value == "" {
-			return
+		if value != "" {
+			q = append(q, key+":"+searchValue(value))
 		}
-		if strings.ContainsAny(value, " \t\"") {
-			value = strconv.Quote(value)
-		}
-		q = append(q, key+":"+value)
 	}
 	add("assignee", f.assignee)
 	add("author", f.author)
@@ -207,6 +203,16 @@ func (f listFilter) searchQuery(base repo.Repo, kind string) string {
 	}
 	add("type", kind)
 	return strings.Join(q, " ")
+}
+
+// searchValue quotes s, as gh does, when it holds a quote or a character that
+// ends a term in a GitHub search query, so that the rest of s cannot become
+// another term.
+func searchValue(s string) string {
+	if strings.ContainsAny(s, " \"\t\r\n") {
+		return strconv.Quote(s)
+	}
+	return s
 }
 
 func (f listFilter) check(states map[string][]string) error {
