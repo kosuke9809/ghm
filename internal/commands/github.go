@@ -53,6 +53,21 @@ type user struct {
 
 func (u user) String() string { return u.Login }
 
+// repository is a repository in output that spans several.
+type repository struct {
+	Name          string `json:"name"`
+	NameWithOwner string `json:"nameWithOwner"`
+}
+
+func (r repository) String() string { return r.NameWithOwner }
+
+// repositoryAt is the repository whose name ends s, its full name or the URL
+// GitHub's API has for it.
+func repositoryAt(s string) repository {
+	parts := strings.Split(s, "/")
+	return repository{parts[len(parts)-1], strings.Join(parts[max(0, len(parts)-2):], "/")}
+}
+
 type milestone struct {
 	Number      int     `json:"number"`
 	Title       string  `json:"title"`
