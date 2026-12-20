@@ -117,7 +117,7 @@ func newRoot(a *app) *cobra.Command {
 	root.SetOut(a.io.Out)
 	root.SetErr(a.io.Err)
 	root.PersistentFlags().StringVarP(&a.repo, "repo", "R", "", "Select the base repository as `[HOST/]OWNER/REPO`")
-	root.AddCommand(newDoctor(a), newRepo(a), newPR(a), newIssue(a), newCI(a), newWait(a), newReview(a), newSearch(a), newStatus(a), newRun(a), newAPI(a), exitCodesTopic())
+	root.AddCommand(newDoctor(a), newRepo(a), newPR(a), newIssue(a), newCI(a), newWait(a), newReview(a), newSearch(a), newStatus(a), newRun(a), newBranch(a), newAPI(a), exitCodesTopic())
 	guardWrites(a, root)
 	markRunErrors(root)
 	return root

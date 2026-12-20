@@ -26,12 +26,19 @@ func (r request) print(w io.Writer) error {
 	return writeJSON(w, r.Body, "  ")
 }
 
+// gitCommand is a git command to run. Note says what the command does not.
 type gitCommand struct {
 	Command []string `json:"command"`
+	Note    string   `json:"note,omitempty"`
 }
 
+// print prints c as a line for a shell, with the note as a comment.
 func (c gitCommand) print(w io.Writer) error {
-	_, err := fmt.Fprintln(w, shellLine(c.Command...))
+	line := shellLine(c.Command...)
+	if c.Note != "" {
+		line += "  # " + c.Note
+	}
+	_, err := fmt.Fprintln(w, line)
 	return err
 }
 
@@ -39,7 +46,7 @@ func (c gitCommand) print(w io.Writer) error {
 // it to the plan.
 func (a *app) git(ctx context.Context, args ...string) (string, error) {
 	if a.dryRun {
-		a.plan = append(a.plan, gitCommand{append([]string{"git"}, args...)})
+		a.plan = append(a.plan, gitCommand{Command: append([]string{"git"}, args...)})
 		return "", nil
 	}
 	return repo.Run(ctx, args...)
