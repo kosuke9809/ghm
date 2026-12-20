@@ -238,8 +238,12 @@ func (w *headWatch) checksDue() time.Duration {
 
 // branchMoved reports whether the pull request's branch is past head. For about
 // a second after a push, the branch has the new commit and the pull request
-// does not. It is false when the branch cannot be read, as in a private fork.
+// does not. It is false when the branch cannot be read, as in a private fork,
+// and for a closed pull request, which keeps its head wherever the branch goes.
 func (w *headWatch) branchMoved(ctx context.Context) (bool, error) {
+	if w.seen.pr.GetState() == "closed" {
+		return false, nil
+	}
 	head := w.seen.pr.GetHead()
 	branch := url.URL{Path: head.GetRef()}
 	var ref github.Reference
