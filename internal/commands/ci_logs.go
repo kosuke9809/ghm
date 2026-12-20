@@ -165,12 +165,8 @@ func (a *app) readFailure(ctx context.Context, c *github.Client, check ciCheck, 
 	if err != nil {
 		return f, err
 	}
-	failedSteps := slices.DeleteFunc(job.Steps, func(s *github.TaskStep) bool {
-		return !slices.Contains([]string{"failure", "timed_out", "cancelled"}, s.GetConclusion())
-	})
-	for _, s := range failedSteps {
-		f.steps = append(f.steps, s.GetName())
-	}
+	failedSteps := failedStepsOf(job)
+	f.steps = namesOf(failedSteps)
 
 	raw, err := ghclient.JobLog(ctx, c, a.cfg.LogHost, owner, repo, id)
 	switch {
@@ -203,6 +199,20 @@ func (a *app) readFailure(ctx context.Context, c *github.Client, check ciCheck, 
 		f.log = append(f.log, excerpt(part, max(limit/len(parts), 1))...)
 	}
 	return f, nil
+}
+
+func failedStepsOf(job *github.WorkflowJob) []*github.TaskStep {
+	return slices.DeleteFunc(slices.Clone(job.Steps), func(s *github.TaskStep) bool {
+		return !slices.Contains([]string{"failure", "timed_out", "cancelled"}, s.GetConclusion())
+	})
+}
+
+func namesOf(steps []*github.TaskStep) stepNames {
+	names := stepNames{}
+	for _, s := range steps {
+		names = append(names, s.GetName())
+	}
+	return names
 }
 
 // annotations are the failures GitHub notes on a job. They are all there is

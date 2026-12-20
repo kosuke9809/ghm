@@ -18,9 +18,9 @@ func newRun(a *app) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "run",
 		Short:   "Work with GitHub Actions runs by their ID, as gh run does",
-		Example: "  ghm run rerun 12345 --failed",
+		Example: "  ghm run list --branch my-branch\n  ghm run view 12345 --log-failed\n  ghm run rerun 12345 --failed",
 	}
-	cmd.AddCommand(newRunRerun(a))
+	cmd.AddCommand(newRunList(a), newRunView(a), newRunRerun(a))
 	return cmd
 }
 
@@ -66,7 +66,7 @@ type workflowRun struct {
 func (a *app) workflowRun(ctx context.Context, arg string) (workflowRun, error) {
 	id, err := strconv.ParseInt(arg, 10, 64)
 	if err != nil {
-		return workflowRun{}, output.UsageError(fmt.Sprintf("%q is not a run ID", arg), "pass the number after /runs/ in the run's URL")
+		return workflowRun{}, output.UsageError(fmt.Sprintf("%q is not a run ID", arg), "find one with `ghm run list`")
 	}
 	base, c, err := a.baseClient(ctx, repo.Repo{})
 	if err != nil {
@@ -85,23 +85,30 @@ func (a *app) workflowRun(ctx context.Context, arg string) (workflowRun, error) 
 	return r, nil
 }
 
-// checks are the jobs of r as ghm ci status shows them, and r itself when it
-// failed without a failed job, as with an invalid workflow file.
-func (r workflowRun) checks() []ciCheck {
-	contextOf := func(name, status, conclusion, url string) checkContext {
-		c := checkContext{Name: name, Status: strings.ToUpper(status), Conclusion: strings.ToUpper(conclusion), DetailsURL: url}
-		c.CheckSuite.WorkflowRun.Event, c.CheckSuite.WorkflowRun.Workflow.Name = r.GetEvent(), r.GetName()
-		return c
-	}
+// check is r, or a job of it, as ghm ci status shows a check.
+func (r workflowRun) check(name, status, conclusion, url string) checkContext {
+	c := checkContext{Name: name, Status: strings.ToUpper(status), Conclusion: strings.ToUpper(conclusion), DetailsURL: url}
+	c.CheckSuite.WorkflowRun.Event, c.CheckSuite.WorkflowRun.Workflow.Name = r.GetEvent(), r.GetName()
+	return c
+}
+
+func (r workflowRun) jobChecks() []ciCheck {
 	var contexts []checkContext
 	for _, j := range r.jobs {
-		c := contextOf(j.GetName(), j.GetStatus(), j.GetConclusion(), j.GetHTMLURL())
+		c := r.check(j.GetName(), j.GetStatus(), j.GetConclusion(), j.GetHTMLURL())
 		c.StartedAt, c.CompletedAt = j.GetStartedAt().Time, j.GetCompletedAt().Time
 		contexts = append(contexts, c)
 	}
-	checks := ciChecks(contexts, false)
-	if whole := ciChecks([]checkContext{contextOf(r.GetName(), r.GetStatus(), r.GetConclusion(), r.GetHTMLURL())}, false); stateOf(checks) != ciFailed && stateOf(whole) == ciFailed {
-		checks = append(checks, whole...)
+	return ciChecks(contexts, false)
+}
+
+// checks are the jobs of r, and r itself when it failed without a failed job,
+// as with an invalid workflow file.
+func (r workflowRun) checks() []ciCheck {
+	jobs := r.jobChecks()
+	whole := ciChecks([]checkContext{r.check(r.GetName(), r.GetStatus(), r.GetConclusion(), r.GetHTMLURL())}, false)
+	if stateOf(whole) == ciFailed && stateOf(jobs) != ciFailed {
+		return append(jobs, whole...)
 	}
-	return checks
+	return jobs
 }
