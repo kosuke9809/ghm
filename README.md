@@ -21,11 +21,12 @@ go build -o ghm ./cmd/ghm
 下の表はコマンドの定義から作る。コマンドを足したり説明を変えたりしたら、`make generate` で作り直す。
 
 <!-- BEGIN commands -->
-<!-- may be missing until the next make generate: branch clean, pr sync, pr merge, pr update-branch, pr review, pr ready, workflow run -->
+<!-- may be missing until the next make generate: workflow run -->
 | Command | What it does | Category |
 | --- | --- | --- |
 | `ghm agent-help` | Describe every command in one JSON document, for agents | read |
 | `ghm api` | Make an authenticated GitHub API request | irreversible; read without `--field`, `--input`, `--method`, `--raw-field` |
+| `ghm branch clean` | Delete the local branches that are merged | irreversible |
 | `ghm ci logs` | Show why the CI checks of a pull request failed | read |
 | `ghm ci rerun` | Run the failed CI jobs of a pull request again | remote-write |
 | `ghm ci status` | Show the CI checks of a pull request | read |
@@ -40,7 +41,12 @@ go build -o ghm ./cmd/ghm
 | `ghm pr create` | Create a pull request, or return the open one for the branch | remote-write; read with `--web` |
 | `ghm pr diff` | Show the changes in a pull request | read |
 | `ghm pr list` | List pull requests in the base repository | read |
+| `ghm pr merge` | Merge a pull request | irreversible |
 | `ghm pr open` | Open a pull request in the browser | read |
+| `ghm pr ready` | Mark a draft pull request as ready for review | remote-write |
+| `ghm pr review` | Approve, request changes on, or comment on a pull request | remote-write |
+| `ghm pr sync` | Take the base branch into the current branch's pull request, locally | local-write; remote-write with `--push` |
+| `ghm pr update-branch` | Bring a pull request's branch up to date with its base branch, on GitHub | remote-write |
 | `ghm pr view` | Show a pull request and whether it can merge | read |
 | `ghm repo set-default` | Record the base repository for this git repository | local-write; read with `--view` |
 | `ghm review comments` | List the unresolved review threads of a pull request | read |
