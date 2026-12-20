@@ -60,8 +60,8 @@ func newWaitCI(a *app) *cobra.Command {
 			"starts no CI; and 124 at --timeout, with the state so far on stdout. After 124, run the same command again.\n\n" +
 			"After a push, checks appear one by one over some seconds. So a pass counts only --grace after the pull " +
 			"request last changed, or after the wait first saw its head commit, whichever is earlier. Until then the " +
-			"state is pending. Nor does it count while the pull request's branch has a newer commit than its head. " +
-			"A failure counts at once.",
+			"state is pending. A failure needs no such time. Neither counts while the pull request's branch has a newer " +
+			"commit than its head.",
 		Example: "  ghm wait ci --timeout 9m\n" +
 			"  ghm wait ci 123 --timeout 9m --required\n" +
 			"  ghm wait ci my-branch --timeout 90s --json state,head_sha,checks\n" +
@@ -88,8 +88,8 @@ func newWaitCI(a *app) *cobra.Command {
 // ciWait is one run of wait ci.
 type ciWait struct {
 	headWatch
-	// succeeded is set once the checks passed, or there are none, for good.
-	succeeded bool
+	// trusted is set once the state of the checks is good to end on.
+	trusted bool
 }
 
 func (w *ciWait) look(ctx context.Context) (done bool, again time.Duration, err error) {
@@ -97,27 +97,31 @@ func (w *ciWait) look(ctx context.Context) (done bool, again time.Duration, err 
 		return false, 0, err
 	}
 	switch w.seen.ciState() {
+	case ciFailed:
+		// The failure may be that of the commit before a push.
+		w.trusted, again, err = w.settled(ctx, 0)
 	case ciPassed:
-		w.succeeded, again, err = w.settled(ctx, w.checksDue())
+		w.trusted, again, err = w.settled(ctx, w.checksDue())
 	case ciNone:
-		w.succeeded, again, err = w.settled(ctx, w.giveUp.Sub(w.cfg.Clock.Now()))
+		w.trusted, again, err = w.settled(ctx, w.giveUp.Sub(w.cfg.Clock.Now()))
 	}
 	state := w.state()
 	w.progress(string(state))
-	return w.succeeded || state == ciFailed || state == ciConflict, again, err
+	return w.trusted || state == ciConflict, again, err
 }
 
-// state is what the checks add up to. A pass that may not last is pending.
+// state is what the checks add up to. A pass or a failure that may not
+// last is pending.
 func (w *ciWait) state() ciState {
 	state := w.seen.ciState()
-	if state == ciPassed && !w.succeeded {
+	if (state == ciPassed || state == ciFailed) && !w.trusted {
 		return ciPending
 	}
 	return state
 }
 
 func (w *ciWait) result() waitCIResult {
-	return waitCIResult{number: w.target.number, head: w.head, state: w.state(), checks: w.seen.checks, noChecks: w.succeeded && w.state() == ciNone, elapsed: w.elapsed()}
+	return waitCIResult{number: w.target.number, head: w.head, state: w.state(), checks: w.seen.checks, noChecks: w.trusted && w.state() == ciNone, elapsed: w.elapsed()}
 }
 
 // outcome is the error a finished wait ends with.

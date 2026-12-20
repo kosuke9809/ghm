@@ -217,7 +217,7 @@ func restContexts(checkRuns []*github.CheckRun, statuses []*github.RepoStatus, r
 	return contexts
 }
 
-// settled reports whether what was seen is good enough to end on with success:
+// settled reports whether what was seen is good enough to end on:
 // checks have had time to appear, for which left is how much more they need,
 // and the branch is still at head. If not, again is when to look again.
 func (w *headWatch) settled(ctx context.Context, left time.Duration) (ok bool, again time.Duration, err error) {

@@ -535,6 +535,7 @@ func TestWaitCIAfterAPushFromElsewhereWaitsForTheNewHead(t *testing.T) {
 		{"passed, required", passed, []string{"--required"}},
 		{"passed, no grace", passed, []string{"--grace", "0"}},
 		{"no checks, no grace", none, []string{"--grace", "0"}},
+		{"failed", ci(oldSHA, "completed", check("test", "completed", "failure")), nil},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
