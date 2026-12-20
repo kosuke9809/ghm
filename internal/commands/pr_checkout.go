@@ -102,14 +102,7 @@ type source struct {
 }
 
 func (c *checkout) source(ctx context.Context, base repo.Repo, remotes []repo.Remote, pr checkoutPR) source {
-	baseRemote := remoteFor(remotes, base)
-	from := baseRemote
-	if from == "" {
-		if gh := repo.GitHubRemotes(remotes); len(gh) > 0 {
-			baseRemote = gh[0].Name
-		}
-		from = repo.CloneURL(ctx, baseRemote, base)
-	}
+	from := remoteOrURL(ctx, remotes, base, base)
 	src := source{remote: from, refspec: pr.pullRef(), fetched: "FETCH_HEAD", track: tracking(from, pr.pullRef())}
 	head, exists := pr.headRepo()
 	if c.detach || !exists || pr.HeadRef == nil {
@@ -120,7 +113,7 @@ func (c *checkout) source(ctx context.Context, base repo.Repo, remotes []repo.Re
 		return source{remote: name, refspec: "+" + pr.branchRef() + ":" + ref, fetched: ref, track: tracking(name, pr.branchRef())}
 	}
 	if pr.MaintainerCanModify || !pr.IsCrossRepository {
-		src.track = tracking(repo.CloneURL(ctx, baseRemote, head), pr.branchRef())
+		src.track = tracking(remoteOrURL(ctx, remotes, base, head), pr.branchRef())
 	}
 	return src
 }
@@ -139,6 +132,19 @@ func remoteFor(remotes []repo.Remote, r repo.Repo) string {
 		}
 	}
 	return ""
+}
+
+// remoteOrURL is where git reaches r: the name of its remote, or without one a
+// URL like that of the remote for base.
+func remoteOrURL(ctx context.Context, remotes []repo.Remote, base, r repo.Repo) string {
+	if name := remoteFor(remotes, r); name != "" {
+		return name
+	}
+	like := remoteFor(remotes, base)
+	if gh := repo.GitHubRemotes(remotes); like == "" && len(gh) > 0 {
+		like = gh[0].Name
+	}
+	return repo.CloneURL(ctx, like, r)
 }
 
 // action is what a checkout did to the local branch.

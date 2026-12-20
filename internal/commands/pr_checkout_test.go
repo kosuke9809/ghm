@@ -48,18 +48,7 @@ func newCheckoutLab(t *testing.T, pr headPR, origin ...string) *checkoutLab {
 	t.Helper()
 	githubRepo(t, []string{"remote", "set-url", "origin", "git@github.com:o/r.git"}, []string{"config", "--global", "user.name", "t"},
 		[]string{"config", "--global", "user.email", "t@example.com"}, []string{"config", "ghm.base-repo", "o/r"}, []string{"symbolic-ref", "HEAD", "refs/heads/main"})
-	lab := &checkoutLab{t: t, root: t.TempDir()}
-	ssh := filepath.Join(lab.root, "ssh")
-	script := fmt.Sprintf("#!/bin/sh\n{ echo \"$@\"; env; } >> '%s/ssh.log'\nfor last; do :; done\ncd '%[1]s' && eval \"exec git ${last#git-}\"\n", lab.root)
-	if err := os.WriteFile(ssh, []byte(script), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	t.Setenv("GIT_SSH_COMMAND", "'"+ssh+"'")
-	t.Setenv("GIT_SSH_VARIANT", "ssh")
-
-	for _, owner := range []string{"o", "alice", "bob"} {
-		gitOut(t, "init", "-q", "--bare", "-b", "main", filepath.Join(lab.root, owner, "r.git"))
-	}
+	lab := &checkoutLab{t: t, root: gitHubOverSSH(t)}
 	seed := filepath.Join(lab.root, "seed")
 	gitOut(t, "init", "-q", "-b", "main", seed)
 	commit := func(file, content string) string {
@@ -92,6 +81,26 @@ func newCheckoutLab(t *testing.T, pr headPR, origin ...string) *checkoutLab {
 		return data(`{"repository":{"defaultBranchRef":{"name":"main"},"pullRequest":` + pr.node(lab.head) + `}}`)
 	})
 	return lab
+}
+
+// gitHubOverSSH makes empty repositories for the owners o, alice and bob, which
+// git reaches at git@github.com:OWNER/r.git for the rest of the test, and
+// returns the directory they are in.
+func gitHubOverSSH(t *testing.T) string {
+	t.Helper()
+	root := t.TempDir()
+	ssh := filepath.Join(root, "ssh")
+	script := fmt.Sprintf("#!/bin/sh\n{ echo \"$@\"; env; } >> '%s/ssh.log'\nfor last; do :; done\ncd '%[1]s' && eval \"exec git ${last#git-}\"\n", root)
+	if err := os.WriteFile(ssh, []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("GIT_SSH_COMMAND", "'"+ssh+"'")
+	t.Setenv("GIT_SSH_VARIANT", "ssh")
+
+	for _, owner := range []string{"o", "alice", "bob"} {
+		gitOut(t, "init", "-q", "--bare", "-b", "main", filepath.Join(root, owner, "r.git"))
+	}
+	return root
 }
 
 // push puts commit, which the seed repository has, at ref of owner's
