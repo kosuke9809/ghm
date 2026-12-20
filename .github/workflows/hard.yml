@@ -1,0 +1,12 @@
+name: hard
+on: pull_request
+permissions: {}
+jobs:
+  always-fails:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "the cause"; exit 1
+  passes:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo fine

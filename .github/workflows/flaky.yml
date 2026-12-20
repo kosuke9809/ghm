@@ -1,0 +1,17 @@
+name: flaky
+on: pull_request
+permissions: {}
+jobs:
+  first-fails:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "attempt $GITHUB_RUN_ATTEMPT"; test "$GITHUB_RUN_ATTEMPT" -gt 1
+  after-it:
+    needs: first-fails
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo dependent
+  slow:
+    runs-on: ubuntu-latest
+    steps:
+      - run: sleep 45
