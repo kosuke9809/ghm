@@ -6,7 +6,7 @@
 
 - `branch-clean-squash` finds a squash or rebase merge through the merged pull request, also when GitHub has commits that the clone lacks.
 - `branch-clean-default` finds a branch whose commits the fetched default branch has.
-- `branch-clean-kept` keeps a merged branch that got new commits, is the current branch, or is in use in another worktree, and says why.
+- `branch-clean-kept` keeps a merged branch that got new commits, is the current branch, or is in use in another worktree (also one that is rebasing or bisecting it), and says why.
 - `branch-clean-dry-run` prints the git commands, and runs none of them.
 - `branch-clean-consent` exits 2 without `--yes` when there is no terminal.
 

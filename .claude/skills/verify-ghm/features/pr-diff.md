@@ -11,7 +11,7 @@
 
 ## How to get to it (user POV)
 
-- `ghm pr diff [<number> | <url> | <branch>] [--patch | --name-only] [--color when]`
+- `ghm pr diff [<number> | <url> | <branch>] [--patch] [--name-only] [--color when]`
 
 ## Driving it with ghm-verify
 

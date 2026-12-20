@@ -7,7 +7,7 @@
 - `pr-checkout` makes the local branch, and `git push`, `ghm pr view` and the other commands then go to the pull request.
 - `pr-checkout-fork` does the same for a fork that no remote points at, and for a deleted fork through `refs/pull/N/head`.
 - `pr-checkout-existing` moves an existing branch forward, leaves one that is ahead, and exits 9 for one that has diverged. `--force` resets it and prints the commit it was at.
-- `pr-checkout-refused` exits 9 and changes nothing when uncommitted changes or ignored files are in the way, or when another worktree has the branch.
+- `pr-checkout-refused` exits 9 and changes nothing when uncommitted changes or ignored files are in the way, or when another worktree has the branch (`checked_out_elsewhere`), or when the branch follows another upstream (`branch_in_use`).
 - `pr-checkout-dry-run` prints the git commands, and runs none of them.
 
 ## How to get to it (user POV)

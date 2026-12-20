@@ -33,4 +33,6 @@ Preconditions:
 ## Gotchas
 
 - `--json` can't be combined with `--log` or `--log-failed`. It exits 2. For logs as JSON, use `ci logs --full --json`.
+- `run view --log` and `--log-failed` exit `10` with kind `pending` when the run has not finished and has no job log yet.
+- `--log-failed` also shows the logs of cancelled jobs.
 - GitHub answers an unknown `--status` with an empty list, so ghm checks the value itself.
