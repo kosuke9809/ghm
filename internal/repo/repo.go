@@ -124,6 +124,20 @@ func GitHubRemotes(remotes []Remote) []Remote {
 	return gh
 }
 
+// FindRemote returns the one of remotes named remote or, when remote is a URL,
+// the remote it would be, without a name.
+func FindRemote(remotes []Remote, remote string) (Remote, bool) {
+	if i := slices.IndexFunc(remotes, func(r Remote) bool { return r.Name == remote }); i >= 0 {
+		return remotes[i], true
+	}
+	return ParseRemote("", remote)
+}
+
+// Is reports whether r points at base.
+func (r Remote) Is(base Repo) bool {
+	return r.Host == base.Host && strings.EqualFold(r.Owner, base.Owner) && strings.EqualFold(r.Repo, base.Name)
+}
+
 func rank(remote string) int {
 	if i := slices.Index([]string{"upstream", "github", "origin"}, remote); i >= 0 {
 		return i

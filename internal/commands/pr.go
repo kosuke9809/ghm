@@ -105,7 +105,7 @@ const (
 		prSelection + ` mergeable mergeStateStatus additions deletions changedFiles ` + commentsFields +
 		` commits(last:1){nodes{commit{statusCheckRollup{contexts(first:100){nodes{` + checkContextFields + `}}}}}}}}}`
 	prForBranchQuery = `query($owner:String!,$repo:String!,$head:String!){repository(owner:$owner,name:$repo){` +
-		`pullRequests(headRefName:$head,first:30,orderBy:{field:CREATED_AT,direction:DESC}){nodes{number state}}}}`
+		`pullRequests(headRefName:$head,first:30,orderBy:{field:CREATED_AT,direction:DESC}){nodes{number state headRepositoryOwner{login}}}}}`
 )
 
 var prStates = map[string][]string{
@@ -253,9 +253,9 @@ func (a *app) resolvePR(ctx context.Context, arg string) (prTarget, error) {
 	if err != nil {
 		return prTarget{}, err
 	}
-	branch := arg
-	if !isRef && branch == "" {
-		branch, err = repo.CurrentBranch(ctx)
+	var current string
+	if arg == "" {
+		current, err = repo.CurrentBranch(ctx)
 		if errors.Is(err, repo.ErrDetachedHead) {
 			return prTarget{}, &output.Error{Code: output.Usage, Kind: "detached_head", Message: err.Error(),
 				Hint: "pass a pull request number, URL or branch"}
@@ -269,28 +269,63 @@ func (a *app) resolvePR(ctx context.Context, arg string) (prTarget, error) {
 		return prTarget{}, err
 	}
 	t := prTarget{base, c, r.number}
-	if !isRef {
-		t.number, err = prForBranch(ctx, c, base, branch)
+	switch {
+	case isRef:
+	case arg != "":
+		t.number, err = prForBranch(ctx, c, base, arg, "")
+	default:
+		t.number, err = prForCurrentBranch(ctx, c, base, current)
 	}
 	return t, err
 }
 
-// prForBranch finds the newest pull request whose head is branch, preferring
-// an open one, as gh does.
-func prForBranch(ctx context.Context, c *github.Client, base repo.Repo, branch string) (int, error) {
-	var data struct {
-		Repository struct {
-			PullRequests connection[struct {
-				Number int
-				State  string
-			}]
+// prForCurrentBranch finds the pull request of the local branch. A branch
+// with a pushRemote, as pr checkout makes, can have another name than the
+// pull request's, or come from a fork whose branch has a common name.
+func prForCurrentBranch(ctx context.Context, c *github.Client, base repo.Repo, branch string) (int, error) {
+	config, err := repo.ReadBranchConfig(ctx, branch)
+	if err != nil {
+		return 0, err
+	}
+	if config.PushRemote == "" {
+		return prForBranch(ctx, c, base, branch, "")
+	}
+	remotes, err := repo.Remotes(ctx)
+	if err != nil {
+		return 0, err
+	}
+	if from, ok := repo.FindRemote(remotes, config.Remote); ok && from.Is(base) {
+		var number int
+		if _, err := fmt.Sscanf(config.Merge, "refs/pull/%d/head", &number); err == nil {
+			return number, nil
 		}
+	}
+	remote, name, err := repo.PushTarget(ctx, branch)
+	if err != nil {
+		return 0, err
+	}
+	head, _ := repo.FindRemote(remotes, remote)
+	return prForBranch(ctx, c, base, name, head.Owner)
+}
+
+// prForBranch finds the newest pull request whose head is branch, preferring
+// an open one, as gh does. owner, unless it is "", is whose branch it is.
+func prForBranch(ctx context.Context, c *github.Client, base repo.Repo, branch, owner string) (int, error) {
+	type found struct {
+		Number              int
+		State               string
+		HeadRepositoryOwner login
+	}
+	var data struct {
+		Repository struct{ PullRequests connection[found] }
 	}
 	vars := map[string]any{"owner": base.Owner, "repo": base.Name, "head": branch}
 	if err := ghclient.GraphQL(ctx, c, prForBranchQuery, vars, &data); err != nil {
 		return 0, err
 	}
-	prs := data.Repository.PullRequests.Nodes
+	prs := slices.DeleteFunc(data.Repository.PullRequests.Nodes, func(pr found) bool {
+		return owner != "" && !strings.EqualFold(pr.HeadRepositoryOwner.Login, owner)
+	})
 	if len(prs) == 0 {
 		return 0, &output.Error{Code: output.NotFound, Kind: "not_found",
 			Message: fmt.Sprintf("no pull request found for branch %q", branch),

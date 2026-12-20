@@ -94,6 +94,21 @@ func Root(ctx context.Context) (string, error) {
 	return strings.TrimSpace(out), err
 }
 
+// BranchConfig is where git pulls a branch from and pushes it to. A remote is
+// a name or a URL, and Merge is a full ref name there.
+type BranchConfig struct{ Remote, PushRemote, Merge string }
+
+func ReadBranchConfig(ctx context.Context, branch string) (BranchConfig, error) {
+	var c BranchConfig
+	for key, value := range map[string]*string{"remote": &c.Remote, "pushRemote": &c.PushRemote, "merge": &c.Merge} {
+		var err error
+		if *value, err = configValue(ctx, "branch."+branch+"."+key); err != nil {
+			return BranchConfig{}, err
+		}
+	}
+	return c, nil
+}
+
 // PushTarget returns the remote that git push sends branch to and the
 // branch's name there: branch.<b>.pushRemote, else remote.pushDefault, else
 // the upstream's branch.<b>.remote. On the upstream's remote the name is the
