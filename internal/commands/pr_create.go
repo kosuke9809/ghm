@@ -577,7 +577,7 @@ func missingExtras(ctx context.Context, c *github.Client, base repo.Repo, old *g
 	for _, u := range old.Assignees {
 		assignees = append(assignees, u.GetLogin())
 	}
-	copilots := append([]string{"Copilot", "copilot-pull-request-reviewer", "copilot-pull-request-reviewer[bot]"}, cfg.ReviewBots["copilot"]...)
+	copilots := slices.Concat(copilotLogins, cfg.ReviewBots["copilot"])
 	missing := extras{
 		users:     without(wanted.users, reviewers),
 		teams:     without(wanted.teams, teams),
