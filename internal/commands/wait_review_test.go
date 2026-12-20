@@ -41,12 +41,18 @@ type submitted struct {
 	at string
 }
 
+type requestEvent struct {
+	event string
+	of    person
+	at    string
+}
+
 // reviewWorld is the part of a ciWorld that has to do with reviews.
 type reviewWorld struct {
 	reviews   []submitted
 	requested []person
 	teams     []string
-	events    []string
+	events    []requestEvent
 	// users are what GET /users answers with, by path.
 	users map[string]string
 }
@@ -61,7 +67,12 @@ func (g *reviewWorld) rest(r *http.Request) (string, bool) {
 		}
 		return listPage(reviews, r), true
 	case "/repos/o/r/issues/7/events":
-		return listPage(g.events, r), true
+		var events []string
+		for i, e := range g.events {
+			events = append(events, fmt.Sprintf(`{"id":%d,"event":%q,"requested_reviewer":%s,"created_at":%q}`, 9000+i, e.event, e.of.json(), e.at))
+		}
+		// Most events are about something else.
+		return listPage(append(events, `{"id":1,"event":"labeled","created_at":"2026-01-01T00:00:00Z"}`), r), true
 	}
 	body, ok := g.users[r.URL.Path]
 	return body, ok
@@ -92,7 +103,7 @@ func (g *reviewWorld) drop(p person) {
 }
 
 func (g *reviewWorld) record(event string, p person) {
-	g.events = append(g.events, fmt.Sprintf(`{"id":%d,"event":%q,"requested_reviewer":%s}`, 9000+len(g.events), event, p.json()))
+	g.events = append(g.events, requestEvent{event, p, "2026-01-01T00:00:00Z"})
 }
 
 func asks(people ...person) func(*ciWorld) {
@@ -151,6 +162,7 @@ type waitedReview struct {
 	Reviewers      []reviewerRow
 	SkippedTeams   []string `json:"skipped_teams"`
 	ElapsedSeconds int      `json:"elapsed_seconds"`
+	Since          string
 }
 
 type reviewerRow struct {
@@ -190,7 +202,7 @@ func TestWaitReviewEndsWhenTheReviewArrives(t *testing.T) {
 
 			got, w := waitReview(t, clock, api, "--from", "alice", "--timeout", "10m")
 
-			want := waitedReview{Number: 7, State: "reviewed", SkippedTeams: []string{}, ElapsedSeconds: 30, Reviewers: []reviewerRow{
+			want := waitedReview{Number: 7, State: "reviewed", SkippedTeams: []string{}, ElapsedSeconds: 30, Since: "2026-01-01T00:00:00Z", Reviewers: []reviewerRow{
 				{"alice", tt.want, "https://github.com/o/r/pull/7#pullrequestreview-100", "2026-01-01T00:00:00Z"}}}
 			if got.code != output.OK || got.stderr != "" || !reflect.DeepEqual(w, want) {
 				t.Errorf("got %d %q\n%+v, want\n%+v", got.code, got.stderr, w, want)
@@ -673,5 +685,260 @@ func TestWaitReviewShowsThatAnApprovalWasDismissed(t *testing.T) {
 
 	if got, w := waitReview(t, clock, api, "--from", "requested", "--timeout", "10m"); got.code != output.OK || w.states() != "alice=dismissed bob=approved" {
 		t.Errorf("got %d %+v", got.code, w)
+	}
+}
+
+// at is a change whose reviews and events have the time d after the test
+// began, on GitHub's clock.
+func at(d time.Duration, apply func(*ciWorld)) change {
+	return change{d, func(g *ciWorld) {
+		reviews, events := len(g.review.reviews), len(g.review.events)
+		apply(g)
+		for i := range g.review.reviews[reviews:] {
+			g.review.reviews[reviews+i].at = githubTime(d + g.skew)
+		}
+		for i := range g.review.events[events:] {
+			g.review.events[events+i].at = githubTime(d + g.skew)
+		}
+	}}
+}
+
+func githubTime(d time.Duration) string { return (&fakeClock{passed: d}).Now().Format(time.RFC3339) }
+
+func skewed(d time.Duration) change { return change{-24 * time.Hour, func(g *ciWorld) { g.skew = d }} }
+
+// assertResumes checks that a run that timed out gives since as the --since to
+// go on with.
+func assertResumes(t *testing.T, got result, w waitedReview, since string) {
+	t.Helper()
+	if got.code != output.Timeout || w.Since != since {
+		t.Errorf("got %d with since %q, want 124 with %q", got.code, w.Since, since)
+	}
+	if hint := jsonError(t, got.stderr)["hint"]; hint != "run the same command again with --since "+since+" to keep waiting" {
+		t.Errorf("hint = %q, want it to give %s", hint, since)
+	}
+}
+
+func TestWaitReviewRerunsLoseNoReview(t *testing.T) {
+	for _, skew := range []time.Duration{0, 90 * time.Minute, -90 * time.Minute} {
+		for _, from := range []string{"alice", "requested"} {
+			t.Run(fmt.Sprint(from, skew), func(t *testing.T) {
+				githubRepo(t)
+				clock := &fakeClock{}
+				api := waitAPI(t, clock, skewed(skew),
+					at(-time.Hour, both(exists(alice), asks(alice, bob), reviews(alice, "CHANGES_REQUESTED", "before"), asks(alice))),
+					at(65*time.Second, reviews(alice, "CHANGES_REQUESTED", "in between")))
+
+				got, w := waitReview(t, clock, api, "--from", from, "--timeout", "1m")
+				assertResumes(t, got, w, githubTime(skew))
+				_ = clock.Sleep(t.Context(), 10*time.Second)
+				got, w = waitReview(t, clock, api, "--from", from, "--timeout", "1m", "--since", w.Since)
+
+				if got.code != output.Unmet || w.ElapsedSeconds != 0 || !strings.Contains(w.states(), "alice=changes_requested") {
+					t.Errorf("got %d %+v", got.code, w)
+				}
+			})
+		}
+	}
+}
+
+func TestWaitReviewSinceIsRepeatedAsGiven(t *testing.T) {
+	for _, since := range []string{"2025-12-31T23:00:00Z", "2026-01-01T08:00:00+09:00"} {
+		githubRepo(t)
+		clock := &fakeClock{}
+		api := waitAPI(t, clock, change{0, exists(alice)})
+
+		got, w := waitReview(t, clock, api, "--from", "alice", "--timeout", "30s", "--since", since)
+
+		assertResumes(t, got, w, since)
+	}
+}
+
+// The wait begins with the command, not with the first reviews GitHub shows.
+func TestWaitReviewKnowsWhenItBegan(t *testing.T) {
+	for _, outage := range []time.Duration{0, 10 * time.Second, 65 * time.Second} {
+		t.Run(fmt.Sprint(outage), func(t *testing.T) {
+			githubRepo(t)
+			clock := &fakeClock{}
+			api := waitAPI(t, clock, skewed(time.Hour),
+				at(0, both(exists(alice), func(g *ciWorld) {
+					_ = clock.Sleep(t.Context(), 3*time.Second)
+					g.broken = func(w http.ResponseWriter, _ *http.Request) {
+						w.Header().Set("Date", clock.Now().Add(g.skew).Format(http.TimeFormat))
+						w.WriteHeader(http.StatusBadGateway)
+					}
+				})),
+				at(min(outage, 2*time.Second), reviews(alice, "APPROVED", "")),
+				change{outage, func(g *ciWorld) { g.broken = nil }})
+
+			got, w := waitReview(t, clock, api, "--from", "alice", "--timeout", "1m")
+			assertResumes(t, got, w, githubTime(time.Hour))
+
+			if got, w = waitReview(t, clock, api, "--from", "alice", "--timeout", "1m", "--since", w.Since); got.code != output.OK {
+				t.Errorf("got %d %+v", got.code, w)
+			}
+		})
+	}
+}
+
+func TestWaitReviewTakesSinceWhenGitHubDoesNotTellTheTime(t *testing.T) {
+	githubRepo(t)
+	clock := &fakeClock{}
+	api := waitAPI(t, clock, change{0, both(exists(alice), func(g *ciWorld) {
+		g.brokenPath = "/reviews"
+		g.broken = func(w http.ResponseWriter, _ *http.Request) {
+			w.Header()["Date"] = nil
+			fmt.Fprintf(w, `[{"id":1,"user":%s,"state":"APPROVED","submitted_at":"2025-12-31T23:30:00Z"}]`, alice.json())
+		}
+	})})
+
+	if got, w := waitReview(t, clock, api, "--from", "alice", "--timeout", "1m", "--since", "2025-12-31T23:00:00Z"); got.code != output.OK || w.states() != "alice=approved" {
+		t.Errorf("got %d %q %+v", got.code, got.stderr, w)
+	}
+}
+
+func TestWaitReviewWithNoAnswerHasNoSince(t *testing.T) {
+	githubRepo(t)
+	clock := &fakeClock{}
+	api := waitAPI(t, clock, change{0, func(g *ciWorld) {
+		g.broken = func(http.ResponseWriter, *http.Request) { panic(http.ErrAbortHandler) }
+	}})
+
+	got, _ := waitReview(t, clock, api, "--from", "alice", "--timeout", "20s")
+
+	if got.code != output.Timeout || !strings.Contains(got.stdout, `"since":null`) || strings.Contains(got.stderr, "--since") {
+		t.Errorf("got %d %q %q", got.code, got.stdout, got.stderr)
+	}
+}
+
+// GitHub gives the time of a review in whole seconds, rounded down.
+func TestWaitReviewSinceIncludesItsSecond(t *testing.T) {
+	for since, code := range map[string]output.ExitCode{
+		"2025-12-31T23:59:29Z":      output.OK,
+		"2025-12-31T23:59:30Z":      output.OK,
+		"2025-12-31T23:59:30.9Z":    output.OK,
+		"2026-01-01T08:59:30+09:00": output.OK,
+		"2025-12-31T23:59:31Z":      output.Timeout,
+	} {
+		t.Run(since, func(t *testing.T) {
+			githubRepo(t)
+			clock := &fakeClock{}
+			api := waitAPI(t, clock, at(-30*time.Second, both(exists(alice), reviews(alice, "APPROVED", ""))))
+
+			if got, w := waitReview(t, clock, api, "--from", "alice", "--timeout", "20s", "--since", since); got.code != code {
+				t.Errorf("got %d %+v, want %d", got.code, w, code)
+			}
+		})
+	}
+}
+
+func TestWaitReviewSinceMustBeATimeInThePast(t *testing.T) {
+	tests := []struct {
+		since string
+		skew  time.Duration
+		code  output.ExitCode
+	}{
+		{"yesterday", 0, output.Usage},
+		{"", 0, output.Usage},
+		{"2025-12-31", 0, output.Usage},
+		{"2025-12-31T10:00:00", 0, output.Usage},
+		{"2026-01-01T00:00:01Z", 0, output.Usage},
+		{"2026-01-01T00:00:00Z", 0, output.OK},
+		// GitHub's clock decides, since the hint gives its time.
+		{"2026-01-01T00:30:00Z", time.Hour, output.OK},
+		{"2025-12-31T23:30:00Z", -time.Hour, output.Usage},
+	}
+	for _, tt := range tests {
+		t.Run(fmt.Sprint(tt.since, tt.skew), func(t *testing.T) {
+			githubRepo(t)
+			clock := &fakeClock{}
+			api := waitAPI(t, clock, skewed(tt.skew), at(0, both(exists(alice), reviews(alice, "APPROVED", ""))))
+
+			got, _ := waitReview(t, clock, api, "--from", "alice", "--timeout", "1m", "--since", tt.since)
+
+			if got.code != tt.code || clock.elapsed() != 0 {
+				t.Errorf("got %d %q after %s, want %d", got.code, got.stderr, clock.elapsed(), tt.code)
+			}
+			if tt.code == output.Usage && (got.stdout != "" || !strings.Contains(got.stderr, "--since")) {
+				t.Errorf("got %q %q, want an error about --since", got.stdout, got.stderr)
+			}
+		})
+	}
+}
+
+// Every case is what happened by the time of a rerun whose --since is an hour
+// before it. bob is asked all along.
+func TestWaitReviewRequestedSince(t *testing.T) {
+	const h, m = time.Hour, time.Minute
+	tests := []struct {
+		name  string
+		world []change
+		code  output.ExitCode
+		want  string
+	}{
+		{"a review since then", []change{at(-2*h, asks(alice)), at(-30*m, reviews(alice, "APPROVED", ""))},
+			output.Timeout, "bob=waiting alice=approved"},
+		{"a request for changes since then", []change{at(-2*h, asks(alice)), at(-30*m, reviews(alice, "CHANGES_REQUESTED", "no"))},
+			output.Unmet, "bob=waiting alice=changes_requested"},
+		{"asked and reviewed since then", []change{at(-40*m, asks(alice)), at(-30*m, reviews(alice, "CHANGES_REQUESTED", "no"))},
+			output.Unmet, "bob=waiting alice=changes_requested"},
+		{"asked and reviewed in the second of --since", []change{at(-h, both(asks(alice), reviews(alice, "CHANGES_REQUESTED", "no")))},
+			output.Unmet, "bob=waiting alice=changes_requested"},
+		{"asked again and reviewed since then", []change{at(-3*h, asks(alice)), at(-150*m, reviews(alice, "CHANGES_REQUESTED", "old")), at(-2*h, asks(alice)), at(-30*m, reviews(alice, "APPROVED", ""))},
+			output.Timeout, "bob=waiting alice=approved"},
+		{"Copilot, by its two names", []change{at(-2*h, asks(copilotAsked)), at(-30*m, reviews(copilotReviewer, "COMMENTED", "overview"))},
+			output.Timeout, "bob=waiting Copilot=commented"},
+		{"only a reply since then", []change{at(-2*h, asks(alice)), at(-30*m, reviews(alice, "COMMENTED", ""))},
+			output.Timeout, "bob=waiting alice=waiting"},
+		{"never asked", []change{at(-30*m, reviews(alice, "CHANGES_REQUESTED", "no"))},
+			output.Timeout, "bob=waiting"},
+		{"no longer asked by then, after a review", []change{at(-3*h, asks(alice)), at(-2*h, reviews(alice, "APPROVED", "")), at(-30*m, reviews(alice, "CHANGES_REQUESTED", "no"))},
+			output.Timeout, "bob=waiting"},
+		{"no longer asked by then, after a withdrawal", []change{at(-3*h, asks(alice)), at(-2*h, withdraws(alice)), at(-30*m, reviews(alice, "CHANGES_REQUESTED", "no"))},
+			output.Timeout, "bob=waiting"},
+		{"withdrawn since then", []change{at(-2*h, asks(alice)), at(-30*m, withdraws(alice))},
+			output.Timeout, "bob=waiting alice=withdrawn"},
+		{"withdrawn since then, and reviewed anyway", []change{at(-2*h, asks(alice)), at(-30*m, withdraws(alice)), at(-20*m, reviews(alice, "CHANGES_REQUESTED", "no"))},
+			output.Timeout, "bob=waiting alice=withdrawn"},
+		{"withdrawn since then, and asked again", []change{at(-2*h, asks(alice)), at(-30*m, withdraws(alice)), at(-20*m, asks(alice))},
+			output.Timeout, "bob=waiting alice=withdrawn"},
+		{"reviewed since then, and withdrawn after another request", []change{at(-2*h, asks(alice)), at(-30*m, reviews(alice, "CHANGES_REQUESTED", "no")), at(-20*m, asks(alice)), at(-10*m, withdraws(alice))},
+			output.Unmet, "bob=waiting alice=changes_requested"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			githubRepo(t)
+			clock := &fakeClock{}
+			api := waitAPI(t, clock, append([]change{at(-24*h, asks(bob))}, tt.world...)...)
+
+			if got, w := waitReview(t, clock, api, "--from", "requested", "--timeout", "20s", "--since", githubTime(-h)); got.code != tt.code || w.states() != tt.want {
+				t.Errorf("got %d %s, want %d %s", got.code, w.states(), tt.code, tt.want)
+			}
+		})
+	}
+}
+
+func TestWaitReviewRequestedSinceEndsWhenAllHaveReviewed(t *testing.T) {
+	githubRepo(t)
+	clock := &fakeClock{}
+	api := waitAPI(t, clock, at(-2*time.Hour, asks(alice, bob, carol)), at(-30*time.Minute, reviews(alice, "APPROVED", "")),
+		at(5*time.Second, withdraws(carol)), at(25*time.Second, reviews(bob, "COMMENTED", "fine")))
+
+	got, w := waitReview(t, clock, api, "--from", "requested", "--timeout", "10m", "--since", githubTime(-time.Hour))
+
+	if got.code != output.OK || w.states() != "bob=commented carol=withdrawn alice=approved" || w.ElapsedSeconds != 30 {
+		t.Errorf("got %d %+v", got.code, w)
+	}
+}
+
+func TestWaitReviewRequestedSinceWithNoOneToWaitFor(t *testing.T) {
+	githubRepo(t)
+	clock := &fakeClock{}
+	api := waitAPI(t, clock, at(-2*time.Hour, asks(alice)), at(-90*time.Minute, reviews(alice, "APPROVED", "")))
+
+	got, _ := waitReview(t, clock, api, "--from", "requested", "--timeout", "10m", "--since", githubTime(-time.Hour))
+
+	if got.code != output.Usage || jsonError(t, got.stderr)["kind"] != "no_reviewers" {
+		t.Errorf("got %d %q", got.code, got.stderr)
 	}
 }
