@@ -19,6 +19,7 @@ type Conditional struct {
 	client  *github.Client
 	timeout time.Duration
 	answers map[string]answer
+	now     time.Time
 }
 
 type answer struct {
@@ -31,6 +32,10 @@ type answer struct {
 func NewConditional(c *github.Client, timeout time.Duration) *Conditional {
 	return &Conditional{client: c, timeout: timeout, answers: map[string]answer{}}
 }
+
+// Now is the time on GitHub's clock when it last answered, or zero when that
+// answer did not say.
+func (c *Conditional) Now() time.Time { return c.now }
 
 // Get decodes the JSON at path, relative to the API's base URL, into v. The
 // error is a net.Error when no whole answer arrived.
@@ -47,6 +52,9 @@ func (c *Conditional) Get(ctx context.Context, path string, v any) error {
 	}
 	var body bytes.Buffer
 	resp, err := c.client.Do(req, &body)
+	if resp != nil {
+		c.now, _ = http.ParseTime(resp.Header.Get("Date"))
+	}
 	if failed, ok := errors.AsType[*github.ErrorResponse](err); ok && failed.Response.StatusCode == http.StatusNotModified {
 		return json.Unmarshal(last.body, v)
 	}

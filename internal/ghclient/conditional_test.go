@@ -110,3 +110,31 @@ func TestConditionalGetReportsNetworkFailures(t *testing.T) {
 		})
 	}
 }
+
+func TestConditionalNowIsTheTimeOfTheLastAnswer(t *testing.T) {
+	first := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	answers := []struct {
+		status int
+		date   string
+		want   time.Time
+	}{
+		{http.StatusOK, first.Format(http.TimeFormat), first},
+		{http.StatusNotModified, first.Add(time.Minute).Format(http.TimeFormat), first.Add(time.Minute)},
+		{http.StatusOK, "no date", time.Time{}},
+	}
+	i := 0
+	c := conditional(t, time.Minute, func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("ETag", `"1"`)
+		w.Header().Set("Date", answers[i].date)
+		w.WriteHeader(answers[i].status)
+		if answers[i].status == http.StatusOK {
+			fmt.Fprint(w, `{}`)
+		}
+	})
+	for ; i < len(answers); i++ {
+		var v struct{}
+		if err := c.Get(t.Context(), "x", &v); err != nil || !c.Now().Equal(answers[i].want) {
+			t.Errorf("answer %d: now %s, %v, want %s", i, c.Now(), err, answers[i].want)
+		}
+	}
+}
