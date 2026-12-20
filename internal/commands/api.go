@@ -217,13 +217,12 @@ type apiField struct {
 func (a *app) parseFields(f *apiFlags, fill func(string) (string, error)) ([]apiField, error) {
 	var fields []apiField
 	for i, kv := range append(f.rawFields, f.fields...) {
-		key, value, ok := strings.Cut(kv, "=")
-		if !ok || key == "" {
-			return nil, output.UsageError(fmt.Sprintf("field %q needs a value after =", kv), "use key=value")
+		key, value, err := cutField(kv)
+		if err != nil {
+			return nil, err
 		}
 		field := apiField{key, value}
 		if i >= len(f.rawFields) {
-			var err error
 			if field.value, err = a.typedValue(value, fill); err != nil {
 				return nil, err
 			}
@@ -231,6 +230,14 @@ func (a *app) parseFields(f *apiFlags, fill func(string) (string, error)) ([]api
 		fields = append(fields, field)
 	}
 	return fields, nil
+}
+
+func cutField(kv string) (key, value string, err error) {
+	key, value, ok := strings.Cut(kv, "=")
+	if !ok || key == "" {
+		return "", "", output.UsageError(fmt.Sprintf("field %q needs a value after =", kv), "use key=value")
+	}
+	return key, value, nil
 }
 
 func (a *app) typedValue(v string, fill func(string) (string, error)) (any, error) {

@@ -57,4 +57,5 @@ Each feature file starts with an H1 title and a paragraph that describes the beh
 - [Wait for a review](./wait-review.md): `wait review` until a login, Copilot or everyone requested has reviewed.
 - [Wait for a mergeable pull request](./wait-mergeable.md): `wait mergeable` until a PR is clean, cannot become so, or time runs out.
 - [Search](./search.md): `search prs`, `search issues` and `search code`, their quoting, and the limits of GitHub search.
+- [Run a workflow](./workflow-run.md): `workflow run`, what names a workflow, its inputs, `--json` as input, and what GitHub refuses.
 - [API](./api.md): `ghm api` reads, the write gate, and the host guard.
