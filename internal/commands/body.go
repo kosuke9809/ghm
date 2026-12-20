@@ -1,7 +1,6 @@
 package commands
 
 import (
-	"bufio"
 	"fmt"
 	"strings"
 
@@ -24,24 +23,40 @@ func bindBody(cmd *cobra.Command) *bodyFlags {
 // commentBody is the text cmd's flags give, or else one line typed at the
 // terminal.
 func (a *app) commentBody(cmd *cobra.Command, f *bodyFlags) (string, error) {
-	body := f.text
+	body, given, err := a.flagBody(cmd, f)
 	switch {
-	case cmd.Flags().Changed("body-file"):
-		var err error
-		if body, err = a.readFile(f.file); err != nil {
-			return "", err
-		}
-	case cmd.Flags().Changed("body"):
+	case err != nil:
+		return "", err
+	case given:
 	case !a.io.Interactive:
-		return "", output.UsageError("--body is required when stdin is not a terminal",
-			"pass --body, or --body-file to read the text from a file, with - for stdin")
+		return "", errNoBody
 	default:
-		fmt.Fprint(a.io.Err, "Body: ")
-		body, _ = bufio.NewReader(a.io.In).ReadString('\n')
-		body = strings.TrimSpace(body)
+		body = a.askLine("Body: ")
 	}
+	return body, checkBody(body)
+}
+
+// flagBody is the text cmd's flags give. given is false without any of them.
+func (a *app) flagBody(cmd *cobra.Command, f *bodyFlags) (body string, given bool, err error) {
+	if cmd.Flags().Changed("body-file") {
+		body, err = a.readFile(f.file)
+		return body, true, err
+	}
+	return f.text, cmd.Flags().Changed("body"), nil
+}
+
+var errNoBody = output.UsageError("--body is required when stdin is not a terminal",
+	"pass --body, or --body-file to read the text from a file, with - for stdin")
+
+func checkBody(body string) error {
 	if strings.TrimSpace(body) == "" {
-		return "", output.UsageError("the comment body is empty", "pass some text with --body or --body-file")
+		return output.UsageError("the comment body is empty", "pass some text with --body or --body-file")
 	}
-	return body, nil
+	return nil
+}
+
+// askLine asks for one line at the terminal.
+func (a *app) askLine(prompt string) string {
+	fmt.Fprint(a.io.Err, prompt)
+	return a.readLine()
 }
