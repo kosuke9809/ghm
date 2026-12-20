@@ -14,10 +14,11 @@ import (
 	"github.com/google/go-github/v93/github"
 
 	"github.com/kosuke9809/ghm/internal/audit"
+	"github.com/kosuke9809/ghm/internal/ghclient"
 	"github.com/kosuke9809/ghm/internal/output"
 )
 
-// request is one REST call that a command sends with send. Its header never
+// request is one API call that a command sends with send. Its header never
 // prints.
 type request struct {
 	Method string      `json:"method"`
@@ -69,6 +70,17 @@ func (a *app) send(ctx context.Context, c *github.Client, r request, v any) (*gi
 		}
 	}
 	return resp, err
+}
+
+// mutate sends a GraphQL mutation as send does, and decodes the response's
+// data into data.
+func (a *app) mutate(ctx context.Context, c *github.Client, query string, vars map[string]any, data any) error {
+	var resp ghclient.GraphQLResponse
+	r := request{Method: http.MethodPost, Path: "graphql", Body: map[string]any{"query": query, "variables": vars}}
+	if _, err := a.send(ctx, c, r, &resp); err != nil || a.dryRun {
+		return err
+	}
+	return resp.Decode(data)
 }
 
 // printPlan prints the requests --dry-run held back, as

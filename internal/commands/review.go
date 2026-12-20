@@ -1,6 +1,7 @@
 package commands
 
 import (
+	"context"
 	"slices"
 
 	"github.com/spf13/cobra"
@@ -13,9 +14,9 @@ func newReview(a *app) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "review",
 		Short:   "Work with pull request reviews",
-		Example: "  ghm review comments\n  ghm review comments 123 --all",
+		Example: "  ghm review comments\n  ghm review comments 123 --all\n  ghm review reply PRRT_kwDOabc --body \"Fixed\"\n  ghm review resolve PRRT_kwDOabc",
 	}
-	cmd.AddCommand(newReviewComments(a))
+	cmd.AddCommand(newReviewComments(a), newReviewReply(a), newReviewResolve(a))
 	return cmd
 }
 
@@ -53,9 +54,26 @@ var reviewThreadFields = []output.Field[reviewThread]{
 	{Name: "comments", Get: func(t reviewThread) any { return t.Comments.Nodes }},
 }
 
-const reviewThreadsQuery = `query($owner:String!,$repo:String!,$number:Int!,$first:Int!,$after:String){` +
-	`repository(owner:$owner,name:$repo){pullRequest(number:$number){reviewThreads(first:$first,after:$after){` +
-	`nodes{id path line isOutdated isResolved comments(first:100){nodes{author{login} body createdAt url}}} ` + pageInfoFields + `}}}}`
+const reviewThreadSelection = `id path line isOutdated isResolved comments(first:100){nodes{author{login} body createdAt url}}`
+
+// listThreads returns every review thread of t, with the fields selection
+// asks for.
+func listThreads[T any](ctx context.Context, t prTarget, selection string) ([]T, error) {
+	query := `query($owner:String!,$repo:String!,$number:Int!,$first:Int!,$after:String){` +
+		`repository(owner:$owner,name:$repo){pullRequest(number:$number){reviewThreads(first:$first,after:$after){` +
+		`nodes{` + selection + `} ` + pageInfoFields + `}}}}`
+	return paginate(0, func(first int, after *string) (connection[T], error) {
+		vars := t.vars()
+		vars["first"], vars["after"] = first, after
+		var data struct {
+			Repository struct {
+				PullRequest struct{ ReviewThreads connection[T] }
+			}
+		}
+		err := ghclient.GraphQL(ctx, t.client, query, vars, &data)
+		return data.Repository.PullRequest.ReviewThreads, err
+	})
+}
 
 func newReviewComments(a *app) *cobra.Command {
 	var all bool
@@ -64,7 +82,8 @@ func newReviewComments(a *app) *cobra.Command {
 		Short: "List the unresolved review threads of a pull request",
 		Long: "List the review threads of a pull request that are not resolved, each with its first comment and its replies. " +
 			"--all adds the resolved ones. Without an argument, use the pull request whose head is the current branch.\n\n" +
-			"id is the thread's GraphQL node ID, and url, author and body are those of its first comment.",
+			"id is the thread's GraphQL node ID, which `ghm review reply` and `ghm review resolve` take. " +
+			"url, author and body are those of its first comment.",
 		Example: "  ghm review comments\n" +
 			"  ghm review comments 123 --all\n" +
 			"  ghm review comments --json id,path,line,body\n" +
@@ -80,17 +99,7 @@ func newReviewComments(a *app) *cobra.Command {
 		if err != nil {
 			return err
 		}
-		threads, err := paginate(0, func(first int, after *string) (connection[reviewThread], error) {
-			vars := t.vars()
-			vars["first"], vars["after"] = first, after
-			var data struct {
-				Repository struct {
-					PullRequest struct{ ReviewThreads connection[reviewThread] }
-				}
-			}
-			err := ghclient.GraphQL(ctx, t.client, reviewThreadsQuery, vars, &data)
-			return data.Repository.PullRequest.ReviewThreads, err
-		})
+		threads, err := listThreads[reviewThread](ctx, t, reviewThreadSelection)
 		if err != nil {
 			return err
 		}
