@@ -14,6 +14,7 @@
 | どのコマンドにも gh での対応を書く（無ければ無いと書く） | `internal/commands/gh.go` の `ghCommands` と `agent_help_test.go` |
 | README のコマンド表はコマンドの定義と合わせる（`make generate` で作る） | `internal/commands/readme_test.go` |
 | agent-help は 30,000 文字に収める（エージェントが1回で読める量） | `agent_help_test.go` |
+| agent-help・スキル・レシピには ghm にあるコマンドだけを書く | `agent_help_test.go` と `skill_export_test.go` |
 | 資格情報を表示・ログ・JSON に出さない | `auth.Token` 型（秘密は `SetAuthHeader` からしか出ない） |
 | 資格情報は GitHub の API ホストにだけ送る | `ghclient` の transport と、そのテスト |
 | git を動かすテストは、呼び出し元の `GIT_*` を引き継がない（`git rebase --exec` の中で本物のリポジトリに書かないため） | `internal/gittest` を呼ぶ各パッケージの `TestMain` |

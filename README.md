@@ -13,6 +13,7 @@ go build -o ghm ./cmd/ghm
 ## エージェントから使う
 
 - `ghm agent-help` が、全コマンドの用途・フラグ・出力の形・終了コード・区分・gh との違いを1つの JSON で返す。1コマンド分は `ghm <command> --help --json`。
+- `ghm skill export` が Claude Code 用の SKILL.md を出す。stderr には区分から作った許可設定の例が出る。ghm を更新したら作り直す。
 - 終了コードは `ghm help exit-codes`、設定ファイルは `ghm help config`。
 
 ## コマンド
@@ -52,6 +53,7 @@ go build -o ghm ./cmd/ghm
 | `ghm search code` | Search code across GitHub | read |
 | `ghm search issues` | Search issues across GitHub | read |
 | `ghm search prs` | Search pull requests across GitHub | read |
+| `ghm skill export` | Print a SKILL.md for Claude Code that teaches ghm | read |
 | `ghm status` | Show the issues, pull requests and mentions that concern you, across repositories | read |
 | `ghm wait ci` | Wait for the CI checks of a pull request to finish | read |
 | `ghm wait mergeable` | Wait for a pull request to become mergeable | read |

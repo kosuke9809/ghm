@@ -10,8 +10,6 @@ import (
 	"slices"
 	"strings"
 	"testing"
-
-	"github.com/spf13/cobra"
 )
 
 var updateREADME = flag.Bool("update-readme", false, "rewrite the command table of README.md")
@@ -41,7 +39,7 @@ func TestREADMEListsEveryCommand(t *testing.T) {
 	if m := awaited.FindStringSubmatch(table); m != nil {
 		pending = strings.Split(m[1], ", ")
 	}
-	all := readmeRows(newRoot(&app{}))
+	all := everyCommand(newRoot(&app{}))
 	if *updateREADME {
 		pending = slices.DeleteFunc(pending, func(name string) bool {
 			return slices.ContainsFunc(all, func(c commandHelp) bool { return c.Command == name })
@@ -57,22 +55,6 @@ func TestREADMEListsEveryCommand(t *testing.T) {
 	if want := commandTable(listed, pending); table != want {
 		t.Errorf("the command table of README.md is out of date; run make generate\ngot:\n%s\nwant:\n%s", table, want)
 	}
-}
-
-// readmeRows are every command under root, each in full.
-func readmeRows(root *cobra.Command) []commandHelp {
-	var rows []commandHelp
-	var walk func(*cobra.Command)
-	walk = func(c *cobra.Command) {
-		if _, ok := c.Annotations[categoryKey]; ok {
-			rows = append(rows, commandOf(c, false))
-		}
-		for _, sub := range c.Commands() {
-			walk(sub)
-		}
-	}
-	walk(root)
-	return rows
 }
 
 func commandTable(rows []commandHelp, pending []string) string {
