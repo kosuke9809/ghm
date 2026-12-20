@@ -1,6 +1,7 @@
 package commands
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -61,22 +62,31 @@ const (
 // timeout has passed, when it looks one last time. A look that is not done may
 // ask to be called again sooner than the interval, after again.
 func poll(ctx context.Context, clock Clock, timeout time.Duration, look func(context.Context) (done bool, again time.Duration, err error)) error {
+	return pollEvery(ctx, clock, 0, timeout, look)
+}
+
+// pollEvery is poll with a fixed interval, unless that is 0, and without end
+// when timeout is 0.
+func pollEvery(ctx context.Context, clock Clock, interval, timeout time.Duration, look func(context.Context) (done bool, again time.Duration, err error)) error {
 	deadline := clock.Now().Add(timeout)
-	for interval := pollStep; ; interval = min(interval+pollStep, maxInterval) {
+	for growing := pollStep; ; growing = min(growing+pollStep, maxInterval) {
 		done, again, err := look(ctx)
 		if done || (err != nil && !transient(err)) {
 			return err
 		}
-		left := deadline.Sub(clock.Now())
-		if left <= 0 {
-			timedOut := &output.Error{Code: output.Timeout, Kind: "timeout", Message: fmt.Sprintf("timed out after %s", timeout),
-				Hint: "run the same command again to keep waiting"}
-			if err != nil {
-				timedOut.Message += ": " + err.Error()
+		sleep := cmp.Or(interval, growing)
+		if timeout > 0 {
+			left := deadline.Sub(clock.Now())
+			if left <= 0 {
+				timedOut := &output.Error{Code: output.Timeout, Kind: "timeout", Message: fmt.Sprintf("timed out after %s", timeout),
+					Hint: "run the same command again to keep waiting"}
+				if err != nil {
+					timedOut.Message += ": " + err.Error()
+				}
+				return timedOut
 			}
-			return timedOut
+			sleep = min(sleep, left)
 		}
-		sleep := min(interval, left)
 		if again > 0 {
 			sleep = min(sleep, again)
 		}

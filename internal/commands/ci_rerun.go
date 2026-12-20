@@ -166,7 +166,7 @@ func failedRuns(checks []ciCheck, runs []*github.WorkflowRun) []failedRun {
 			r.url = run.GetHTMLURL()
 			r.blocked = &output.Error{Code: output.Pending, Kind: "run_in_progress",
 				Message: fmt.Sprintf("run %d has not finished, and GitHub runs its failed jobs again only after that", run.GetID()),
-				Hint:    "run the same command again once the run has finished"}
+				Hint:    fmt.Sprintf("wait for it with `ghm run watch %d`, then run the same command again", run.GetID())}
 		default:
 			r.url = run.GetHTMLURL()
 		}

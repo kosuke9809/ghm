@@ -9,6 +9,7 @@ import (
 	"github.com/google/go-github/v93/github"
 	"github.com/spf13/cobra"
 
+	"github.com/kosuke9809/ghm/internal/ghclient"
 	"github.com/kosuke9809/ghm/internal/output"
 	"github.com/kosuke9809/ghm/internal/repo"
 )
@@ -18,9 +19,9 @@ func newRun(a *app) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "run",
 		Short:   "Work with GitHub Actions runs by their ID, as gh run does",
-		Example: "  ghm run list --branch my-branch\n  ghm run view 12345 --log-failed\n  ghm run rerun 12345 --failed",
+		Example: "  ghm run list --branch my-branch\n  ghm run view 12345 --log-failed\n  ghm run watch 12345\n  ghm run rerun 12345 --failed",
 	}
-	cmd.AddCommand(newRunList(a), newRunView(a), newRunRerun(a))
+	cmd.AddCommand(newRunList(a), newRunView(a), newRunWatch(a), newRunRerun(a))
 	return cmd
 }
 
@@ -59,6 +60,7 @@ type workflowRun struct {
 	*github.WorkflowRun
 	base   repo.Repo
 	client *github.Client
+	api    *ghclient.Conditional
 	jobs   []*github.WorkflowJob
 }
 
@@ -72,17 +74,24 @@ func (a *app) workflowRun(ctx context.Context, arg string) (workflowRun, error) 
 	if err != nil {
 		return workflowRun{}, err
 	}
-	r := workflowRun{base: base, client: c}
-	if r.WorkflowRun, _, err = c.Actions.GetWorkflowRunByID(ctx, base.Owner, base.Name, id); err != nil {
-		return workflowRun{}, err
+	r := workflowRun{WorkflowRun: &github.WorkflowRun{ID: &id}, base: base, client: c, api: ghclient.NewConditional(c, requestTimeout)}
+	return r, r.read(ctx)
+}
+
+// read brings r up to date. The run comes first: once it has finished, so have
+// all its jobs.
+func (r *workflowRun) read(ctx context.Context) error {
+	path := fmt.Sprintf("repos/%s/actions/runs/%d", r.base, r.GetID())
+	var run github.WorkflowRun
+	if err := r.api.Get(ctx, path, &run); err != nil {
+		return err
 	}
-	for job, err := range c.Actions.ListWorkflowJobsIter(ctx, base.Owner, base.Name, id, &github.ListWorkflowJobsOptions{ListOptions: github.ListOptions{PerPage: 100}}) {
-		if err != nil {
-			return workflowRun{}, err
-		}
-		r.jobs = append(r.jobs, job)
+	jobs, err := getPages(ctx, r.api, path+"/jobs", nil, func(p github.Jobs) []*github.WorkflowJob { return p.Jobs })
+	if err != nil {
+		return err
 	}
-	return r, nil
+	r.WorkflowRun, r.jobs = &run, jobs
+	return nil
 }
 
 // check is r, or a job of it, as ghm ci status shows a check.
