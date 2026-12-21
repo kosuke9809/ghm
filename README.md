@@ -1,58 +1,64 @@
 # ghm
 
-git の資格情報（Git Credential Manager など）を使って、GitHub の日常操作をする CLI。人もエージェント（Claude Code など）も同じコマンドを使う。資格情報は表示も保存もしない。
+[![check](https://github.com/kosuke9809/ghm/actions/workflows/check.yml/badge.svg)](https://github.com/kosuke9809/ghm/actions/workflows/check.yml)
+[![release](https://img.shields.io/github/v/release/kosuke9809/ghm)](https://github.com/kosuke9809/ghm/releases)
+[![license](https://img.shields.io/github/license/kosuke9809/ghm)](LICENSE)
 
-仕様は GitHub の Issue にある。全体の順番は #28、共通の約束は #29。
+git の資格情報を使って GitHub の日常操作をする CLI。人もエージェント（Claude Code など）も、同じコマンドを使う。
+
+- **資格情報を持たない。** git の資格情報ヘルパー（Git Credential Manager など）が返すものを使う。トークンは表示も保存もせず、GitHub の API ホスト以外には送らない。
+- **エージェントが扱いやすい。** 出力は `--json` で機械が読める形になり、終了コードは意味ごとに分かれ、すべてのコマンドに区分（読む・書く・取り消せない）が付く。
+- **`gh` に近い。** コマンドと挙動を `gh` と `gh stack` に合わせてある。違うところは `ghm agent-help` に書いてある。
 
 ## インストール
 
-Linux と macOS（amd64・arm64）に入れられる。[Releases](https://github.com/kosuke9809/ghm/releases) の最新版を、チェックサムを確かめてから `~/.local/bin/ghm` に置く。
+Linux と macOS（amd64・arm64）で動く。
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/kosuke9809/ghm/main/install.sh | sh
 ghm --version
 ```
 
-版を決めるには `| sh -s -- v0.1.0`、置き場所を変えるには `GHM_INSTALL_DIR=/usr/local/bin` を付ける。`~/.local/bin` が PATH に無ければ、スクリプトが知らせる。実行前に中身を読みたいときは、`install.sh` を先に保存して読む。
+- 最新の [Release](https://github.com/kosuke9809/ghm/releases) を `checksums.txt` と突き合わせてから、`~/.local/bin/ghm` に置く。
+- 版は `| sh -s -- v0.2.0`、置き場所は `GHM_INSTALL_DIR=/usr/local/bin` で変える。`~/.local/bin` が PATH に無ければ知らせる。
+- 手で入れるなら、Release からアーカイブと `checksums.txt` を取る。Go があれば `go install github.com/kosuke9809/ghm/cmd/ghm@latest` でもよい（この場合 `ghm --version` は `dev`）。
+- 署名はまだない。チェックサムは、ダウンロードが壊れていないことだけを確かめる。
 
-手で入れるなら、次のとおり。
+## はじめに
 
-```sh
-VERSION=v0.1.0   # 最新は Releases を見る
-OS=linux         # linux か darwin
-ARCH=amd64       # amd64 か arm64
-BASE=https://github.com/kosuke9809/ghm/releases/download/$VERSION
-curl -fsSLO "$BASE/ghm_${VERSION}_${OS}_${ARCH}.tar.gz"
-curl -fsSLO "$BASE/checksums.txt"
-grep " ghm_${VERSION}_${OS}_${ARCH}.tar.gz\$" checksums.txt | sha256sum -c -   # macOS は shasum -a 256 -c -
-tar -xzf "ghm_${VERSION}_${OS}_${ARCH}.tar.gz"
-install -m 755 "ghm_${VERSION}_${OS}_${ARCH}/ghm" ~/.local/bin/ghm             # ~/.local/bin が PATH にあること
-ghm --version
-```
-
-Go が入っていれば、`go install github.com/kosuke9809/ghm/cmd/ghm@latest` でも入る（この場合 `ghm --version` は `dev` と出る）。署名はまだない。チェックサムは、ダウンロードが壊れていないことだけを確かめる。
-
-ghm は資格情報を自分では持たない。git の資格情報ヘルパー（Git Credential Manager など）が GitHub の資格情報を返す状態にして、`ghm doctor` で確かめる。
-
-## リリースを作る
-
-`v` で始まるタグ（`v0.1.0` など）を push すると、`.github/workflows/release.yml` が [GoReleaser](https://goreleaser.com)（設定は `.goreleaser.yaml`）で4つのバイナリと `checksums.txt` を作り、Release に載せる。手元で試すには `go run github.com/goreleaser/goreleaser/v2@latest release --snapshot --clean`（`dist/` に出る。何も公開しない）。
-
-## ビルド
+git が GitHub の資格情報を返せる状態にして、`ghm doctor` で確かめる。
 
 ```sh
-go build -o ghm ./cmd/ghm
+ghm doctor                          # git・資格情報・API・基準リポジトリを調べる
+ghm pr list --author @me            # 自分のPR
+ghm pr create --dry-run             # 作るPRを、何も書かずに確かめる
+ghm pr merge 123 --yes              # マージする（取り消せないので --yes が要る）
+ghm wait ci 123                     # CI が終わるまで待つ
 ```
+
+基準リポジトリは、カレントディレクトリの git から決まる。決められないときは `-R owner/repo` を付けるか、`ghm repo set-default owner/repo` で決める。
+
+## コマンドの区分
+
+どのコマンドにも区分が付いていて、表の右の列に出る。
+
+| 区分 | 意味 |
+| --- | --- |
+| read | 読むだけ |
+| local-write | 手元の git や設定を書く |
+| remote-write | GitHub に書く。`--dry-run` を付けると、書かずに何をするかだけを出す（読み取りはする） |
+| irreversible | 取り消せない。`--yes` が要る。端末が無く `--yes` も無ければ、終了コード 2（`confirmation_required`）で止まる |
+
+終了コードは `ghm help exit-codes`、設定ファイルは `ghm help config` で見られる。
 
 ## エージェントから使う
 
-- `ghm agent-help` が、全コマンドの用途・フラグ・出力の形・終了コード・区分・gh との違いを1つの JSON で返す。1コマンド分は `ghm <command> --help --json`。
-- `ghm skill export` が Claude Code 用の SKILL.md を出す。stderr には区分から作った許可設定の例が出る。ghm を更新したら作り直す。
-- 終了コードは `ghm help exit-codes`、設定ファイルは `ghm help config`。
+- `ghm agent-help`: 全コマンドの用途・フラグ・出力の形・終了コード・区分・`gh` との違いを、1つの JSON で返す。1コマンド分は `ghm <command> --help --json`。
+- `ghm skill export`: Claude Code 用の SKILL.md を出す。標準エラーには、区分から作った許可設定の例が出る。ghm を更新したら作り直す。
 
 ## コマンド
 
-下の表はコマンドの定義から作る。コマンドを足したり説明を変えたりしたら、`make generate` で作り直す。
+表はコマンドの定義から作る。コマンドを足したり説明を変えたりしたら、`make generate` で作り直す。
 
 <!-- BEGIN commands -->
 | Command | What it does | Category |
@@ -111,3 +117,17 @@ go build -o ghm ./cmd/ghm
 | `ghm wait review` | Wait for someone to review a pull request | read |
 | `ghm workflow run` | Run a workflow by creating a workflow_dispatch event | remote-write |
 <!-- END commands -->
+
+## 開発
+
+```sh
+go build -o ghm ./cmd/ghm
+make check      # tidy・フォーマット・lint・テスト・ビルド。CI も同じものを動かす
+```
+
+- 仕様は [Issue](https://github.com/kosuke9809/ghm/issues) にある。全体の順番は #28、共通の約束は #29、コマンドごとの仕様はそれぞれの Issue。用語は [GLOSSARY.md](GLOSSARY.md)。
+- リリースは、`v` で始まるタグ（`v0.2.0` など）を push すると、[GoReleaser](https://goreleaser.com)（`.goreleaser.yaml`）が4つのバイナリと `checksums.txt` を作って Release に載せる。手元で試すには `go run github.com/goreleaser/goreleaser/v2@latest release --snapshot --clean`。
+
+## ライセンス
+
+[MIT](LICENSE)
