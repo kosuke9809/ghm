@@ -6,7 +6,16 @@ git の資格情報（Git Credential Manager など）を使って、GitHub の�
 
 ## インストール
 
-[Releases](https://github.com/kosuke9809/ghm/releases) に Linux と macOS（amd64・arm64）のバイナリがある。
+Linux と macOS（amd64・arm64）に入れられる。[Releases](https://github.com/kosuke9809/ghm/releases) の最新版を、チェックサムを確かめてから `~/.local/bin/ghm` に置く。
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/kosuke9809/ghm/main/install.sh | sh
+ghm --version
+```
+
+版を決めるには `| sh -s -- v0.1.0`、置き場所を変えるには `GHM_INSTALL_DIR=/usr/local/bin` を付ける。`~/.local/bin` が PATH に無ければ、スクリプトが知らせる。実行前に中身を読みたいときは、`install.sh` を先に保存して読む。
+
+手で入れるなら、次のとおり。
 
 ```sh
 VERSION=v0.1.0   # 最新は Releases を見る
