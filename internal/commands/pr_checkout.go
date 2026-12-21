@@ -402,19 +402,19 @@ func (c *checkout) fetch(ctx context.Context, src source, pr checkoutPR) (string
 // switchTo runs git switch, which refuses to overwrite uncommitted changes,
 // and here ignored files too. It ends on branch, or on none when that is "",
 // at commit.
-func (c *checkout) switchTo(ctx context.Context, branch, commit string, args ...string) error {
+func (a *app) switchTo(ctx context.Context, branch, commit string, args ...string) error {
 	_, wasDetached := repo.CurrentBranch(ctx)
-	message, err := c.git(ctx, append([]string{"switch", "--no-overwrite-ignore"}, args...)...)
+	message, err := a.git(ctx, append([]string{"switch", "--no-overwrite-ignore"}, args...)...)
 	if err == nil {
 		if wasDetached != nil && message != "" {
 			// git warns here about commits that are on no branch.
-			fmt.Fprintln(c.io.Err, message)
+			fmt.Fprintln(a.io.Err, message)
 		}
 		return nil
 	}
 	now, _ := repo.CurrentBranch(ctx)
 	if at, _ := repo.Rev(ctx, "HEAD"); now == branch && at == commit {
-		fmt.Fprintf(c.io.Err, "warning: the checkout is done, but a hook failed: %v\n", err)
+		fmt.Fprintf(a.io.Err, "warning: the checkout is done, but a hook failed: %v\n", err)
 		return nil
 	}
 	return &output.Error{Code: output.Unmet, Kind: "checkout_refused", Message: message,
