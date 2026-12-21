@@ -34,12 +34,12 @@ Preconditions:
 - **Again.** Run the same command again. You get exit `0` and `"already_merged":true`, and the local log doesn't change.
 - **Stack number and branch.** Run `run sm-stacknum -- stack merge <number of the second stack> --rebase -y --json`, and `run sm-branch -- stack merge proto/<you>-3 --merge --yes`. Each exits `0` and merges what is left of its stack.
 
-Afterwards, unstack a stack that still has open PRs with `gh api -X POST -H 'X-GitHub-Api-Version: 2026-03-10' repos/kosuke9809/ghm/stacks/<number>/unstack`, close the PRs that are left, and delete your branches.
+Afterwards, unstack a stack that still has open PRs with `ghm stack unstack <number> --yes`, close the PRs that are left, and delete your branches.
 
 ## Gotchas
 
 - Stack numbers and PR numbers come from one sequence, so a number is one or the other. ghm asks for the PR first, and only a bare number can name a stack: the URL of a PR never does.
-- Without an argument it stops with exit 2. gh stack merge takes the stack checked out here, which ghm does not keep yet.
+- Without an argument it stops with exit 2. gh stack merge takes the stack checked out here; `ghm stack merge` never takes the current branch's stack, though ghm keeps local stacks (`ghm stack init`).
 - The merge queue can't be proved here, since the repository has none. `ghm pr merge` uses the same request and has the dry run for it.
 - `--jq` does not filter the plan that `--dry-run --json` prints, as with every command. Read the plan with `jq` instead.
 - GitHub rebases and retargets the PRs above the ones that merged. Fetch their branches before you go on.

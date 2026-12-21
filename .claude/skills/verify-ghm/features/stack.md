@@ -38,7 +38,7 @@ Preconditions:
 - **GitHub ahead, and diverged.** On the top, `stack add proto/<you>-local`. Push `proto/<you>-c` on top of `-b`, open its PR, and add it: `POST .../stacks/<stack>/add` with `{"pull_requests":[<c>]}`. `stack checkout <stack>` exits `9` `stack_diverged`, naming both lists, and `stacks.json` stays as it was. Take `proto/<you>-local` out of `stacks.json` by hand, and the same command prints `took 1 branch of stack #<stack> from GitHub` and makes `proto/<you>-c`.
 - **Lock.** Run `flock .git/ghm/stacks.lock sleep 9 &` in the clone and then `stack add w-b --json`. You get exit `9` `locked` after 5 seconds, and no branch.
 
-Afterwards, unstack with `gh api -X POST -H 'X-GitHub-Api-Version: 2026-03-10' repos/kosuke9809/ghm/stacks/<stack>/unstack`, close your PRs, and delete your branches.
+Afterwards, unstack with `ghm stack unstack <stack> --yes`, close your PRs, and delete your branches.
 
 ## Gotchas
 
