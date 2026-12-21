@@ -260,15 +260,14 @@ func newPRMerge(a *app) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "merge [<number> | <url> | <branch>]",
 		Short: "Merge a pull request",
-		Long: "Merge a pull request. Without --merge, --squash or --rebase, ask at the terminal which of the repository's methods " +
-			"to use, and without a terminal exit 2. Without an argument, merge the one whose head is the current branch; with " +
-			"-R, an argument is required.\n\n" +
+		Long: "Merge a pull request. Without an argument, merge the one whose head is the current branch; with -R, an argument is " +
+			"required. Without --merge, --squash or --rebase, ask at the terminal which of the repository's methods to use.\n\n" +
 			"A pull request in a GitHub stack merges together with every open one below it, all of them or none. The question, " +
 			"--dry-run and the result name each pull request that merges. GitHub does this in the background, and ghm waits up to " +
-			"90 seconds for it. After that it exits 124 with state pending, and the same command waits on. --subject and --body " +
+			"90 seconds for it. --subject and --body " +
 			"are for the commit of the pull request you name; those below get GitHub's default. GitHub then rebases the branches " +
 			"above onto the base branch, so fetch them before you go on.\n\n" +
-			"Only the commits that ghm has seen merge. When someone pushes in between, nothing merges, and ghm exits 9.\n\n" +
+			"Only the commits that ghm has seen merge: when someone pushes in between, nothing merges.\n\n" +
 			"Like gh, ghm merges although a check failed that the base branch does not require, and warns about it. Use `ghm wait " +
 			"mergeable` first when every check matters.\n\n" +
 			"--auto merges at once when GitHub would, and otherwise enables auto-merge, so that GitHub merges later (state " +
@@ -277,11 +276,10 @@ func newPRMerge(a *app) *cobra.Command {
 			"--delete-branch deletes the branch on GitHub and here after the merge, for a stack those of all that merged. Here, that " +
 			"moves you from the branch to the base branch first, and -R leaves your branches alone. A branch stays, with a warning, " +
 			"when it is the default branch, another open pull request uses it, it has commits that did not merge, or it is in a fork.\n\n" +
-			"Exits 0 when it merged, also when it had merged before (already_merged is true then). Otherwise nothing merged:\n" +
-			"  8   ci_failed      a required check failed\n" +
-			"  9   conflict, behind, draft, closed, blocked (a review or another rule), head_moved, merge_in_progress,\n" +
-			"      not_mergeable or merge_failed (the message has GitHub's reason)\n" +
-			"  10  pending        a required check has not finished",
+			"Exits 0 when it merged, also before (already_merged); 124 with state pending after the 90 seconds, and the same " +
+			"command waits on; 2 without a method or a terminal. Otherwise nothing merged: 8 ci_failed, a required check " +
+			"failed; 9 conflict, behind, draft, closed, blocked, head_moved, merge_in_progress, not_mergeable or " +
+			"merge_failed, with GitHub's reason; 10 pending, a required check is running.",
 		Example: "  ghm pr merge 123 --squash --delete-branch --yes\n" +
 			"  ghm pr merge 123 --squash --dry-run --json\n" +
 			"  ghm pr merge 123 --merge --subject \"Add the thing (#123)\" --body \"\" --yes\n" +

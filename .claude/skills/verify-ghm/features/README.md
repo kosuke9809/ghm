@@ -50,6 +50,7 @@ Each feature file starts with an H1 title and a paragraph that describes the beh
 - [Merge a stack](./stack-merge.md): `stack merge` up to a PR or of a whole stack by its number, its dry run, the question, and what it refuses.
 - [Stacks of branches](./stack.md): `stack init`, `add`, `up`, `down`, `view` and `checkout`, the local store and its lock, and a stack taken from GitHub.
 - [Push, submit and unstack a stack](./stack-submit.md): `stack push` with its lease, `stack submit` making the PRs and GitHub's stack, and `stack unstack`, with their dry runs and refusals.
+- [Rebase and sync a stack](./stack.md#rebase-and-sync): `stack rebase` and `stack sync`, a conflict and going on, what the remote and GitHub's stack changed, merged branches, and unstacking.
 - [Comment on an issue](./issue-comment.md): `issue comment` on an issue or PR, its dry run, and the missing-body stop.
 - [CI status](./ci-status.md): `ci status` and its alias `pr checks`, with their exit codes.
 - [CI logs](./ci-logs.md): `ci logs`, the part of a failed job's log that says why, and the signed URL that stays out of errors.

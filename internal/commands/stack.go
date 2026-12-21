@@ -31,7 +31,7 @@ func newStack(a *app) *cobra.Command {
 			"seconds, and then exit 9 with kind locked.",
 	}
 	cmd.AddCommand(newStackInit(a), newStackAdd(a), newStackView(a), newStackMove(a, 1), newStackMove(a, -1), newStackCheckout(a), newStackMerge(a),
-		newStackSubmit(a), newStackPush(a), newStackUnstack(a))
+		newStackSubmit(a), newStackPush(a), newStackUnstack(a), newStackSync(a), newStackRebase(a))
 	return cmd
 }
 

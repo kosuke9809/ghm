@@ -16,9 +16,14 @@ import (
 // wrote to stderr. Like auth.Fill, it never lets git ask for a login, and it
 // never lets it open an editor.
 func Run(ctx context.Context, args ...string) (string, error) {
+	return RunEnv(ctx, nil, args...)
+}
+
+// RunEnv is Run with env added to git's environment, over what is there.
+func RunEnv(ctx context.Context, env []string, args ...string) (string, error) {
 	var stdout, stderr bytes.Buffer
 	cmd := exec.CommandContext(ctx, "git", args...)
-	cmd.Env = append(os.Environ(), "GCM_INTERACTIVE=never", "GIT_TERMINAL_PROMPT=0", "GIT_ASKPASS=", "GIT_EDITOR=:")
+	cmd.Env = append(append(os.Environ(), "GCM_INTERACTIVE=never", "GIT_TERMINAL_PROMPT=0", "GIT_ASKPASS=", "GIT_EDITOR=:"), env...)
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
 	err := cmd.Run()
 	message := strings.TrimSpace(stderr.String())
