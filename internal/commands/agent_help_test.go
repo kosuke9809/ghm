@@ -98,10 +98,10 @@ func TestAgentHelpSaysWhatExitCodesMean(t *testing.T) {
 		exits[c.Command] = c.Exits
 	}
 	for name, want := range map[string]string{
-		"ci status":     "10 while any is still pending",
-		"wait ci":       "124 at --timeout",
-		"pr create":     "a different --base exits 9",
-		"issue comment": "Without --body or --body-file, ask for one line of text at the terminal. Without a terminal, exit 2.",
+		"ci status": "10 while any is still pending",
+		"wait ci":   "124 at --timeout",
+		"pr create": "a different --base exits 9",
+		"pr ready":  "A pull request that is in the wanted state already is left as it is, and that is a success. A closed or merged one exits 9.",
 	} {
 		if !strings.Contains(exits[name], want) {
 			t.Errorf("%s: exits %q, want it to say %q", name, exits[name], want)

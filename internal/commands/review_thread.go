@@ -145,7 +145,7 @@ func newReviewReply(a *app) *cobra.Command {
 		Use:   "reply {<thread-id> | <comment-url>}",
 		Short: "Reply in a review thread",
 		Long: "Add a reply to a review thread and print the reply's URL. " + threadArgHelp + "\n\n" +
-			"Without --body or --body-file, ask for one line of text at the terminal. Without a terminal, exit 2.\n\n" +
+			"Without --body or --body-file, ask for one line of text at the terminal.\n\n" +
 			"A reply leaves the thread unresolved; `ghm review resolve` resolves it. " +
 			"Each run adds a reply, even when the same text is there already.",
 		Example: "  ghm review comments --json id,path,line,body\n" +

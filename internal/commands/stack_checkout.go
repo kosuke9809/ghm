@@ -28,8 +28,8 @@ func newStackCheckout(a *app) *cobra.Command {
 			"to the branch of that pull request, or for a stack number to the top unmerged one. A local stack with the same " +
 			"branches, or with GitHub's more on top, takes GitHub's number and branches. With --print-path, print only the " +
 			"path of the worktree that has the branch, switching this one when none has it.\n\n" +
-			"Exits 9 when the local stack and GitHub's each have branches that the other lacks, or when another worktree " +
-			"has the branch without --print-path; 5 when nothing matches.",
+			"Exits 9 when the local stack and GitHub's diverge, or another worktree has the branch (without --print-path); 5 " +
+			"when nothing matches.",
 		Example: "  ghm stack checkout 7\n  ghm stack checkout https://github.com/owner/repo/pull/42\n" +
 			"  ghm stack checkout feature-auth\n  cd \"$(ghm stack checkout 42 --print-path)\"",
 		Args:        cobra.ExactArgs(1),

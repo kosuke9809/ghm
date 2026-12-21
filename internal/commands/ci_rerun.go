@@ -58,8 +58,7 @@ const rerunHelp = "Ask GitHub to run the failed and cancelled jobs again, togeth
 	"GitHub takes failed jobs only once their whole run has finished. `ghm ci status` can show a failure before that.\n\n" +
 	"Exits 0 when GitHub took every failed job, or none failed; 10 when a run with a failed job, or a check while none " +
 	"failed, has not finished; and 9 when GitHub refuses, as for a run from over a month ago, or when only checks of " +
-	"other services failed. It does not wait for the jobs. Use `ghm wait ci` for that, not `ghm ci status`: for about a " +
-	"second, GitHub leaves the jobs out of the checks."
+	"other services failed. It does not wait for the jobs; use `ghm wait ci` for that, not `ghm ci status`."
 
 func newCIRerun(a *app) *cobra.Command {
 	cmd := &cobra.Command{

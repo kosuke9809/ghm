@@ -31,9 +31,9 @@ func newPRSync(a *app) *cobra.Command {
 			"the rebase that it stopped in. Doing that yourself with git first works too.\n\n" +
 			"--push sends the branch to the pull request. After a rebase it uses --force-with-lease with the commit that the " +
 			"pull request was at, and only when your branch had that commit before.\n\n" +
-			"ghm changes nothing and exits 9 when uncommitted changes or files that git does not track, ignored ones too, are " +
-			"in the way; when the pull request has commits that your branch lacks; when another operation is in progress; " +
-			"and for a closed pull request or one in a GitHub stack. --dry-run does not fetch, so it cannot tell whether a " +
+			"ghm changes nothing and exits 9 when uncommitted or untracked files, ignored ones too, are in the way; when the " +
+			"pull request has commits that your branch lacks, is closed, or is in a GitHub stack; or when another operation " +
+			"is in progress. --dry-run does not fetch, so it cannot tell whether a " +
 			"conflict will come.",
 		Example: "  ghm pr sync\n" +
 			"  ghm pr sync --push\n" +

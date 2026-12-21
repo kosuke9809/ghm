@@ -31,21 +31,13 @@ func newStackMerge(a *app) *cobra.Command {
 		Short: "Merge a stack up to a pull request",
 		Long: "Merge the open pull requests of a GitHub stack, from the lowest up to the one you name, into the stack's base " +
 			"branch: all of them, or none when one cannot merge. A number names a pull request, or else a stack, which then " +
-			"merges up to its top. A pull request that is in no stack exits 5; merge that with `ghm pr merge`.\n\n" +
+			"merges up to its top.\n\n" +
 			"Without --merge, --squash, --rebase or --merge-method, ask at the terminal which of the repository's methods to " +
-			"use, and without a terminal exit 2. When the base branch has a merge queue, the pull requests go there instead " +
-			"(state queued), and the queue picks the method. A failed check that the base branch does not require does not " +
-			"stop the merge, and is in warnings.\n\n" +
-			"GitHub merges in the background, and ghm waits up to 90 seconds for it. After that it exits 124 with state " +
-			"pending, and the same command waits on. GitHub then rebases the branches above onto the base branch, so fetch " +
+			"use. When the base branch has a merge queue, the pull requests go there instead (state queued), and the queue " +
+			"picks the method. A failed check that the base branch does not require does not stop the merge, and is in " +
+			"warnings. GitHub merges in the background, and then rebases the branches above onto the base branch, so fetch " +
 			"them before you go on. No branch is deleted, here or on GitHub.\n\n" +
-			"Only the commits that ghm has seen merge. When someone pushes in between, nothing merges, and ghm exits 9.\n\n" +
-			"Exits 0 when it merged, also when it had merged before (already_merged is true then). Otherwise nothing merged:\n" +
-			"  5   not_in_stack   the pull request is in no stack\n" +
-			"  8   ci_failed      a required check failed\n" +
-			"  9   conflict, behind, draft, closed, blocked (a review or another rule), head_moved, merge_in_progress,\n" +
-			"      not_mergeable or merge_failed (the message has GitHub's reason)\n" +
-			"  10  pending        a required check has not finished",
+			"Exits as `ghm pr merge` does, and 5 (kind not_in_stack) for a pull request in no stack.",
 		Example: "  ghm stack merge 42 --squash --dry-run --json\n" +
 			"  ghm stack merge 42 --squash --yes\n" +
 			"  ghm stack merge 7 --merge-method rebase --yes\n" +

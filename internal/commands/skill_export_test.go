@@ -21,7 +21,7 @@ func TestSkillExportPrintsASkillAndPermissions(t *testing.T) {
 	if description := strings.TrimPrefix(front, "name: ghm\ndescription: "); len(description) > 1536 || strings.ContainsAny(description, "<>") {
 		t.Errorf("Claude Code cuts a description at 1,536 characters and escapes angle brackets: %q", description)
 	}
-	if !strings.Contains(body, "ghm 1.2.3, schema_version 1") || !strings.Contains(body, "| 124 | timed out waiting |") {
+	if !strings.Contains(body, "ghm 1.2.3, schema_version 1") || !strings.Contains(body, "| 124 | timed out waiting; the state so far is on stdout") {
 		t.Errorf("the skill lacks the version or the exit codes:\n%s", body)
 	}
 	var settings struct{ Permissions permissions }

@@ -76,10 +76,10 @@ func newPRUpdateBranch(a *app) *cobra.Command {
 			"GitHub does the work in the background, so the new head commit can appear a little after ghm exits. To wait " +
 			"for its checks, use `ghm wait ci`. With --json, status is updating then, and headRefOid is the head before " +
 			"the update.\n\n" +
-			"A branch that has all of the base branch already is left as it is, and that is a success with status up_to_date. " +
-			"The update covers only the head commit that ghm read: exit 9, kind head_moved, when someone pushed meanwhile.\n\n" +
-			"Exits 7 when the branches conflict; 9 for a closed or merged pull request; and 4 when you may not push to " +
-			"the branch, such as a fork's (kind fork_not_writable) whose author does not let maintainers edit it.",
+			"A branch that has all of the base branch already is left as it is, and that is a success with status up_to_date.\n\n" +
+			"Exits 7 when the branches conflict; 9 for a closed or merged pull request, or when someone pushed after ghm read " +
+			"the head (kind head_moved); and 4 when you may not push to the branch, such as a fork's (kind fork_not_writable) " +
+			"whose author does not let maintainers edit it.",
 		Example: "  ghm pr update-branch\n" +
 			"  ghm pr update-branch 123 && ghm wait ci 123 --timeout 9m\n" +
 			"  ghm pr update-branch 123 --rebase\n" +

@@ -81,7 +81,7 @@ func newWaitMergeable(a *app) *cobra.Command {
 			"GitHub's mergeable_state decides, together with the checks. It keeps waiting while checks run (unstable), " +
 			"a review or a required check is missing (blocked), or GitHub is still working it out (unknown).\n\n" +
 			"Exits 0 when the state is clean; 9 when waiting cannot help, with the reason in state and in the error's " +
-			"kind; and 124 at --timeout, with the state so far on stdout. After 124, run the same command again. The " +
+			"kind; and 124 at --timeout. The " +
 			"reasons for 9 are:\n" +
 			"  ci_failed  a check failed or was cancelled, required or not\n" +
 			"  conflict   it conflicts with its base branch (dirty)\n" +

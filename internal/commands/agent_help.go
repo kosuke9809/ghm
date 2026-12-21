@@ -94,13 +94,11 @@ type commandHelp struct {
 	GHNote            string            `json:"gh_note,omitempty"`
 }
 
-const helpAbout = "exits says what a command's exit codes mean beyond exit_codes. category is what the command " +
-	"changes (see categories); flag_categories give the category with a flag, and category_unflagged that " +
-	"without any of them. output is array or object, with the fields --json takes, or json for a body as " +
-	"GitHub sends it. gh is the gh command that does the same, with only the flags listed; gh_note says how " +
-	"ghm differs. Without gh, gh has no such command. same_as names a command that this one is. " +
-	"agent-help lists flags without what they do; `<command> --help --json` has that. " +
-	"In a recipe, run each ghm command in backquotes as written."
+const helpAbout = "exits: what the exit codes mean beyond exit_codes. category: what the command changes (see " +
+	"categories); flag_categories: that with a flag; category_unflagged: that without any of them. output: array or " +
+	"object with the fields --json takes, or json for GitHub's body. gh: the gh command that does the same, with the " +
+	"flags listed, if any; gh_note: how ghm differs. same_as: a command that this one is. flags are without what they " +
+	"do; `<command> --help --json` has that. In a recipe, run each ghm command in backquotes as written."
 
 var categoryMeanings = map[string]string{
 	categoryRead:         "changes nothing, here or on GitHub",
