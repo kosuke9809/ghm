@@ -27,7 +27,7 @@ ghm は資格情報を自分では持たない。git の資格情報ヘルパー
 
 ## リリースを作る
 
-`v` で始まるタグ（`v0.1.0` など）を push すると、`.github/workflows/release.yml` が4つのバイナリと `checksums.txt` を作り、Release に載せる。手元で試すには `scripts/build-release.sh v0.0.0-test dist`。
+`v` で始まるタグ（`v0.1.0` など）を push すると、`.github/workflows/release.yml` が [GoReleaser](https://goreleaser.com)（設定は `.goreleaser.yaml`）で4つのバイナリと `checksums.txt` を作り、Release に載せる。手元で試すには `go run github.com/goreleaser/goreleaser/v2@latest release --snapshot --clean`（`dist/` に出る。何も公開しない）。
 
 ## ビルド
 

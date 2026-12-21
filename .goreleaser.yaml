@@ -1,0 +1,39 @@
+# yaml-language-server: $schema=https://goreleaser.com/static/schema.json
+version: 2
+
+project_name: ghm
+
+before:
+  hooks:
+    - go mod tidy -diff
+
+builds:
+  - id: ghm
+    main: ./cmd/ghm
+    binary: ghm
+    env:
+      - CGO_ENABLED=0
+    goos: [linux, darwin]
+    goarch: [amd64, arm64]
+    flags: [-trimpath]
+    ldflags:
+      - -s -w -X main.version={{ .Tag }}
+
+# The names match the earlier releases (ghm_v0.1.0_linux_amd64.tar.gz), which install.sh relies on.
+archives:
+  - id: ghm
+    formats: [tar.gz]
+    name_template: "{{ .ProjectName }}_{{ .Tag }}_{{ .Os }}_{{ .Arch }}"
+    wrap_in_directory: true
+    files:
+      - README.md
+
+checksum:
+  name_template: checksums.txt
+  algorithm: sha256
+
+changelog:
+  use: github
+
+release:
+  name_template: "{{ .Tag }}"
