@@ -48,6 +48,7 @@ Each feature file starts with an H1 title and a paragraph that describes the beh
 - [Take the base branch into a pull request locally](./pr-sync.md): `pr sync` by merge and rebase, stopping on a conflict and going on, the push, and what it refuses.
 - [Merge a pull request](./pr-merge.md): `pr merge` of one PR and of a stack, its dry run, what stops it, and which branches it deletes.
 - [Merge a stack](./stack-merge.md): `stack merge` up to a PR or of a whole stack by its number, its dry run, the question, and what it refuses.
+- [Stacks of branches](./stack.md): `stack init`, `add`, `up`, `down`, `view` and `checkout`, the local store and its lock, and a stack taken from GitHub.
 - [Comment on an issue](./issue-comment.md): `issue comment` on an issue or PR, its dry run, and the missing-body stop.
 - [CI status](./ci-status.md): `ci status` and its alias `pr checks`, with their exit codes.
 - [CI logs](./ci-logs.md): `ci logs`, the part of a failed job's log that says why, and the signed URL that stays out of errors.

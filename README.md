@@ -84,7 +84,13 @@ go build -o ghm ./cmd/ghm
 | `ghm search issues` | Search issues across GitHub | read |
 | `ghm search prs` | Search pull requests across GitHub | read |
 | `ghm skill export` | Print a SKILL.md for Claude Code that teaches ghm | read |
+| `ghm stack add` | Add a branch on top of the stack | local-write |
+| `ghm stack checkout` | Check out a stack by stack number, pull request or branch | local-write |
+| `ghm stack down` | Move down the stack, toward the trunk | local-write |
+| `ghm stack init` | Start a stack of branches | local-write |
 | `ghm stack merge` | Merge a stack up to a pull request | irreversible |
+| `ghm stack up` | Move up the stack, away from the trunk | local-write |
+| `ghm stack view` | Show the stack and the state of its pull requests | read |
 | `ghm status` | Show the issues, pull requests and mentions that concern you, across repositories | read |
 | `ghm wait ci` | Wait for the CI checks of a pull request to finish | read |
 | `ghm wait mergeable` | Wait for a pull request to become mergeable | read |
