@@ -27,6 +27,7 @@ archives:
     wrap_in_directory: true
     files:
       - README.md
+      - LICENSE
 
 checksum:
   name_template: checksums.txt
