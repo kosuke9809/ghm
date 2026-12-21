@@ -30,7 +30,8 @@ func newStack(a *app) *cobra.Command {
 			"them. One command changes them at a time: another one that is changing them makes a command wait a few " +
 			"seconds, and then exit 9 with kind locked.",
 	}
-	cmd.AddCommand(newStackInit(a), newStackAdd(a), newStackView(a), newStackMove(a, 1), newStackMove(a, -1), newStackCheckout(a), newStackMerge(a))
+	cmd.AddCommand(newStackInit(a), newStackAdd(a), newStackView(a), newStackMove(a, 1), newStackMove(a, -1), newStackCheckout(a), newStackMerge(a),
+		newStackSubmit(a), newStackPush(a), newStackUnstack(a))
 	return cmd
 }
 
@@ -78,6 +79,10 @@ type stacksWrite struct {
 }
 
 func (w stacksWrite) print(out io.Writer) error {
+	if len(w.Stacks) == 0 {
+		_, err := fmt.Fprintf(out, "write the stacks to %s: none left\n", w.File)
+		return err
+	}
 	_, err := fmt.Fprintf(out, "write the stacks to %s:\n  %s\n", w.File, strings.Join(w.Stacks, "\n  "))
 	return err
 }

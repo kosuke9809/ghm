@@ -135,7 +135,9 @@ func (a *app) viewStack(ctx context.Context) (stackView, error) {
 // stackPR is the pull request of a branch of a stack, as GraphQL gives it.
 type stackPR struct {
 	viewPR
-	IsInMergeQueue bool `json:"isInMergeQueue"`
+	IsInMergeQueue bool   `json:"isInMergeQueue"`
+	ID             string `json:"id"`
+	BaseRefName    string `json:"baseRefName"`
 }
 
 // viewPR is a pull request as stack view --json shows it.
@@ -146,7 +148,7 @@ type viewPR struct {
 	IsDraft bool   `json:"isDraft"`
 }
 
-const stackPRFields = "number url state isDraft isInMergeQueue"
+const stackPRFields = "number url state isDraft isInMergeQueue id baseRefName"
 
 // stackPRs finds the pull request of each branch of s on the base repository:
 // the one recorded for it, or else the newest one from it, an open one first,

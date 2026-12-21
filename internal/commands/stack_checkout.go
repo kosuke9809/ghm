@@ -169,9 +169,7 @@ func stackOfPR(ctx context.Context, api *ghclient.Conditional, base repo.Repo, n
 	var stacks []*github.PullRequestStackMinimal
 	err := api.Get(ctx, fmt.Sprintf("repos/%s/stacks?pull_request=%d", base, n), &stacks)
 	if isStatus(err, http.StatusNotFound) {
-		return nil, "", &output.Error{Code: output.Unmet, Kind: "stacks_unavailable",
-			Message: fmt.Sprintf("%s has no stacks of pull requests", base),
-			Hint:    "stacked pull requests are not available for this repository"}
+		return nil, "", stacksUnavailable(base)
 	}
 	if err != nil || len(stacks) == 0 {
 		return nil, "", err
@@ -182,6 +180,11 @@ func stackOfPR(ctx context.Context, api *ghclient.Conditional, base repo.Repo, n
 		}
 	}
 	return nil, "", fmt.Errorf("GitHub lists stack #%d for pull request #%d, which it does not hold", stacks[0].Number, n)
+}
+
+func stacksUnavailable(base repo.Repo) error {
+	return &output.Error{Code: output.Unmet, Kind: "stacks_unavailable", Message: fmt.Sprintf("%s has no stacks of pull requests", base),
+		Hint: "stacked pull requests are not available for this repository"}
 }
 
 // topUnmerged is the branch of the top pull request of s that is not merged,

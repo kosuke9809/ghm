@@ -441,12 +441,17 @@ func fill(ctx context.Context, baseRef, headRef string) (title, body string, err
 	for _, commit := range slices.Backward(commits) {
 		fmt.Fprintf(&b, "- **%s**\n", commit.Title)
 	}
+	return humanize(headRef), b.String(), nil
+}
+
+// humanize is a branch name as a title: hyphens and underscores become spaces.
+func humanize(branch string) string {
 	return strings.Map(func(r rune) rune {
 		if r == '-' || r == '_' {
 			return ' '
 		}
 		return r
-	}, headRef), b.String(), nil
+	}, branch)
 }
 
 // template reads the body template: explicit, else configured, both relative

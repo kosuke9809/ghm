@@ -51,8 +51,10 @@ func TestSkillNamesOnlyCommandsThatExist(t *testing.T) {
 	if _, ok := commandsIn(root, s.skill); !ok {
 		t.Errorf("the skill names a command that ghm does not have")
 	}
-	if strings.Contains(s.skill, "stack submit") {
-		t.Errorf("the skill names stack submit, which is not built")
+	for _, r := range hiddenRecipes(root) {
+		if strings.Contains(s.skill, r) {
+			t.Errorf("the skill has the recipe %q, whose commands ghm lacks", r)
+		}
 	}
 }
 

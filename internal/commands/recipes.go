@@ -35,7 +35,7 @@ var recipes = []recipe{
 	{"Fix a pull request in a stack", []string{
 		"`ghm pr context --json`",
 		"Fix what it lists and commit",
-		"`ghm pr sync`",
+		"`ghm stack rebase`",
 		"`ghm stack submit`",
 	}},
 }

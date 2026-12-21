@@ -9,6 +9,8 @@ type ghCommand struct {
 	note string
 }
 
+const pushNote = "Leases on what the clone last saw, without fetching."
+
 const checksExit = "Exits 8, not 1, when a check failed, and 10, not 8, while one is pending."
 
 // ghCommands holds every command of ghm, by its path without "ghm". A
@@ -55,6 +57,9 @@ var ghCommands = map[string]ghCommand{
 	"stack down":       {"stack down", ""},
 	"stack init":       {"stack init", "Turns on rerere without asking."},
 	"stack merge":      {"stack merge", "Takes a pull request (number, URL or branch) or a stack number, never the current stack, and a method instead of the last one used."},
+	"stack push":       {"stack push", pushNote},
+	"stack submit":     {"stack submit", pushNote + " Never opens an editor."},
+	"stack unstack":    {"stack unstack", ""},
 	"stack up":         {"stack up", ""},
 	"stack view":       {"stack view", ""},
 	"status":           {"status", ""},

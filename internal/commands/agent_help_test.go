@@ -222,8 +222,8 @@ func TestRecipeAppearsOnceItsCommandsExist(t *testing.T) {
 	if has(root) {
 		t.Skip("ghm has every command of the recipe already")
 	}
+	addCommand(root, "stack rebase")
 	addCommand(root, "stack submit")
-	addCommand(root, "pr sync")
 
 	if !has(root) {
 		t.Errorf("%q is missing with every command it uses", stacked)
@@ -251,9 +251,22 @@ func TestAgentHelpNamesOnlyCommandsThatExist(t *testing.T) {
 	if _, ok := commandsIn(newRoot(&app{}), stdout); !ok {
 		t.Errorf("agent-help names a command that ghm does not have")
 	}
-	if strings.Contains(stdout, "stack submit") {
-		t.Errorf("agent-help names stack submit, which is not built")
+	for _, r := range hiddenRecipes(newRoot(&app{})) {
+		if strings.Contains(stdout, r) {
+			t.Errorf("agent-help has the recipe %q, whose commands ghm lacks", r)
+		}
 	}
+}
+
+// hiddenRecipes are the names of the recipes that root lacks a command of.
+func hiddenRecipes(root *cobra.Command) []string {
+	var hidden []string
+	for _, r := range recipes {
+		if !slices.ContainsFunc(recipesOf(root), func(shown recipe) bool { return shown.Name == r.Name }) {
+			hidden = append(hidden, r.Name)
+		}
+	}
+	return hidden
 }
 
 func TestEveryCommandSaysWhatItIsInGH(t *testing.T) {
