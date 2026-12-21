@@ -84,6 +84,7 @@ go build -o ghm ./cmd/ghm
 | `ghm search issues` | Search issues across GitHub | read |
 | `ghm search prs` | Search pull requests across GitHub | read |
 | `ghm skill export` | Print a SKILL.md for Claude Code that teaches ghm | read |
+| `ghm stack merge` | Merge a stack up to a pull request | irreversible |
 | `ghm status` | Show the issues, pull requests and mentions that concern you, across repositories | read |
 | `ghm wait ci` | Wait for the CI checks of a pull request to finish | read |
 | `ghm wait mergeable` | Wait for a pull request to become mergeable | read |

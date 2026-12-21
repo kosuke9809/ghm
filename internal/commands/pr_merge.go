@@ -309,23 +309,31 @@ func newPRMerge(a *app) *cobra.Command {
 			return output.UsageError("a pull request is required with -R", "pass its number, URL or branch")
 		}
 		run := &prMerge{app: a, flags: f, json: out.JSON()}
-		err := run.run(cmd.Context(), arg)
-		// A timeout ends with an error too, and leaves a merge running.
-		if a.dryRun || run.result.state == "" {
-			return err
-		}
-		return errors.Join(out.Print(a.io, run.result), err)
+		return run.runAndPrint(cmd.Context(), out, arg)
 	}
 	return cmd
 }
 
-// prMerge is one run of pr merge.
+// prMerge is one run of pr merge, or of stack merge when stack is set.
 type prMerge struct {
 	*app
-	flags  prMergeFlags
-	json   bool
+	flags prMergeFlags
+	json  bool
+	// stack requires the pull request to be in a GitHub stack, and lets a
+	// number name a stack.
+	stack  bool
 	m      merging
 	result mergeResult
+}
+
+// runAndPrint runs p and prints its result. A timeout ends with an error
+// next to the result, and leaves the merge running.
+func (p *prMerge) runAndPrint(ctx context.Context, out *output.Object[mergeResult], arg string) error {
+	err := p.run(ctx, arg)
+	if p.dryRun || p.result.state == "" {
+		return err
+	}
+	return errors.Join(out.Print(p.io, p.result), err)
 }
 
 // warn adds a warning to the result. A person gets it on stderr too, before any
@@ -347,16 +355,13 @@ func (p *prMerge) run(ctx context.Context, arg string) error {
 	if err != nil {
 		return err
 	}
-	for try := 1; ; try++ {
-		if p.m, err = t.readMerging(ctx); err != nil {
-			return err
-		}
-		if !p.m.unknown() || try == stateTries {
-			break
-		}
-		if err := p.cfg.Clock.Sleep(ctx, time.Second); err != nil {
-			return err
-		}
+	if p.stack {
+		err = p.readStack(ctx, t, arg)
+	} else {
+		err = p.read(ctx, t)
+	}
+	if err != nil {
+		return err
 	}
 	pr := p.m.pr()
 	p.result = mergeResult{base: p.m.into, deleted: deletedBranches{}, warnings: []string{}}
@@ -389,6 +394,19 @@ func (p *prMerge) run(ctx context.Context, arg string) error {
 		}
 	}
 	return p.merge(ctx)
+}
+
+// read reads what merging t would do.
+func (p *prMerge) read(ctx context.Context, t prTarget) error {
+	for try := 1; ; try++ {
+		var err error
+		if p.m, err = t.readMerging(ctx); err != nil || !p.m.unknown() || try == stateTries {
+			return err
+		}
+		if err := p.cfg.Clock.Sleep(ctx, time.Second); err != nil {
+			return err
+		}
+	}
 }
 
 // merge merges a pull request that is not merged yet, or leaves it to GitHub to

@@ -50,6 +50,7 @@ var ghCommands = map[string]ghCommand{
 	"search issues":    {"search issues", "Lists 20 by default, not 30."},
 	"search prs":       {"search prs", "Lists 20 by default, not 30."},
 	"skill export":     {},
+	"stack merge":      {"stack merge", "Takes a pull request (number, URL or branch) or a stack number, never the current stack. Needs --yes without a terminal, and a method instead of the last one used."},
 	"status":           {"status", ""},
 	"wait ci":          {},
 	"wait mergeable":   {},
