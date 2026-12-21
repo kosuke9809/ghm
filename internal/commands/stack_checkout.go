@@ -28,8 +28,8 @@ func newStackCheckout(a *app) *cobra.Command {
 			"to the branch of that pull request, or for a stack number to the top unmerged one. A local stack with the same " +
 			"branches, or with GitHub's more on top, takes GitHub's number and branches. With --print-path, print only the " +
 			"path of the worktree that has the branch, switching this one when none has it.\n\n" +
-			"Exits 9 when the local stack and GitHub's each have branches that the other lacks, or when another worktree " +
-			"has the branch without --print-path; 5 when nothing matches.",
+			"Exits 9 when the local stack and GitHub's diverge, or another worktree has the branch (without --print-path); 5 " +
+			"when nothing matches.",
 		Example: "  ghm stack checkout 7\n  ghm stack checkout https://github.com/owner/repo/pull/42\n" +
 			"  ghm stack checkout feature-auth\n  cd \"$(ghm stack checkout 42 --print-path)\"",
 		Args:        cobra.ExactArgs(1),
@@ -169,9 +169,7 @@ func stackOfPR(ctx context.Context, api *ghclient.Conditional, base repo.Repo, n
 	var stacks []*github.PullRequestStackMinimal
 	err := api.Get(ctx, fmt.Sprintf("repos/%s/stacks?pull_request=%d", base, n), &stacks)
 	if isStatus(err, http.StatusNotFound) {
-		return nil, "", &output.Error{Code: output.Unmet, Kind: "stacks_unavailable",
-			Message: fmt.Sprintf("%s has no stacks of pull requests", base),
-			Hint:    "stacked pull requests are not available for this repository"}
+		return nil, "", stacksUnavailable(base)
 	}
 	if err != nil || len(stacks) == 0 {
 		return nil, "", err
@@ -182,6 +180,11 @@ func stackOfPR(ctx context.Context, api *ghclient.Conditional, base repo.Repo, n
 		}
 	}
 	return nil, "", fmt.Errorf("GitHub lists stack #%d for pull request #%d, which it does not hold", stacks[0].Number, n)
+}
+
+func stacksUnavailable(base repo.Repo) error {
+	return &output.Error{Code: output.Unmet, Kind: "stacks_unavailable", Message: fmt.Sprintf("%s has no stacks of pull requests", base),
+		Hint: "stacked pull requests are not available for this repository"}
 }
 
 // topUnmerged is the branch of the top pull request of s that is not merged,

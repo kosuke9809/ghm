@@ -58,7 +58,7 @@ var ExitCodes = []struct {
 	{CIFailed, "CI failed"},
 	{Unmet, "a condition was not met"},
 	{Pending, "checks have not finished yet"},
-	{Timeout, "timed out waiting"},
+	{Timeout, "timed out waiting; the state so far is on stdout, and the same command waits on"},
 }
 
 // Error is a failure as the user sees it. Kind is finer than Code, such as

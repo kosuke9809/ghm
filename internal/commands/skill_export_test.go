@@ -21,7 +21,7 @@ func TestSkillExportPrintsASkillAndPermissions(t *testing.T) {
 	if description := strings.TrimPrefix(front, "name: ghm\ndescription: "); len(description) > 1536 || strings.ContainsAny(description, "<>") {
 		t.Errorf("Claude Code cuts a description at 1,536 characters and escapes angle brackets: %q", description)
 	}
-	if !strings.Contains(body, "ghm 1.2.3, schema_version 1") || !strings.Contains(body, "| 124 | timed out waiting |") {
+	if !strings.Contains(body, "ghm 1.2.3, schema_version 1") || !strings.Contains(body, "| 124 | timed out waiting; the state so far is on stdout") {
 		t.Errorf("the skill lacks the version or the exit codes:\n%s", body)
 	}
 	var settings struct{ Permissions permissions }
@@ -51,8 +51,10 @@ func TestSkillNamesOnlyCommandsThatExist(t *testing.T) {
 	if _, ok := commandsIn(root, s.skill); !ok {
 		t.Errorf("the skill names a command that ghm does not have")
 	}
-	if strings.Contains(s.skill, "stack submit") {
-		t.Errorf("the skill names stack submit, which is not built")
+	for _, r := range hiddenRecipes(root) {
+		if strings.Contains(s.skill, r) {
+			t.Errorf("the skill has the recipe %q, whose commands ghm lacks", r)
+		}
 	}
 }
 

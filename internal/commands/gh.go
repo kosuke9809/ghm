@@ -9,6 +9,8 @@ type ghCommand struct {
 	note string
 }
 
+const pushNote = "Leases on what the clone last saw, without fetching."
+
 const checksExit = "Exits 8, not 1, when a check failed, and 10, not 8, while one is pending."
 
 // ghCommands holds every command of ghm, by its path without "ghm". A
@@ -20,7 +22,7 @@ var ghCommands = map[string]ghCommand{
 	"ci logs":          {"run view --log-failed", "Prints only the part of each failed job's log that says why."},
 	"ci rerun":         {"run rerun --failed", "Takes a pull request instead of a run ID."},
 	"ci status":        {"pr checks", checksExit},
-	"ci watch":         {"pr checks --watch", "Exits 8, not 1, when a check failed, and 9 when the pull request has conflicts."},
+	"ci watch":         {"pr checks --watch", "Exits 8, not 1, when a check failed."},
 	"doctor":           {},
 	"issue comment":    {"issue comment", ""},
 	"issue list":       {"issue list", "Lists 20 by default, not 30."},
@@ -28,7 +30,7 @@ var ghCommands = map[string]ghCommand{
 	"pr checkout":      {"pr checkout", ""},
 	"pr checks":        {"pr checks", checksExit},
 	"pr context":       {},
-	"pr create":        {"pr create", "Returns the open pull request of the branch with existing: true instead of failing; a different --base exits 9. Never pushes."},
+	"pr create":        {"pr create", "Returns the open pull request of the branch instead of failing. Never pushes."},
 	"pr diff":          {"pr diff", ""},
 	"pr list":          {"pr list", "Lists 20 by default, not 30."},
 	"pr merge":         {"pr merge", "Needs --yes without a terminal. Exits 8, 9 or 10 with the reason when nothing merged."},
@@ -54,7 +56,10 @@ var ghCommands = map[string]ghCommand{
 	"stack checkout":   {"stack checkout", ""},
 	"stack down":       {"stack down", ""},
 	"stack init":       {"stack init", "Turns on rerere without asking."},
-	"stack merge":      {"stack merge", "Takes a pull request (number, URL or branch) or a stack number, never the current stack. Needs --yes without a terminal, and a method instead of the last one used."},
+	"stack merge":      {"stack merge", "Takes a pull request (number, URL or branch) or a stack number, never the current stack, and a method instead of the last one used."},
+	"stack push":       {"stack push", pushNote},
+	"stack submit":     {"stack submit", pushNote + " Never opens an editor."},
+	"stack unstack":    {"stack unstack", ""},
 	"stack up":         {"stack up", ""},
 	"stack view":       {"stack view", ""},
 	"status":           {"status", ""},

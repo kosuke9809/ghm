@@ -57,7 +57,7 @@ func newWaitCI(a *app) *cobra.Command {
 			"the new head commit.\n\n" +
 			"Exits 0 when every check passed or was skipped, or no check appeared within --grace (no_checks is true " +
 			"then); 8 as soon as one failed or was cancelled; 9 when the pull request has conflicts, for which GitHub " +
-			"starts no CI; and 124 at --timeout, with the state so far on stdout. After 124, run the same command again.\n\n" +
+			"starts no CI; and 124 at --timeout.\n\n" +
 			"After a push, checks appear one by one over some seconds. So a pass counts only --grace after the pull " +
 			"request last changed, or after the wait first saw its head commit, whichever is earlier. Until then the " +
 			"state is pending. A failure needs no such time. Neither counts while the pull request's branch has a newer " +

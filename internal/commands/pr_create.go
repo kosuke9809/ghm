@@ -60,12 +60,11 @@ func newPRCreate(a *app) *cobra.Command {
 		Use:   "create",
 		Short: "Create a pull request, or return the open one for the branch",
 		Long: "Create a pull request from the current branch, or from --head, into --base or the default branch.\n\n" +
-			"ghm never pushes. The branch must be on the work repository, where git push sends it, " +
-			"with every local commit; otherwise ghm exits 2 and says what to push.\n\n" +
-			"When an open pull request for the branch exists, return it with existing: true instead of failing. " +
-			"Its title, body, base and draft state stay as they are; the ones that differ from the flags are listed " +
-			"in mismatches and warned about, and a different --base exits 9. The reviewers, labels, assignees and " +
-			"milestone it lacks are added.\n\n" +
+			"ghm never pushes: without the branch and all its commits on the work repository, where git push sends it, it " +
+			"exits 2 and says what to push.\n\n" +
+			"An open pull request of the branch is returned with existing: true instead. Its title, body, base and draft " +
+			"state stay; those that differ from the flags are in mismatches, and a different --base exits 9. The " +
+			"reviewers, labels, assignees and milestone it lacks are added.\n\n" +
 			"Without --body, --body-file or --fill, the body is --template, else pr.template from the config, " +
 			"else .github/pull_request_template.md. --closes adds \"Closes #N\" lines. --reviewer copilot asks " +
 			"Copilot for a review. pr.reviewers and pr.labels from the config are added to the flags. A reviewer, " +
@@ -442,12 +441,17 @@ func fill(ctx context.Context, baseRef, headRef string) (title, body string, err
 	for _, commit := range slices.Backward(commits) {
 		fmt.Fprintf(&b, "- **%s**\n", commit.Title)
 	}
+	return humanize(headRef), b.String(), nil
+}
+
+// humanize is a branch name as a title: hyphens and underscores become spaces.
+func humanize(branch string) string {
 	return strings.Map(func(r rune) rune {
 		if r == '-' || r == '_' {
 			return ' '
 		}
 		return r
-	}, headRef), b.String(), nil
+	}, branch)
 }
 
 // template reads the body template: explicit, else configured, both relative

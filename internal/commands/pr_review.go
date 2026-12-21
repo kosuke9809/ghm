@@ -53,7 +53,7 @@ func newPRReview(a *app) *cobra.Command {
 		Long: "Submit a review of a pull request and print the review's URL. Without an argument, review the pull request " +
 			"whose head is the current branch.\n\n" +
 			"Pass one of --approve, --request-changes and --comment. The last two need --body or --body-file. " +
-			"At a terminal, ghm asks for what is missing; without one, it exits 2.\n\n" +
+			"At a terminal, ghm asks for what is missing.\n\n" +
 			"The review names the commit that was the pull request's head when ghm started, and ghm prints it. A push after " +
 			"that is not part of the review. A push between your reading the changes and running ghm is, so compare the " +
 			"commit with the one you read.\n\n" +

@@ -98,10 +98,10 @@ func TestAgentHelpSaysWhatExitCodesMean(t *testing.T) {
 		exits[c.Command] = c.Exits
 	}
 	for name, want := range map[string]string{
-		"ci status":     "10 while any is still pending",
-		"wait ci":       "124 at --timeout",
-		"pr create":     "a different --base exits 9",
-		"issue comment": "Without --body or --body-file, ask for one line of text at the terminal. Without a terminal, exit 2.",
+		"ci status": "10 while any is still pending",
+		"wait ci":   "124 at --timeout",
+		"pr create": "a different --base exits 9",
+		"pr ready":  "A pull request that is in the wanted state already is left as it is, and that is a success. A closed or merged one exits 9.",
 	} {
 		if !strings.Contains(exits[name], want) {
 			t.Errorf("%s: exits %q, want it to say %q", name, exits[name], want)
@@ -222,8 +222,8 @@ func TestRecipeAppearsOnceItsCommandsExist(t *testing.T) {
 	if has(root) {
 		t.Skip("ghm has every command of the recipe already")
 	}
+	addCommand(root, "stack rebase")
 	addCommand(root, "stack submit")
-	addCommand(root, "pr sync")
 
 	if !has(root) {
 		t.Errorf("%q is missing with every command it uses", stacked)
@@ -251,9 +251,22 @@ func TestAgentHelpNamesOnlyCommandsThatExist(t *testing.T) {
 	if _, ok := commandsIn(newRoot(&app{}), stdout); !ok {
 		t.Errorf("agent-help names a command that ghm does not have")
 	}
-	if strings.Contains(stdout, "stack submit") {
-		t.Errorf("agent-help names stack submit, which is not built")
+	for _, r := range hiddenRecipes(newRoot(&app{})) {
+		if strings.Contains(stdout, r) {
+			t.Errorf("agent-help has the recipe %q, whose commands ghm lacks", r)
+		}
 	}
+}
+
+// hiddenRecipes are the names of the recipes that root lacks a command of.
+func hiddenRecipes(root *cobra.Command) []string {
+	var hidden []string
+	for _, r := range recipes {
+		if !slices.ContainsFunc(recipesOf(root), func(shown recipe) bool { return shown.Name == r.Name }) {
+			hidden = append(hidden, r.Name)
+		}
+	}
+	return hidden
 }
 
 func TestEveryCommandSaysWhatItIsInGH(t *testing.T) {

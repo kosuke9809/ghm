@@ -212,9 +212,8 @@ func newWaitReview(a *app) *cobra.Command {
 			"and requested also covers whoever was asked then and has reviewed by now. A review that only comments, with no " +
 			"text of its own, does not count, because a reply to a thread looks the same.\n\n" +
 			"Exits 0 when everyone waited for has approved or commented; 9 as soon as one requested changes; 2 when there " +
-			"is no one to wait for; and 124 at --timeout, with the state so far on stdout. After 124, run the same " +
-			"command again with the --since that the hint gives, also in the JSON field since. A review submitted between " +
-			"the two runs then counts.",
+			"is no one to wait for; and 124 at --timeout. Then run it again with the --since that the hint gives (JSON " +
+			"field since), so that a review in between counts.",
 		Example: "  ghm wait review --from copilot --timeout 9m\n" +
 			"  ghm wait review --from copilot --timeout 9m --since 2026-01-02T15:04:05Z\n" +
 			"  ghm wait review 123 --from octocat --timeout 9m\n" +

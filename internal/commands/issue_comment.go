@@ -27,7 +27,7 @@ func newIssueComment(a *app) *cobra.Command {
 		Short: "Add a comment to an issue or pull request",
 		Long: "Add a comment to an issue, or to the conversation of a pull request, and print the comment's URL. " +
 			"To answer a review comment, use `ghm review comments` to find its thread.\n\n" +
-			"Without --body or --body-file, ask for one line of text at the terminal. Without a terminal, exit 2.\n\n" +
+			"Without --body or --body-file, ask for one line of text at the terminal.\n\n" +
 			"Each run adds a comment, even when the same text is there already.",
 		Example: "  ghm issue comment 123 --body \"Fixed in v1.2\"\n" +
 			"  ghm issue comment 123 --body-file notes.md\n" +

@@ -61,14 +61,14 @@ type stackView struct {
 // viewBranch is a branch as stack view --json shows it, with the names that
 // gh stack view --json gives.
 type viewBranch struct {
-	Name        string   `json:"name"`
-	Head        string   `json:"head,omitempty"`
-	Base        string   `json:"base,omitempty"`
-	IsCurrent   bool     `json:"isCurrent"`
-	IsMerged    bool     `json:"isMerged"`
-	IsQueued    bool     `json:"isQueued"`
-	NeedsRebase bool     `json:"needsRebase"`
-	PR          *stackPR `json:"pr,omitempty"`
+	Name        string  `json:"name"`
+	Head        string  `json:"head,omitempty"`
+	Base        string  `json:"base,omitempty"`
+	IsCurrent   bool    `json:"isCurrent"`
+	IsMerged    bool    `json:"isMerged"`
+	IsQueued    bool    `json:"isQueued"`
+	NeedsRebase bool    `json:"needsRebase"`
+	PR          *viewPR `json:"pr,omitempty"`
 	tip         repo.Tip
 }
 
@@ -122,7 +122,7 @@ func (a *app) viewStack(ctx context.Context) (stackView, error) {
 		vb := viewBranch{Name: b.Name, Head: tips[b.Name].OID, Base: b.Base, IsCurrent: b.Name == current, IsMerged: b.Merged,
 			IsQueued: ok && pr.IsInMergeQueue, tip: tips[b.Name]}
 		if ok {
-			vb.PR = &pr
+			vb.PR = &pr.viewPR
 		}
 		if below := tips[v.stack.Below(i)].OID; !b.Merged && vb.Head != "" && below != "" {
 			vb.NeedsRebase = !repo.IsAncestor(ctx, below, vb.Head)
@@ -132,16 +132,23 @@ func (a *app) viewStack(ctx context.Context) (stackView, error) {
 	return v, nil
 }
 
-// stackPR is the pull request of a branch of a stack.
+// stackPR is the pull request of a branch of a stack, as GraphQL gives it.
 type stackPR struct {
-	Number         int    `json:"number"`
-	URL            string `json:"url"`
-	State          string `json:"state"`
-	IsDraft        bool   `json:"isDraft"`
-	IsInMergeQueue bool   `json:"-"`
+	viewPR
+	IsInMergeQueue bool   `json:"isInMergeQueue"`
+	ID             string `json:"id"`
+	BaseRefName    string `json:"baseRefName"`
 }
 
-const stackPRFields = "number url state isDraft isInMergeQueue"
+// viewPR is a pull request as stack view --json shows it.
+type viewPR struct {
+	Number  int    `json:"number"`
+	URL     string `json:"url"`
+	State   string `json:"state"`
+	IsDraft bool   `json:"isDraft"`
+}
+
+const stackPRFields = "number url state isDraft isInMergeQueue id baseRefName"
 
 // stackPRs finds the pull request of each branch of s on the base repository:
 // the one recorded for it, or else the newest one from it, an open one first,

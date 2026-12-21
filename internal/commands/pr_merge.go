@@ -260,9 +260,9 @@ func newPRMerge(a *app) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "merge [<number> | <url> | <branch>]",
 		Short: "Merge a pull request",
-		Long: "Merge a pull request. Without an argument, merge the one whose head is the current branch; with -R, an argument is " +
-			"required. Without --merge, --squash or --rebase, ask at the terminal which of the repository's methods to use, and " +
-			"without a terminal exit 2.\n\n" +
+		Long: "Merge a pull request. Without --merge, --squash or --rebase, ask at the terminal which of the repository's methods " +
+			"to use, and without a terminal exit 2. Without an argument, merge the one whose head is the current branch; with " +
+			"-R, an argument is required.\n\n" +
 			"A pull request in a GitHub stack merges together with every open one below it, all of them or none. The question, " +
 			"--dry-run and the result name each pull request that merges. GitHub does this in the background, and ghm waits up to " +
 			"90 seconds for it. After that it exits 124 with state pending, and the same command waits on. --subject and --body " +

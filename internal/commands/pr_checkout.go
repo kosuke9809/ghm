@@ -25,8 +25,8 @@ func newPRCheckout(a *app) *cobra.Command {
 			"the default branch. A branch that exists already only moves forward. When it has commits of its own and the " +
 			"pull request has others, or when it follows another branch or pull request, ghm leaves it as it is and exits 9. " +
 			"--force resets it to the pull request, and says how to get its commits back.\n\n" +
-			"Uncommitted changes are never overwritten, with --force or without, and neither are ignored files: when they " +
-			"are in the way, ghm changes nothing and exits 9. --dry-run does not fetch, so it cannot tell that.",
+			"Uncommitted changes and ignored files are never overwritten, even with --force: ghm changes nothing and exits 9. " +
+			"--dry-run does not fetch, so it cannot tell that.",
 		Example: "  ghm pr checkout 123\n" +
 			"  ghm pr checkout https://github.com/owner/repo/pull/123\n" +
 			"  ghm pr checkout 123 --branch review-123\n" +
