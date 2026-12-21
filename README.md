@@ -90,7 +90,9 @@ go build -o ghm ./cmd/ghm
 | `ghm stack init` | Start a stack of branches | local-write |
 | `ghm stack merge` | Merge a stack up to a pull request | irreversible |
 | `ghm stack push` | Push the branches of the stack | remote-write |
+| `ghm stack rebase` | Rebase the stack's branches onto each other, without pushing | local-write |
 | `ghm stack submit` | Push the stack and make its pull requests and GitHub stack | remote-write |
+| `ghm stack sync` | Take the trunk's changes into the stack, and push every branch | remote-write |
 | `ghm stack unstack` | Unstack a stack on GitHub and forget it here | irreversible; local-write with `--local` |
 | `ghm stack up` | Move up the stack, away from the trunk | local-write |
 | `ghm stack view` | Show the stack and the state of its pull requests | read |

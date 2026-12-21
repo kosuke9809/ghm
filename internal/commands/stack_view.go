@@ -138,6 +138,7 @@ type stackPR struct {
 	IsInMergeQueue bool   `json:"isInMergeQueue"`
 	ID             string `json:"id"`
 	BaseRefName    string `json:"baseRefName"`
+	HeadRefOid     string `json:"headRefOid"`
 }
 
 // viewPR is a pull request as stack view --json shows it.
@@ -148,7 +149,7 @@ type viewPR struct {
 	IsDraft bool   `json:"isDraft"`
 }
 
-const stackPRFields = "number url state isDraft isInMergeQueue id baseRefName"
+const stackPRFields = "number url state isDraft isInMergeQueue id baseRefName headRefOid"
 
 // stackPRs finds the pull request of each branch of s on the base repository:
 // the one recorded for it, or else the newest one from it, an open one first,
