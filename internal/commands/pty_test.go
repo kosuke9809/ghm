@@ -36,9 +36,9 @@ func init() {
 	}
 }
 
-// atTerminal runs ghm with a pseudo-terminal as its stdin, stdout and stderr,
-// types input there, and returns every byte that reached the terminal.
-func atTerminal(t *testing.T, apiURL, input string, args ...string) string {
+// atTerminal runs ghm with a pseudo-terminal of the kind term as its stdin,
+// stdout and stderr, and returns every byte that reached the terminal.
+func atTerminal(t *testing.T, apiURL, term string, args ...string) string {
 	t.Helper()
 	master, terminal, err := pty.Open()
 	if err != nil {
@@ -49,7 +49,7 @@ func atTerminal(t *testing.T, apiURL, input string, args ...string) string {
 		t.Fatal(err)
 	}
 	cmd := exec.CommandContext(t.Context(), os.Args[0], args...)
-	cmd.Env = append(os.Environ(), ptyAPI+"="+apiURL, "TERM=xterm-256color")
+	cmd.Env = append(os.Environ(), ptyAPI+"="+apiURL, "TERM="+term)
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = terminal, terminal, terminal
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true, Setctty: true}
 	if err := cmd.Start(); err != nil {
@@ -62,9 +62,6 @@ func atTerminal(t *testing.T, apiURL, input string, args ...string) string {
 		_, _ = io.Copy(&seen, master)
 		close(read)
 	}()
-	if _, err := io.WriteString(master, input); err != nil {
-		t.Fatal(err)
-	}
 	_ = cmd.Wait()
 	// Only once ghm has ended, since macOS drops what is unread when the last
 	// one closes the terminal.
@@ -134,7 +131,7 @@ var lineEnds = regexp.MustCompile(`\r+\n`)
 
 func requireHarmless(t *testing.T, seen string) {
 	t.Helper()
-	if !strings.Contains(seen, "evil") {
+	if !strings.Contains(seen, "owned") {
 		t.Errorf("the hostile text did not get there, so this shows nothing:\n%q", seen)
 	}
 	if !utf8.ValidString(seen) {
@@ -179,7 +176,7 @@ func TestNothingThatOthersWroteControlsTheTerminal(t *testing.T) {
 		t.Run(tt.args, func(t *testing.T) {
 			githubRepo(t)
 
-			requireHarmless(t, atTerminal(t, hostileProxy(t, tt.api(t)), "", strings.Fields(tt.args)...))
+			requireHarmless(t, atTerminal(t, hostileProxy(t, tt.api(t)), "xterm-256color", strings.Fields(tt.args)...))
 		})
 	}
 }
