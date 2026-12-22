@@ -123,8 +123,8 @@ func hostileProxy(t *testing.T, api string) string {
 }
 
 // ownSequences are those that ghm itself writes: the colors of pr diff, and
-// the screen of ci watch.
-var ownSequences = regexp.MustCompile(`\x1b\[(1;37|32|31)?m|\x1b\[\?1049[hl]|\x1b\[H\x1b\[J`)
+// the screens of ci watch and wait.
+var ownSequences = regexp.MustCompile(`\x1b\[(1;37|32|31)?m|\x1b\[\?1049[hl]|\x1b\[H\x1b\[J|\r\x1b\[J(\x1b\[\?7l)?|\x1b\[\?7h\x1b\[\d+A\r`)
 
 // lineEnds are "\n" and "\r\n" with the "\r" that a terminal adds.
 var lineEnds = regexp.MustCompile(`\r+\n`)
@@ -155,6 +155,9 @@ func TestNothingThatOthersWroteControlsTheTerminal(t *testing.T) {
 		return graphQL(t, func(gqlCall) string { return gqlError("FORBIDDEN") }).URL
 	}
 	checks := func(t *testing.T) string { return checksAPI(t, jobCheck("test", "FAILURE", 1)).URL }
+	waiting := func(t *testing.T) string {
+		return waitAPI(t, &fakeClock{}, change{0, headIs(newSHA)}, change{0, ci(newSHA, "in_progress", check("test", "in_progress", ""))}).URL
+	}
 	contextOf7 := func(t *testing.T) string {
 		return contextAPI(t, contextWorld{body: "Because.", files: []string{changedFileJSON("a.go", "modified", "@@")},
 			threads: []string{reviewThread("T1", false)}}).api.URL
@@ -171,6 +174,7 @@ func TestNothingThatOthersWroteControlsTheTerminal(t *testing.T) {
 		{diff, "pr diff 7 --color never"},
 		{checks, "ci status 7"},
 		{contextOf7, "pr context 7 --diff"},
+		{waiting, "wait ci 7 --timeout 1s"},
 		{refusal, "pr view 7"},
 	} {
 		t.Run(tt.args, func(t *testing.T) {
@@ -178,5 +182,16 @@ func TestNothingThatOthersWroteControlsTheTerminal(t *testing.T) {
 
 			requireHarmless(t, atTerminal(t, hostileProxy(t, tt.api(t)), "xterm-256color", strings.Fields(tt.args)...))
 		})
+	}
+}
+
+func TestWaitDoesNotRedrawADumbTerminal(t *testing.T) {
+	githubRepo(t)
+	api := waitAPI(t, &fakeClock{}, change{0, headIs(newSHA)}, change{0, ci(newSHA, "in_progress", check("test", "in_progress", ""))})
+
+	seen := atTerminal(t, api.URL, "dumb", "wait", "ci", "7", "--timeout", "1s")
+
+	if strings.Contains(seen, "\x1b") || !strings.HasPrefix(seen, "2222222 pending (1 pending)\r\n") {
+		t.Errorf("got %q", seen)
 	}
 }
