@@ -1,0 +1,13 @@
+=== TestStackNavigationRefuses
+$ ghm stack down x --json
+exit 2
+2| {"error":{"code":2,"kind":"usage","message":"\"x\" is not a number of branches","hint":"pass a whole number from 1 up"}}
+
+=== TestStackUpAndDownSkipMergedBranches
+$ ghm stack down --json
+exit 0
+1| {"branch":"a","moved":0,"worktree":"/tmp/test/work"}
+
+$ ghm stack down 2 --json
+exit 0
+1| {"branch":"a","moved":-3,"worktree":"/tmp/test/work"}

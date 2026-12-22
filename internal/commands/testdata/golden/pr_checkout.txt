@@ -1,0 +1,638 @@
+=== TestPRCheckoutDetach
+$ ghm pr checkout 7
+exit 0
+1| checked out pull request #7 on new branch feat/x at d529399
+2| Warning: you are leaving 1 commit behind, not connected to
+2| any of your branches:
+2| 
+2|   8f4953e on no branch
+2| 
+2| If you want to keep it by creating a new branch, this may be a good time
+2| to do so with:
+2| 
+2|  git branch <new-branch-name> 8f4953e
+2| 
+2| Switched to a new branch 'feat/x'
+
+$ ghm pr checkout 7 --detach --json
+exit 0
+1| {"number":7,"headRefName":"feat/x","headRefOid":"d5293990da95ea79a68abf1afd13c9b85d2a9cee","branch":"","action":"detached","previousOid":""}
+
+=== TestPRCheckoutDryRunIsWhatRuns/branch
+$ ghm pr checkout 7 --dry-run
+exit 0
+1| git fetch --quiet --no-tags origin +refs/heads/feat/x:refs/remotes/origin/feat/x
+1| git switch --no-overwrite-ignore -c feat/x d5293990da95ea79a68abf1afd13c9b85d2a9cee
+1| git config branch.feat/x.remote origin
+1| git config branch.feat/x.pushRemote origin
+1| git config branch.feat/x.merge refs/heads/feat/x
+
+$ ghm pr checkout 7 --dry-run --json
+exit 0
+1| {"operations":[{"command":["git","fetch","--quiet","--no-tags","origin","+refs/heads/feat/x:refs/remotes/origin/feat/x"]},{"command":["git","switch","--no-overwrite-ignore","-c","feat/x","d5293990da95ea79a68abf1afd13c9b85d2a9cee"]},{"command":["git","config","branch.feat/x.remote","origin"]},{"command":["git","config","branch.feat/x.pushRemote","origin"]},{"command":["git","config","branch.feat/x.merge","refs/heads/feat/x"]}]}
+
+$ ghm pr checkout 7 --json
+exit 0
+1| {"number":7,"headRefName":"feat/x","headRefOid":"d5293990da95ea79a68abf1afd13c9b85d2a9cee","branch":"feat/x","action":"unchanged","previousOid":""}
+
+=== TestPRCheckoutDryRunIsWhatRuns/fork
+$ ghm pr checkout 7 --dry-run
+exit 0
+1| git fetch --quiet --no-tags origin refs/pull/7/head
+1| git switch --no-overwrite-ignore -c alice/main d5293990da95ea79a68abf1afd13c9b85d2a9cee
+1| git config branch.alice/main.remote git@github.com:alice/r.git
+1| git config branch.alice/main.pushRemote git@github.com:alice/r.git
+1| git config branch.alice/main.merge refs/heads/main
+
+$ ghm pr checkout 7 --dry-run --json
+exit 0
+1| {"operations":[{"command":["git","fetch","--quiet","--no-tags","origin","refs/pull/7/head"]},{"command":["git","switch","--no-overwrite-ignore","-c","alice/main","d5293990da95ea79a68abf1afd13c9b85d2a9cee"]},{"command":["git","config","branch.alice/main.remote","git@github.com:alice/r.git"]},{"command":["git","config","branch.alice/main.pushRemote","git@github.com:alice/r.git"]},{"command":["git","config","branch.alice/main.merge","refs/heads/main"]}]}
+
+$ ghm pr checkout 7 --json
+exit 0
+1| {"number":7,"headRefName":"main","headRefOid":"d5293990da95ea79a68abf1afd13c9b85d2a9cee","branch":"alice/main","action":"unchanged","previousOid":""}
+
+=== TestPRCheckoutDryRunIsWhatRuns/shell_in_name
+$ ghm pr checkout 7 --dry-run
+exit 0
+1| git fetch --quiet --no-tags origin '+refs/heads/$(touch${IFS}pwned);it'\''s:refs/remotes/origin/$(touch${IFS}pwned);it'\''s'
+1| git switch --no-overwrite-ignore -c '$(touch${IFS}pwned);it'\''s' d5293990da95ea79a68abf1afd13c9b85d2a9cee
+1| git config 'branch.$(touch${IFS}pwned);it'\''s.remote' origin
+1| git config 'branch.$(touch${IFS}pwned);it'\''s.pushRemote' origin
+1| git config 'branch.$(touch${IFS}pwned);it'\''s.merge' 'refs/heads/$(touch${IFS}pwned);it'\''s'
+
+$ ghm pr checkout 7 --dry-run --json
+exit 0
+1| {"operations":[{"command":["git","fetch","--quiet","--no-tags","origin","+refs/heads/$(touch${IFS}pwned);it's:refs/remotes/origin/$(touch${IFS}pwned);it's"]},{"command":["git","switch","--no-overwrite-ignore","-c","$(touch${IFS}pwned);it's","d5293990da95ea79a68abf1afd13c9b85d2a9cee"]},{"command":["git","config","branch.$(touch${IFS}pwned);it's.remote","origin"]},{"command":["git","config","branch.$(touch${IFS}pwned);it's.pushRemote","origin"]},{"command":["git","config","branch.$(touch${IFS}pwned);it's.merge","refs/heads/$(touch${IFS}pwned);it's"]}]}
+
+$ ghm pr checkout 7 --json
+exit 0
+1| {"number":7,"headRefName":"$(touch${IFS}pwned);it's","headRefOid":"d5293990da95ea79a68abf1afd13c9b85d2a9cee","branch":"$(touch${IFS}pwned);it's","action":"unchanged","previousOid":""}
+
+=== TestPRCheckoutDryRunSaysWhatItCannotTell
+$ ghm pr checkout 7 --dry-run
+exit 0
+1| git fetch --quiet --no-tags origin +refs/heads/feat/x:refs/remotes/origin/feat/x
+1| git switch --no-overwrite-ignore -C feat/x d5293990da95ea79a68abf1afd13c9b85d2a9cee
+1| git config branch.feat/x.remote origin
+1| git config branch.feat/x.pushRemote origin
+1| git config branch.feat/x.merge refs/heads/feat/x
+2| note: --dry-run does not fetch, so it cannot tell whether feat/x has commits the pull request lacks; if it has, the run stops
+
+=== TestPRCheckoutFollowsThePullRequest/--branch
+$ ghm pr checkout 7 --branch mine --json
+exit 0
+1| {"number":7,"headRefName":"feat/x","headRefOid":"d5293990da95ea79a68abf1afd13c9b85d2a9cee","branch":"mine","action":"created","previousOid":""}
+
+=== TestPRCheckoutFollowsThePullRequest/branch_of_the_base_repository
+$ ghm pr checkout 7 --json
+exit 0
+1| {"number":7,"headRefName":"feat/x","headRefOid":"d5293990da95ea79a68abf1afd13c9b85d2a9cee","branch":"feat/x","action":"created","previousOid":""}
+
+=== TestPRCheckoutFollowsThePullRequest/deleted_branch
+$ ghm pr checkout 7 --json
+exit 0
+1| {"number":7,"headRefName":"feat/x","headRefOid":"d5293990da95ea79a68abf1afd13c9b85d2a9cee","branch":"feat/x","action":"created","previousOid":""}
+
+=== TestPRCheckoutFollowsThePullRequest/deleted_fork
+$ ghm pr checkout 7 --json
+exit 0
+1| {"number":7,"headRefName":"feat/x","headRefOid":"d5293990da95ea79a68abf1afd13c9b85d2a9cee","branch":"feat/x","action":"created","previousOid":""}
+
+=== TestPRCheckoutFollowsThePullRequest/fork
+$ ghm pr checkout 7 --json
+exit 0
+1| {"number":7,"headRefName":"feat/x","headRefOid":"d5293990da95ea79a68abf1afd13c9b85d2a9cee","branch":"feat/x","action":"created","previousOid":""}
+
+=== TestPRCheckoutFollowsThePullRequest/fork's_default_branch
+$ ghm pr checkout 7 --json
+exit 0
+1| {"number":7,"headRefName":"main","headRefOid":"d5293990da95ea79a68abf1afd13c9b85d2a9cee","branch":"alice/main","action":"created","previousOid":""}
+
+=== TestPRCheckoutFollowsThePullRequest/fork_that_maintainers_cannot_push_to
+$ ghm pr checkout 7 --json
+exit 0
+1| {"number":7,"headRefName":"feat/x","headRefOid":"d5293990da95ea79a68abf1afd13c9b85d2a9cee","branch":"feat/x","action":"created","previousOid":""}
+
+=== TestPRCheckoutFollowsThePullRequest/fork_with_a_remote
+$ ghm pr checkout 7 --json
+exit 0
+1| {"number":7,"headRefName":"feat/x","headRefOid":"d5293990da95ea79a68abf1afd13c9b85d2a9cee","branch":"feat/x","action":"created","previousOid":""}
+
+=== TestPRCheckoutFollowsThePullRequest/push_goes_elsewhere_by_default
+$ ghm pr checkout 7 --json
+exit 0
+1| {"number":7,"headRefName":"feat/x","headRefOid":"d5293990da95ea79a68abf1afd13c9b85d2a9cee","branch":"feat/x","action":"created","previousOid":""}
+
+=== TestPRCheckoutForceSaysHowToGetTheCommitsBack
+$ ghm pr checkout 7 --force
+exit 0
+1| checked out pull request #7 on feat/x, reset to d529399
+1| it was at 3a087aa1f9ce075e627a212a8f950dc0ab072136; `git branch <name> 3a087aa1f9ce075e627a212a8f950dc0ab072136` gets those commits back
+
+=== TestPRCheckoutKeepsUncommittedWorkThatIsNotInTheWay
+$ ghm pr checkout 7
+exit 0
+1| checked out pull request #7 on new branch feat/x at d529399
+
+=== TestPRCheckoutLeavesABranchThatFollowsAnotherOne/another_pull_request
+$ ghm pr checkout 7 --force
+exit 0
+1| checked out pull request #7 on patch, moved forward from 85e6164 to d529399
+2| note: branch patch followed refs/pull/5/head of o/r until now
+
+$ ghm pr checkout 7 --json
+exit 9
+2| {"error":{"code":9,"kind":"branch_in_use","message":"branch \"patch\" follows refs/pull/5/head of o/r, not pull request #7","hint":"pass --branch with another name, or --force to give the branch to the pull request","branch":"patch"}}
+
+=== TestPRCheckoutLeavesABranchThatFollowsAnotherOne/another_pull_request_with_its_branch
+$ ghm pr checkout 7 --json
+exit 9
+2| {"error":{"code":9,"kind":"branch_in_use","message":"branch \"patch\" follows other of o/r, not pull request #7","hint":"pass --branch with another name, or --force to give the branch to the pull request","branch":"patch"}}
+
+$ ghm pr checkout 7 -f
+exit 0
+1| checked out pull request #7 on patch, moved forward from 85e6164 to d529399
+2| note: branch patch followed other of o/r until now
+
+=== TestPRCheckoutLeavesABranchThatFollowsAnotherOne/same_name_in_another_fork
+$ ghm pr checkout 7 --force
+exit 0
+1| checked out pull request #7 on patch, moved forward from 85e6164 to d529399
+2| note: branch patch followed patch of bob/r until now
+
+$ ghm pr checkout 7 --json
+exit 9
+2| {"error":{"code":9,"kind":"branch_in_use","message":"branch \"patch\" follows patch of bob/r, not pull request #7","hint":"pass --branch with another name, or --force to give the branch to the pull request","branch":"patch"}}
+
+=== TestPRCheckoutLeavesABranchThatFollowsAnotherOne/same_name_in_the_base_repository
+$ ghm pr checkout 7 --force
+exit 0
+1| checked out pull request #7 on patch, moved forward from 85e6164 to d529399
+2| note: branch patch followed patch of o/r until now
+
+$ ghm pr checkout 7 --json
+exit 9
+2| {"error":{"code":9,"kind":"branch_in_use","message":"branch \"patch\" follows patch of o/r, not pull request #7","hint":"pass --branch with another name, or --force to give the branch to the pull request","branch":"patch"}}
+
+=== TestPRCheckoutNeverOverwritesUncommittedWork/changed_file,_feat_current,_--detach
+$ ghm pr checkout 7 --detach --json
+exit 9
+2| {"error":{"code":9,"kind":"checkout_refused","message":"error: Your local changes to the following files would be overwritten by checkout:\n\ta.txt\nPlease commit your changes or stash them before you switch branches.\nAborting","hint":"nothing was changed; commit or stash what is in the way, or finish the operation in progress, then run the same command again"}}
+
+=== TestPRCheckoutNeverOverwritesUncommittedWork/changed_file,_feat_current,_--force
+$ ghm pr checkout 7 --force --json
+exit 9
+2| {"error":{"code":9,"kind":"checkout_refused","message":"error: Your local changes to the following files would be overwritten by checkout:\n\ta.txt\nPlease commit your changes or stash them before you switch branches.\nAborting","hint":"nothing was changed; commit or stash what is in the way, or finish the operation in progress, then run the same command again"}}
+
+=== TestPRCheckoutNeverOverwritesUncommittedWork/changed_file,_feat_missing,_--json
+$ ghm pr checkout 7 --json --json
+exit 9
+2| {"error":{"code":9,"kind":"checkout_refused","message":"error: Your local changes to the following files would be overwritten by checkout:\n\ta.txt\nPlease commit your changes or stash them before you switch branches.\nAborting","hint":"nothing was changed; commit or stash what is in the way, or finish the operation in progress, then run the same command again"}}
+
+=== TestPRCheckoutNeverOverwritesUncommittedWork/changed_file,_feat_other,_--force
+$ ghm pr checkout 7 --force --json
+exit 9
+2| {"error":{"code":9,"kind":"checkout_refused","message":"error: Your local changes to the following files would be overwritten by checkout:\n\ta.txt\nPlease commit your changes or stash them before you switch branches.\nAborting","hint":"nothing was changed; commit or stash what is in the way, or finish the operation in progress, then run the same command again"}}
+
+=== TestPRCheckoutNeverOverwritesUncommittedWork/ignored_file,_feat_current,_--detach
+$ ghm pr checkout 7 --detach --json
+exit 9
+2| {"error":{"code":9,"kind":"checkout_refused","message":"error: The following untracked working tree files would be overwritten by checkout:\n\t.env\nPlease move or remove them before you switch branches.\nAborting","hint":"nothing was changed; commit or stash what is in the way, or finish the operation in progress, then run the same command again"}}
+
+=== TestPRCheckoutNeverOverwritesUncommittedWork/ignored_file,_feat_current,_--force
+$ ghm pr checkout 7 --force --json
+exit 9
+2| {"error":{"code":9,"kind":"checkout_refused","message":"error: The following untracked working tree files would be overwritten by checkout:\n\t.env\nPlease move or remove them before you switch branches.\nAborting","hint":"nothing was changed; commit or stash what is in the way, or finish the operation in progress, then run the same command again"}}
+
+=== TestPRCheckoutNeverOverwritesUncommittedWork/ignored_file,_feat_missing,_--json
+$ ghm pr checkout 7 --json --json
+exit 9
+2| {"error":{"code":9,"kind":"checkout_refused","message":"error: The following untracked working tree files would be overwritten by checkout:\n\t.env\nPlease move or remove them before you switch branches.\nAborting","hint":"nothing was changed; commit or stash what is in the way, or finish the operation in progress, then run the same command again"}}
+
+=== TestPRCheckoutNeverOverwritesUncommittedWork/ignored_file,_feat_other,_--force
+$ ghm pr checkout 7 --force --json
+exit 9
+2| {"error":{"code":9,"kind":"checkout_refused","message":"error: The following untracked working tree files would be overwritten by checkout:\n\t.env\nPlease move or remove them before you switch branches.\nAborting","hint":"nothing was changed; commit or stash what is in the way, or finish the operation in progress, then run the same command again"}}
+
+=== TestPRCheckoutNeverOverwritesUncommittedWork/merge_in_progress,_feat_current,_--detach
+$ ghm pr checkout 7 --detach --json
+exit 9
+2| {"error":{"code":9,"kind":"checkout_refused","message":"fatal: cannot switch branch while merging\nConsider \"git merge --quit\" or \"git worktree add\".","hint":"nothing was changed; commit or stash what is in the way, or finish the operation in progress, then run the same command again"}}
+
+=== TestPRCheckoutNeverOverwritesUncommittedWork/merge_in_progress,_feat_current,_--force
+$ ghm pr checkout 7 --force --json
+exit 9
+2| {"error":{"code":9,"kind":"checkout_refused","message":"fatal: cannot switch branch while merging\nConsider \"git merge --quit\" or \"git worktree add\".","hint":"nothing was changed; commit or stash what is in the way, or finish the operation in progress, then run the same command again"}}
+
+=== TestPRCheckoutNeverOverwritesUncommittedWork/merge_in_progress,_feat_missing,_--json
+$ ghm pr checkout 7 --json --json
+exit 9
+2| {"error":{"code":9,"kind":"checkout_refused","message":"fatal: cannot switch branch while merging\nConsider \"git merge --quit\" or \"git worktree add\".","hint":"nothing was changed; commit or stash what is in the way, or finish the operation in progress, then run the same command again"}}
+
+=== TestPRCheckoutNeverOverwritesUncommittedWork/merge_in_progress,_feat_other,_--force
+$ ghm pr checkout 7 --force --json
+exit 9
+2| {"error":{"code":9,"kind":"checkout_refused","message":"fatal: cannot switch branch while merging\nConsider \"git merge --quit\" or \"git worktree add\".","hint":"nothing was changed; commit or stash what is in the way, or finish the operation in progress, then run the same command again"}}
+
+=== TestPRCheckoutNeverOverwritesUncommittedWork/staged_and_changed_again,_feat_current,_--detach
+$ ghm pr checkout 7 --detach --json
+exit 9
+2| {"error":{"code":9,"kind":"checkout_refused","message":"error: Your local changes to the following files would be overwritten by checkout:\n\ta.txt\nPlease commit your changes or stash them before you switch branches.\nAborting","hint":"nothing was changed; commit or stash what is in the way, or finish the operation in progress, then run the same command again"}}
+
+=== TestPRCheckoutNeverOverwritesUncommittedWork/staged_and_changed_again,_feat_current,_--force
+$ ghm pr checkout 7 --force --json
+exit 9
+2| {"error":{"code":9,"kind":"checkout_refused","message":"error: Your local changes to the following files would be overwritten by checkout:\n\ta.txt\nPlease commit your changes or stash them before you switch branches.\nAborting","hint":"nothing was changed; commit or stash what is in the way, or finish the operation in progress, then run the same command again"}}
+
+=== TestPRCheckoutNeverOverwritesUncommittedWork/staged_and_changed_again,_feat_missing,_--json
+$ ghm pr checkout 7 --json --json
+exit 9
+2| {"error":{"code":9,"kind":"checkout_refused","message":"error: Your local changes to the following files would be overwritten by checkout:\n\ta.txt\nPlease commit your changes or stash them before you switch branches.\nAborting","hint":"nothing was changed; commit or stash what is in the way, or finish the operation in progress, then run the same command again"}}
+
+=== TestPRCheckoutNeverOverwritesUncommittedWork/staged_and_changed_again,_feat_other,_--force
+$ ghm pr checkout 7 --force --json
+exit 9
+2| {"error":{"code":9,"kind":"checkout_refused","message":"error: Your local changes to the following files would be overwritten by checkout:\n\ta.txt\nPlease commit your changes or stash them before you switch branches.\nAborting","hint":"nothing was changed; commit or stash what is in the way, or finish the operation in progress, then run the same command again"}}
+
+=== TestPRCheckoutNeverOverwritesUncommittedWork/staged_change,_feat_current,_--detach
+$ ghm pr checkout 7 --detach --json
+exit 9
+2| {"error":{"code":9,"kind":"checkout_refused","message":"error: Your local changes to the following files would be overwritten by checkout:\n\ta.txt\nPlease commit your changes or stash them before you switch branches.\nAborting","hint":"nothing was changed; commit or stash what is in the way, or finish the operation in progress, then run the same command again"}}
+
+=== TestPRCheckoutNeverOverwritesUncommittedWork/staged_change,_feat_current,_--force
+$ ghm pr checkout 7 --force --json
+exit 9
+2| {"error":{"code":9,"kind":"checkout_refused","message":"error: Your local changes to the following files would be overwritten by checkout:\n\ta.txt\nPlease commit your changes or stash them before you switch branches.\nAborting","hint":"nothing was changed; commit or stash what is in the way, or finish the operation in progress, then run the same command again"}}
+
+=== TestPRCheckoutNeverOverwritesUncommittedWork/staged_change,_feat_missing,_--json
+$ ghm pr checkout 7 --json --json
+exit 9
+2| {"error":{"code":9,"kind":"checkout_refused","message":"error: Your local changes to the following files would be overwritten by checkout:\n\ta.txt\nPlease commit your changes or stash them before you switch branches.\nAborting","hint":"nothing was changed; commit or stash what is in the way, or finish the operation in progress, then run the same command again"}}
+
+=== TestPRCheckoutNeverOverwritesUncommittedWork/staged_change,_feat_other,_--force
+$ ghm pr checkout 7 --force --json
+exit 9
+2| {"error":{"code":9,"kind":"checkout_refused","message":"error: Your local changes to the following files would be overwritten by checkout:\n\ta.txt\nPlease commit your changes or stash them before you switch branches.\nAborting","hint":"nothing was changed; commit or stash what is in the way, or finish the operation in progress, then run the same command again"}}
+
+=== TestPRCheckoutNeverStoresTheTokenOfARemote/https://alice@github.com/bob/r.git
+$ ghm pr checkout 7 --dry-run
+exit 0
+1| git fetch --quiet --no-tags origin refs/pull/7/head
+1| git switch --no-overwrite-ignore -c feat/x d5293990da95ea79a68abf1afd13c9b85d2a9cee
+1| git config branch.feat/x.remote https://alice@github.com/bob/r.git
+1| git config branch.feat/x.pushRemote https://alice@github.com/bob/r.git
+1| git config branch.feat/x.merge refs/heads/feat/x
+
+=== TestPRCheckoutNeverStoresTheTokenOfARemote/https://github.com/bob/r.git
+$ ghm pr checkout 7 --dry-run
+exit 0
+1| git fetch --quiet --no-tags origin refs/pull/7/head
+1| git switch --no-overwrite-ignore -c feat/x d5293990da95ea79a68abf1afd13c9b85d2a9cee
+1| git config branch.feat/x.remote https://github.com/bob/r.git
+1| git config branch.feat/x.pushRemote https://github.com/bob/r.git
+1| git config branch.feat/x.merge refs/heads/feat/x
+
+=== TestPRCheckoutNeverStoresTheTokenOfARemote/https://github.com/bob/r.git#01
+$ ghm pr checkout 7 --dry-run
+exit 0
+1| git fetch --quiet --no-tags origin refs/pull/7/head
+1| git switch --no-overwrite-ignore -c feat/x d5293990da95ea79a68abf1afd13c9b85d2a9cee
+1| git config branch.feat/x.remote https://github.com/bob/r.git
+1| git config branch.feat/x.pushRemote https://github.com/bob/r.git
+1| git config branch.feat/x.merge refs/heads/feat/x
+
+=== TestPRCheckoutNeverStoresTheTokenOfARemote/ssh://git@ssh.github.com:443/bob/r.git
+$ ghm pr checkout 7 --dry-run
+exit 0
+1| git fetch --quiet --no-tags origin refs/pull/7/head
+1| git switch --no-overwrite-ignore -c feat/x d5293990da95ea79a68abf1afd13c9b85d2a9cee
+1| git config branch.feat/x.remote ssh://git@ssh.github.com:443/bob/r.git
+1| git config branch.feat/x.pushRemote ssh://git@ssh.github.com:443/bob/r.git
+1| git config branch.feat/x.merge refs/heads/feat/x
+
+=== TestPRCheckoutOfAnExistingBranch/ahead,_current_false
+$ ghm pr checkout 7 --json
+exit 0
+1| {"number":7,"headRefName":"feat/x","headRefOid":"d5293990da95ea79a68abf1afd13c9b85d2a9cee","branch":"feat/x","action":"ahead","previousOid":""}
+
+$ ghm pr checkout 7 --json
+exit 0
+1| {"number":7,"headRefName":"feat/x","headRefOid":"d5293990da95ea79a68abf1afd13c9b85d2a9cee","branch":"feat/x","action":"ahead","previousOid":""}
+
+=== TestPRCheckoutOfAnExistingBranch/ahead,_current_true
+$ ghm pr checkout 7 --json
+exit 0
+1| {"number":7,"headRefName":"feat/x","headRefOid":"d5293990da95ea79a68abf1afd13c9b85d2a9cee","branch":"feat/x","action":"ahead","previousOid":""}
+
+$ ghm pr checkout 7 --json
+exit 0
+1| {"number":7,"headRefName":"feat/x","headRefOid":"d5293990da95ea79a68abf1afd13c9b85d2a9cee","branch":"feat/x","action":"ahead","previousOid":""}
+
+=== TestPRCheckoutOfAnExistingBranch/ahead_with_--force,_current_false
+$ ghm pr checkout 7 --force --json
+exit 0
+1| {"number":7,"headRefName":"feat/x","headRefOid":"d5293990da95ea79a68abf1afd13c9b85d2a9cee","branch":"feat/x","action":"reset","previousOid":"cd7693ae9d560e525179e4df3ccc5677a4dc0f26"}
+
+$ ghm pr checkout 7 --json
+exit 0
+1| {"number":7,"headRefName":"feat/x","headRefOid":"d5293990da95ea79a68abf1afd13c9b85d2a9cee","branch":"feat/x","action":"unchanged","previousOid":""}
+
+=== TestPRCheckoutOfAnExistingBranch/ahead_with_--force,_current_true
+$ ghm pr checkout 7 --force --json
+exit 0
+1| {"number":7,"headRefName":"feat/x","headRefOid":"d5293990da95ea79a68abf1afd13c9b85d2a9cee","branch":"feat/x","action":"reset","previousOid":"cd7693ae9d560e525179e4df3ccc5677a4dc0f26"}
+
+$ ghm pr checkout 7 --json
+exit 0
+1| {"number":7,"headRefName":"feat/x","headRefOid":"d5293990da95ea79a68abf1afd13c9b85d2a9cee","branch":"feat/x","action":"unchanged","previousOid":""}
+
+=== TestPRCheckoutOfAnExistingBranch/behind,_current_false
+$ ghm pr checkout 7 --json
+exit 0
+1| {"number":7,"headRefName":"feat/x","headRefOid":"d5293990da95ea79a68abf1afd13c9b85d2a9cee","branch":"feat/x","action":"unchanged","previousOid":""}
+
+$ ghm pr checkout 7 --json
+exit 0
+1| {"number":7,"headRefName":"feat/x","headRefOid":"d5293990da95ea79a68abf1afd13c9b85d2a9cee","branch":"feat/x","action":"updated","previousOid":"3cbfebccc647ca8c2c1c072188fd75b59d8191ff"}
+
+=== TestPRCheckoutOfAnExistingBranch/behind,_current_true
+$ ghm pr checkout 7 --json
+exit 0
+1| {"number":7,"headRefName":"feat/x","headRefOid":"d5293990da95ea79a68abf1afd13c9b85d2a9cee","branch":"feat/x","action":"unchanged","previousOid":""}
+
+$ ghm pr checkout 7 --json
+exit 0
+1| {"number":7,"headRefName":"feat/x","headRefOid":"d5293990da95ea79a68abf1afd13c9b85d2a9cee","branch":"feat/x","action":"updated","previousOid":"3cbfebccc647ca8c2c1c072188fd75b59d8191ff"}
+
+=== TestPRCheckoutOfAnExistingBranch/behind_with_--force,_current_false
+$ ghm pr checkout 7 --force --json
+exit 0
+1| {"number":7,"headRefName":"feat/x","headRefOid":"d5293990da95ea79a68abf1afd13c9b85d2a9cee","branch":"feat/x","action":"updated","previousOid":"3cbfebccc647ca8c2c1c072188fd75b59d8191ff"}
+
+$ ghm pr checkout 7 --json
+exit 0
+1| {"number":7,"headRefName":"feat/x","headRefOid":"d5293990da95ea79a68abf1afd13c9b85d2a9cee","branch":"feat/x","action":"unchanged","previousOid":""}
+
+=== TestPRCheckoutOfAnExistingBranch/behind_with_--force,_current_true
+$ ghm pr checkout 7 --force --json
+exit 0
+1| {"number":7,"headRefName":"feat/x","headRefOid":"d5293990da95ea79a68abf1afd13c9b85d2a9cee","branch":"feat/x","action":"updated","previousOid":"3cbfebccc647ca8c2c1c072188fd75b59d8191ff"}
+
+$ ghm pr checkout 7 --json
+exit 0
+1| {"number":7,"headRefName":"feat/x","headRefOid":"d5293990da95ea79a68abf1afd13c9b85d2a9cee","branch":"feat/x","action":"unchanged","previousOid":""}
+
+=== TestPRCheckoutOfAnExistingBranch/diverged,_current_false
+$ ghm pr checkout 7 --json
+exit 9
+2| {"error":{"code":9,"kind":"diverged","message":"branch \"feat/x\" and pull request #7 have each got commits that the other lacks","hint":"pass --branch with another name to keep the branch as it is, or --force to reset it to the pull request; or check it out with git, and merge or rebase it","branch":"feat/x","headRefOid":"d5293990da95ea79a68abf1afd13c9b85d2a9cee","localOid":"5d287fd14cea0f7c3aaf4ca0088767ca25437c3c"}}
+
+=== TestPRCheckoutOfAnExistingBranch/diverged,_current_true
+$ ghm pr checkout 7 --json
+exit 9
+2| {"error":{"code":9,"kind":"diverged","message":"branch \"feat/x\" and pull request #7 have each got commits that the other lacks","hint":"pass --branch with another name to keep the branch as it is, or --force to reset it to the pull request; or check it out with git, and merge or rebase it","branch":"feat/x","headRefOid":"d5293990da95ea79a68abf1afd13c9b85d2a9cee","localOid":"5d287fd14cea0f7c3aaf4ca0088767ca25437c3c"}}
+
+=== TestPRCheckoutOfAnExistingBranch/diverged_with_--force,_current_false
+$ ghm pr checkout 7 --force --json
+exit 0
+1| {"number":7,"headRefName":"feat/x","headRefOid":"d5293990da95ea79a68abf1afd13c9b85d2a9cee","branch":"feat/x","action":"reset","previousOid":"5d287fd14cea0f7c3aaf4ca0088767ca25437c3c"}
+
+$ ghm pr checkout 7 --json
+exit 0
+1| {"number":7,"headRefName":"feat/x","headRefOid":"d5293990da95ea79a68abf1afd13c9b85d2a9cee","branch":"feat/x","action":"unchanged","previousOid":""}
+
+=== TestPRCheckoutOfAnExistingBranch/diverged_with_--force,_current_true
+$ ghm pr checkout 7 --force --json
+exit 0
+1| {"number":7,"headRefName":"feat/x","headRefOid":"d5293990da95ea79a68abf1afd13c9b85d2a9cee","branch":"feat/x","action":"reset","previousOid":"5d287fd14cea0f7c3aaf4ca0088767ca25437c3c"}
+
+$ ghm pr checkout 7 --json
+exit 0
+1| {"number":7,"headRefName":"feat/x","headRefOid":"d5293990da95ea79a68abf1afd13c9b85d2a9cee","branch":"feat/x","action":"unchanged","previousOid":""}
+
+=== TestPRCheckoutOfAnExistingBranch/level,_current_false
+$ ghm pr checkout 7 --json
+exit 0
+1| {"number":7,"headRefName":"feat/x","headRefOid":"d5293990da95ea79a68abf1afd13c9b85d2a9cee","branch":"feat/x","action":"unchanged","previousOid":""}
+
+$ ghm pr checkout 7 --json
+exit 0
+1| {"number":7,"headRefName":"feat/x","headRefOid":"d5293990da95ea79a68abf1afd13c9b85d2a9cee","branch":"feat/x","action":"unchanged","previousOid":""}
+
+=== TestPRCheckoutOfAnExistingBranch/level,_current_true
+$ ghm pr checkout 7 --json
+exit 0
+1| {"number":7,"headRefName":"feat/x","headRefOid":"d5293990da95ea79a68abf1afd13c9b85d2a9cee","branch":"feat/x","action":"unchanged","previousOid":""}
+
+$ ghm pr checkout 7 --json
+exit 0
+1| {"number":7,"headRefName":"feat/x","headRefOid":"d5293990da95ea79a68abf1afd13c9b85d2a9cee","branch":"feat/x","action":"unchanged","previousOid":""}
+
+=== TestPRCheckoutOfItsOwnDefaultBranchFork
+$ ghm pr checkout 7
+exit 0
+1| checked out pull request #7 on main, moved forward from 85e6164 to d529399
+
+=== TestPRCheckoutRefusesANameThatIsNoBranch/0
+$ ghm pr checkout 7 --branch safe
+exit 1
+2| GitHub gave the invalid branch name "a:refs/heads/main"
+
+=== TestPRCheckoutRefusesANameThatIsNoBranch/1
+$ ghm pr checkout 7 --branch safe
+exit 1
+2| GitHub gave the invalid branch name "a*"
+
+=== TestPRCheckoutRefusesANameThatIsNoBranch/2
+$ ghm pr checkout 7 --branch safe
+exit 1
+2| GitHub gave the invalid branch name "@{-1}"
+
+=== TestPRCheckoutRefusesANameThatIsNoBranch/3
+$ ghm pr checkout 7 --branch safe
+exit 1
+2| GitHub gave the invalid branch name "a b"
+
+=== TestPRCheckoutRefusesANameThatIsNoBranch/4
+$ ghm pr checkout 7 --branch safe
+exit 1
+2| GitHub gave the invalid branch name "a\nb"
+
+=== TestPRCheckoutStopsAtABranchOfAnotherWorktree/[--dry-run]
+$ ghm pr checkout 7 --branch mine
+exit 0
+1| checked out pull request #7 on new branch mine at d529399
+
+$ ghm pr checkout 7 --dry-run --json
+exit 9
+2| {"error":{"code":9,"kind":"checked_out_elsewhere","message":"branch \"feat/x\" is checked out in the worktree /tmp/test/other worktree","hint":"work in that worktree, or pass --branch with another name, or --detach","branch":"feat/x","worktree":"/tmp/test/other worktree"}}
+
+=== TestPRCheckoutStopsAtABranchOfAnotherWorktree/[--force]
+$ ghm pr checkout 7 --branch mine
+exit 0
+1| checked out pull request #7 on new branch mine at d529399
+
+$ ghm pr checkout 7 --force --json
+exit 9
+2| {"error":{"code":9,"kind":"checked_out_elsewhere","message":"branch \"feat/x\" is checked out in the worktree /tmp/test/other worktree","hint":"work in that worktree, or pass --branch with another name, or --detach","branch":"feat/x","worktree":"/tmp/test/other worktree"}}
+
+=== TestPRCheckoutStopsAtABranchOfAnotherWorktree/[]
+$ ghm pr checkout 7 --branch mine
+exit 0
+1| checked out pull request #7 on new branch mine at d529399
+
+$ ghm pr checkout 7 --json
+exit 9
+2| {"error":{"code":9,"kind":"checked_out_elsewhere","message":"branch \"feat/x\" is checked out in the worktree /tmp/test/other worktree","hint":"work in that worktree, or pass --branch with another name, or --detach","branch":"feat/x","worktree":"/tmp/test/other worktree"}}
+
+=== TestPRCheckoutSurvivesAFailingHook
+$ ghm pr checkout 7
+exit 0
+1| checked out pull request #7 on new branch feat/x at d529399
+2| warning: the checkout is done, but a hook failed: git switch: exit status 1: Switched to a new branch 'feat/x'
+2| no lfs
+
+=== TestPRCheckoutTakesNoBranchNameForAnOption/0
+$ ghm pr checkout 7 --branch safe
+exit 0
+1| checked out pull request #7 on new branch safe at d529399
+
+$ ghm pr checkout 7 --branch safe
+exit 0
+1| checked out pull request #7 on safe at d529399
+
+$ ghm pr checkout 7 --json
+exit 2
+2| {"error":{"code":2,"kind":"invalid_branch_name","message":"git does not take \"-f\" as the name of a local branch","hint":"pass another name with --branch, or pass --detach"}}
+
+=== TestPRCheckoutTakesNoBranchNameForAnOption/1
+$ ghm pr checkout 7 --branch safe
+exit 0
+1| checked out pull request #7 on new branch safe at d529399
+
+$ ghm pr checkout 7 --branch safe
+exit 0
+1| checked out pull request #7 on safe at d529399
+
+$ ghm pr checkout 7 --json
+exit 2
+2| {"error":{"code":2,"kind":"invalid_branch_name","message":"git does not take \"--orphan\" as the name of a local branch","hint":"pass another name with --branch, or pass --detach"}}
+
+=== TestPRCheckoutTakesNoBranchNameForAnOption/10
+$ ghm pr checkout 7
+exit 0
+1| checked out pull request #7 on 日本語 at d529399
+
+$ ghm pr checkout 7 --json
+exit 0
+1| {"number":7,"headRefName":"日本語","headRefOid":"d5293990da95ea79a68abf1afd13c9b85d2a9cee","branch":"日本語","action":"created","previousOid":""}
+
+=== TestPRCheckoutTakesNoBranchNameForAnOption/2
+$ ghm pr checkout 7 --branch safe
+exit 0
+1| checked out pull request #7 on new branch safe at d529399
+
+$ ghm pr checkout 7 --branch safe
+exit 0
+1| checked out pull request #7 on safe at d529399
+
+$ ghm pr checkout 7 --json
+exit 2
+2| {"error":{"code":2,"kind":"invalid_branch_name","message":"git does not take \"--upload-pack=touch${IFS}pwned\" as the name of a local branch","hint":"pass another name with --branch, or pass --detach"}}
+
+=== TestPRCheckoutTakesNoBranchNameForAnOption/3
+$ ghm pr checkout 7 --branch safe
+exit 0
+1| checked out pull request #7 on new branch safe at d529399
+
+$ ghm pr checkout 7 --branch safe
+exit 0
+1| checked out pull request #7 on safe at d529399
+
+$ ghm pr checkout 7 --json
+exit 2
+2| {"error":{"code":2,"kind":"invalid_branch_name","message":"git does not take \"HEAD\" as the name of a local branch","hint":"pass another name with --branch, or pass --detach"}}
+
+=== TestPRCheckoutTakesNoBranchNameForAnOption/4
+$ ghm pr checkout 7
+exit 0
+1| checked out pull request #7 on +x at d529399
+
+$ ghm pr checkout 7 --json
+exit 0
+1| {"number":7,"headRefName":"+x","headRefOid":"d5293990da95ea79a68abf1afd13c9b85d2a9cee","branch":"+x","action":"created","previousOid":""}
+
+=== TestPRCheckoutTakesNoBranchNameForAnOption/5
+$ ghm pr checkout 7
+exit 0
+1| checked out pull request #7 on $(touch${IFS}pwned) at d529399
+
+$ ghm pr checkout 7 --json
+exit 0
+1| {"number":7,"headRefName":"$(touch${IFS}pwned)","headRefOid":"d5293990da95ea79a68abf1afd13c9b85d2a9cee","branch":"$(touch${IFS}pwned)","action":"created","previousOid":""}
+
+=== TestPRCheckoutTakesNoBranchNameForAnOption/6
+$ ghm pr checkout 7
+exit 0
+1| checked out pull request #7 on a;touch${IFS}pwned at d529399
+
+$ ghm pr checkout 7 --json
+exit 0
+1| {"number":7,"headRefName":"a;touch${IFS}pwned","headRefOid":"d5293990da95ea79a68abf1afd13c9b85d2a9cee","branch":"a;touch${IFS}pwned","action":"created","previousOid":""}
+
+=== TestPRCheckoutTakesNoBranchNameForAnOption/7
+$ ghm pr checkout 7
+exit 0
+1| checked out pull request #7 on it's at d529399
+
+$ ghm pr checkout 7 --json
+exit 0
+1| {"number":7,"headRefName":"it's","headRefOid":"d5293990da95ea79a68abf1afd13c9b85d2a9cee","branch":"it's","action":"created","previousOid":""}
+
+=== TestPRCheckoutTakesNoBranchNameForAnOption/8
+$ ghm pr checkout 7
+exit 0
+1| checked out pull request #7 on a.txt at d529399
+
+$ ghm pr checkout 7 --json
+exit 0
+1| {"number":7,"headRefName":"a.txt","headRefOid":"d5293990da95ea79a68abf1afd13c9b85d2a9cee","branch":"a.txt","action":"created","previousOid":""}
+
+=== TestPRCheckoutTakesNoBranchNameForAnOption/9
+$ ghm pr checkout 7
+exit 0
+1| checked out pull request #7 on v1 at d529399
+
+$ ghm pr checkout 7 --json
+exit 0
+1| {"number":7,"headRefName":"v1","headRefOid":"d5293990da95ea79a68abf1afd13c9b85d2a9cee","branch":"v1","action":"created","previousOid":""}
+
+=== TestPRCheckoutUsageErrors/--branch,_--detach
+$ ghm pr checkout 7 --branch x --detach
+exit 2
+2| if any flags in the group [branch detach] are set none of the others can be; [branch detach] were all set
+2| hint: see `ghm pr checkout --help`
+
+=== TestPRCheckoutUsageErrors/--branch_not_a_name
+$ ghm pr checkout 7 --branch -x
+exit 2
+2| git does not take "-x" as the name of a local branch
+2| hint: pass another name with --branch, or pass --detach
+
+=== TestPRCheckoutUsageErrors/no_pull_request
+$ ghm pr checkout
+exit 2
+2| accepts 1 arg(s), received 0
+2| hint: see `ghm pr checkout --help`
+
+=== TestPRCheckoutUsageErrors/outside_a_git_repository
+$ ghm pr checkout 7 -R o/r --json
+exit 2
+2| {"error":{"code":2,"kind":"not_git_repository","message":"not inside a git repository, so there is nowhere to check out the pull request","hint":"clone the repository with git, and run ghm there"}}
+
+=== TestPRCheckoutWarnsAboutAnUpstreamItKeeps
+$ ghm pr checkout 7
+exit 0
+1| checked out pull request #7 on feat/x, moved forward from 85e6164 to d529399
+2| warning: branch feat/x still follows main of o/r, not the pull request; --force changes that

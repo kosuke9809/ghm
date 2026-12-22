@@ -1,0 +1,60 @@
+=== TestStackUnstackByNumber
+$ ghm stack unstack 20 --yes
+exit 0
+1| forgot the local stack of a, b
+2| warning: stack #20 is not on GitHub; forgetting the local stack
+
+$ ghm stack unstack 7 --yes --json
+exit 0
+1| {"number":7,"branches":[],"remaining":[]}
+
+$ ghm stack unstack 8 --yes --json
+exit 5
+2| {"error":{"code":5,"kind":"not_found","message":"stack #8 is not on o/r","hint":""}}
+
+=== TestStackUnstackDryRunChangesNothing
+$ ghm stack unstack --dry-run
+exit 0
+1| POST /repos/o/r/stacks/20/unstack
+1| write the stacks to /tmp/test/work/.git/ghm/stacks.json: none left
+
+=== TestStackUnstackLocalLeavesGitHubAlone
+$ ghm stack unstack --local --json
+exit 0
+1| {"number":20,"branches":["a","b"],"remaining":null}
+
+$ ghm stack unstack 20 --local --json
+exit 5
+2| {"error":{"code":5,"kind":"not_found","message":"no local stack has the number 20","hint":"leave out --local to unstack it on GitHub"}}
+
+=== TestStackUnstackLocalSaysGitHubKeepsTheStack
+$ ghm stack unstack --local
+exit 0
+1| left stack #20 on GitHub as it is
+1| forgot the local stack of a, b
+
+=== TestStackUnstackNeedsConsent
+$ ghm stack unstack --json
+exit 2
+2| {"error":{"code":2,"kind":"confirmation_required","message":"`ghm stack unstack` cannot be undone, and stdin is not a terminal to confirm it","hint":"pass --yes to run it, or --dry-run to see what it would do"}}
+
+=== TestStackUnstackSaysWhatGitHubKeeps
+$ ghm stack unstack --yes
+exit 0
+1| unstacked #20 on GitHub, which keeps [11], merged or queued
+1| forgot the local stack of a, b
+
+=== TestStackUnstackTriesAgainAfterAConflict
+$ ghm stack unstack --yes --json
+exit 0
+1| {"number":20,"branches":["a","b"],"remaining":[]}
+
+=== TestStackUnstackUnstacksOnGitHubAndForgetsTheStack
+$ ghm stack unstack --yes --json
+exit 0
+1| {"number":20,"branches":["a","b"],"remaining":[]}
+
+=== TestStackUnstackWhenGitHubRefuses
+$ ghm stack unstack --yes --json
+exit 9
+2| {"error":{"code":9,"kind":"unstack_refused","message":"GitHub refused to unstack: POST http://127.0.0.1:0/repos/o/r/stacks/20/unstack: 422 every pull request in the stack is locked []","hint":""}}

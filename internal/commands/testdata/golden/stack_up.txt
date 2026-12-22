@@ -1,0 +1,47 @@
+=== TestStackNavigationRefuses
+$ ghm stack up --json
+exit 2
+2| {"error":{"code":2,"kind":"ambiguous_stack","message":"main is the trunk of 2 stacks: main ← a; main ← c","hint":"switch to a branch of the stack you mean","stacks":["main ← a","main ← c"]}}
+
+$ ghm stack up --json
+exit 5
+2| {"error":{"code":5,"kind":"not_in_stack","message":"branch \"main\" is in no stack","hint":"start a stack with `ghm stack init <branch>`, or check one out with `ghm stack checkout <number>`"}}
+
+$ ghm stack up 0 --json
+exit 2
+2| {"error":{"code":2,"kind":"usage","message":"\"0\" is not a number of branches","hint":"pass a whole number from 1 up"}}
+
+=== TestStackUpAndDownSkipMergedBranches
+$ ghm stack up --json
+exit 0
+1| {"branch":"a","moved":1,"worktree":"/tmp/test/work"}
+
+$ ghm stack up --json
+exit 0
+1| {"branch":"c","moved":2,"worktree":"/tmp/test/work"}
+
+$ ghm stack up --json
+exit 0
+1| {"branch":"d","moved":0,"worktree":"/tmp/test/work"}
+
+$ ghm stack up 5 --json
+exit 0
+1| {"branch":"d","moved":1,"worktree":"/tmp/test/work"}
+
+=== TestStackUpSaysWhenItIsAtTheTop
+$ ghm stack up
+exit 0
+1| already at the top of the stack, on a
+
+=== TestStackUpToABranchOfAnotherWorktree
+$ ghm stack up --json
+exit 9
+2| {"error":{"code":9,"kind":"checked_out_elsewhere","message":"branch \"a\" is checked out in the worktree /tmp/test/wt","hint":"work in that worktree, or pass --print-path to get its path","branch":"a","worktree":"/tmp/test/wt"}}
+
+$ ghm stack up --print-path
+exit 0
+1| /tmp/test/wt
+
+$ ghm stack up 2 --print-path
+exit 0
+1| /tmp/test/work

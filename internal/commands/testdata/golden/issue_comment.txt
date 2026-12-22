@@ -1,0 +1,89 @@
+=== TestIssueCommentDryRunSendsAndLogsNothing
+$ ghm issue comment 7 --body Done --dry-run --json
+exit 0
+1| {"operations":[{"method":"POST","path":"/repos/o/r/issues/7/comments","body":{"body":"Done"}}]}
+
+=== TestIssueCommentFailureIsClassifiedAndLogged/Forbidden
+$ ghm issue comment 7 --body Done --json
+exit 4
+2| {"error":{"code":4,"kind":"missing_scope","message":"POST http://127.0.0.1:0/repos/o/r/issues/7/comments: 403 nope []","hint":"the credential lacks a permission this request needs"}}
+
+=== TestIssueCommentFailureIsClassifiedAndLogged/Not_Found
+$ ghm issue comment 7 --body Done --json
+exit 5
+2| {"error":{"code":5,"kind":"not_found","message":"POST http://127.0.0.1:0/repos/o/r/issues/7/comments: 404 nope []","hint":"check the name; a private repository also looks missing when the credential cannot read it"}}
+
+=== TestIssueCommentFailureIsClassifiedAndLogged/Unprocessable_Entity
+$ ghm issue comment 7 --body Done --json
+exit 2
+2| {"error":{"code":2,"kind":"validation_failed","message":"POST http://127.0.0.1:0/repos/o/r/issues/7/comments: 422 nope []","hint":"GitHub rejected a value in the request; the message says which"}}
+
+=== TestIssueCommentIsNotSentToAnotherHost
+$ ghm issue comment 7 --body Done --json
+exit 1
+2| {"error":{"code":1,"kind":"redirect_refused","message":"Post \"http://127.0.0.1:0/elsewhere\": GitHub redirected to another host: refusing to send credentials to a host other than the GitHub API: 127.0.0.1:0","hint":"ghm sends the credential to no other host; for the log of a failed CI job, use `ghm ci logs`"}}
+
+=== TestIssueCommentJSONAndAuditLog
+$ ghm issue comment 7 --body Done --json
+exit 0
+1| {"id":"IC_1","url":"https://github.com/o/r/issues/7#issuecomment-1","author":{"login":"me"},"body":"Done","createdAt":"2026-01-01T00:00:00Z"}
+
+=== TestIssueCommentPostsTheBody/--body
+$ ghm issue comment 7 --body Done
+exit 0
+1| https://github.com/o/r/issues/7#issuecomment-1
+
+=== TestIssueCommentPostsTheBody/--body-file
+$ ghm issue comment 7 --body-file /tmp/test/notes.md
+exit 0
+1| https://github.com/o/r/issues/7#issuecomment-1
+
+=== TestIssueCommentPostsTheBody/--body-file_-
+$ ghm issue comment #7 -F -
+exit 0
+1| https://github.com/o/r/issues/7#issuecomment-1
+
+=== TestIssueCommentPostsTheBody/a_pull_request_URL
+$ ghm issue comment https://github.com/x/y/pull/9 -b Done
+exit 0
+1| https://github.com/o/r/issues/7#issuecomment-1
+
+=== TestIssueCommentPostsTheBody/an_issue_URL
+$ ghm issue comment https://github.com/x/y/issues/8 -b Done
+exit 0
+1| https://github.com/o/r/issues/7#issuecomment-1
+
+=== TestIssueCommentRejectsItsCommandLineBeforeSending/a_blank_body
+$ ghm issue comment --json 7 --body-file -
+exit 2
+2| {"error":{"code":2,"kind":"usage","message":"the comment body is empty","hint":"pass some text with --body or --body-file"}}
+
+=== TestIssueCommentRejectsItsCommandLineBeforeSending/a_branch
+$ ghm issue comment --json feat --body x
+exit 2
+2| {"error":{"code":2,"kind":"usage","message":"\"feat\" is not an issue or pull request number or URL","hint":"pass a number, or a URL such as https://github.com/OWNER/REPO/issues/123"}}
+
+=== TestIssueCommentRejectsItsCommandLineBeforeSending/an_empty_body
+$ ghm issue comment --json 7 --body 
+exit 2
+2| {"error":{"code":2,"kind":"usage","message":"the comment body is empty","hint":"pass some text with --body or --body-file"}}
+
+=== TestIssueCommentRejectsItsCommandLineBeforeSending/another_host
+$ ghm issue comment --json https://gitlab.com/o/r/pull/7 --body x
+exit 2
+2| {"error":{"code":2,"kind":"unsupported_host","message":"only github.com is supported: gitlab.com","hint":""}}
+
+=== TestIssueCommentRejectsItsCommandLineBeforeSending/another_kind_of_URL
+$ ghm issue comment --json https://github.com/o/r/commit/1 --body x
+exit 2
+2| {"error":{"code":2,"kind":"usage","message":"\"https://github.com/o/r/commit/1\" is not a URL of the form https://github.com/OWNER/REPO/issues/NUMBER","hint":""}}
+
+=== TestIssueCommentRejectsItsCommandLineBeforeSending/no_body_without_a_terminal
+$ ghm issue comment --json 7
+exit 2
+2| {"error":{"code":2,"kind":"usage","message":"--body is required when stdin is not a terminal","hint":"pass --body, or --body-file to read the text from a file, with - for stdin"}}
+
+=== TestIssueCommentRejectsItsCommandLineBeforeSending/two_bodies
+$ ghm issue comment --json 7 --body x --body-file -
+exit 2
+2| {"error":{"code":2,"kind":"usage","message":"if any flags in the group [body body-file] are set none of the others can be; [body body-file] were all set","hint":"see `ghm issue comment --help`"}}

@@ -13,6 +13,7 @@
 | どのコマンドにも区分（`ghm.category`）を付ける | `internal/commands/category_test.go` |
 | どのコマンドにも gh での対応を書く（無ければ無いと書く） | `internal/commands/gh.go` の `ghCommands` と `agent_help_test.go` |
 | README のコマンド表はコマンドの定義と合わせる（`make generate` で作る） | `internal/commands/readme_test.go` |
+| 端末でないときの出力（stdout・stderr・終了コード、`--json` も）は1バイトも変えない。変えるときは `make golden` で作り直し、差分をレビューする | `internal/commands/golden_test.go` と `testdata/golden/`（テストが動かした ghm の出力を全部記録する） |
 | agent-help は 30,000 文字に収める（エージェントが1回で読める量） | `agent_help_test.go` |
 | agent-help・スキル・レシピには ghm にあるコマンドだけを書く | `agent_help_test.go` と `skill_export_test.go` |
 | 資格情報を表示・ログ・JSON に出さない | `auth.Token` 型（秘密は `SetAuthHeader` からしか出ない） |

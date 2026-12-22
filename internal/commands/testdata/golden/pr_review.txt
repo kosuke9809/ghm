@@ -1,0 +1,114 @@
+=== TestPRReviewDryRunSendsAndLogsNothing
+$ ghm pr review 7 --approve --dry-run --json
+exit 0
+1| {"operations":[{"method":"POST","path":"/repos/o/r/pulls/7/reviews","body":{"commit_id":"abc123","event":"APPROVE"}}]}
+
+=== TestPRReviewJSONAndAuditLog
+$ ghm pr review https://github.com/o/r/pull/7 --approve --json
+exit 0
+1| {"id":"PRR_5","url":"https://github.com/o/r/pull/7#pullrequestreview-5","author":{"login":"me"},"state":"APPROVED","body":"Text","submittedAt":"2026-01-01T00:00:00Z","commit":{"oid":"abc123"}}
+
+=== TestPRReviewNamesTheHeadCommit/approve
+$ ghm pr review 7 --approve
+exit 0
+1| https://github.com/o/r/pull/7#pullrequestreview-5
+2| approved pull request #7 at commit abc123
+
+=== TestPRReviewNamesTheHeadCommit/approve_with_a_body
+$ ghm pr review 7 -a -b Good
+exit 0
+1| https://github.com/o/r/pull/7#pullrequestreview-5
+2| approved pull request #7 at commit abc123
+
+=== TestPRReviewNamesTheHeadCommit/comment_from_stdin
+$ ghm pr review 7 -c --body-file -
+exit 0
+1| https://github.com/o/r/pull/7#pullrequestreview-5
+2| commented on pull request #7 at commit abc123
+
+=== TestPRReviewNamesTheHeadCommit/request_changes
+$ ghm pr review 7 --request-changes --body No
+exit 0
+1| https://github.com/o/r/pull/7#pullrequestreview-5
+2| requested changes on pull request #7 at commit abc123
+
+=== TestPRReviewNamesTheHeadCommit/request_changes_from_a_file
+$ ghm pr review 7 -r -F /tmp/test/review.md
+exit 0
+1| https://github.com/o/r/pull/7#pullrequestreview-5
+2| requested changes on pull request #7 at commit abc123
+
+=== TestPRReviewOfOnesOwnPullRequestCanOnlyComment
+$ ghm pr review 7 --comment --body x
+exit 0
+1| https://github.com/o/r/pull/7#pullrequestreview-5
+2| commented on pull request #7 at commit abc123
+
+$ ghm pr review 7 --json --approve
+exit 2
+2| {"error":{"code":2,"kind":"own_pull_request","message":"pull request #7 is your own, and GitHub does not let you use --approve on it","hint":"pass --comment, or ask someone else to review it"}}
+
+$ ghm pr review 7 --json --approve --dry-run
+exit 2
+2| {"error":{"code":2,"kind":"own_pull_request","message":"pull request #7 is your own, and GitHub does not let you use --approve on it","hint":"pass --comment, or ask someone else to review it"}}
+
+$ ghm pr review 7 --json --request-changes --body x
+exit 2
+2| {"error":{"code":2,"kind":"own_pull_request","message":"pull request #7 is your own, and GitHub does not let you use --request-changes on it","hint":"pass --comment, or ask someone else to review it"}}
+
+=== TestPRReviewRefusalIsClassifiedAndLogged/missing_scope
+$ ghm pr review 7 --approve --json
+exit 4
+2| {"error":{"code":4,"kind":"missing_scope","message":"POST http://127.0.0.1:0/repos/o/r/pulls/7/reviews: 403 Must have write access []","hint":"the credential lacks a permission this request needs"}}
+
+=== TestPRReviewRefusalIsClassifiedAndLogged/not_found
+$ ghm pr review 7 --approve --json
+exit 5
+2| {"error":{"code":5,"kind":"not_found","message":"POST http://127.0.0.1:0/repos/o/r/pulls/7/reviews: 404 Not Found []","hint":"check the name; a private repository also looks missing when the credential cannot read it"}}
+
+=== TestPRReviewRefusalIsClassifiedAndLogged/validation_failed
+$ ghm pr review 7 --approve --json
+exit 2
+2| {"error":{"code":2,"kind":"validation_failed","message":"POST http://127.0.0.1:0/repos/o/r/pulls/7/reviews: 422 Unprocessable Entity [{Resource: Field: Code: Message:The commitOID is not part of the pull request}]","hint":"GitHub rejected a value in the request; the message says which"}}
+
+=== TestPRReviewRejectsAnIncompleteCommandLineBeforeAnyRequest/a_blank_body
+$ ghm pr review 7 --comment --body  \u{a}
+exit 2
+2| the comment body is empty
+2| hint: pass some text with --body or --body-file
+
+=== TestPRReviewRejectsAnIncompleteCommandLineBeforeAnyRequest/a_body_without_a_kind
+$ ghm pr review 7 --body x
+exit 2
+2| the kind of review is missing
+2| hint: pass --approve, --request-changes or --comment
+
+=== TestPRReviewRejectsAnIncompleteCommandLineBeforeAnyRequest/comment_without_a_body
+$ ghm pr review 7 --comment
+exit 2
+2| --body is required when stdin is not a terminal
+2| hint: pass --body, or --body-file to read the text from a file, with - for stdin
+
+=== TestPRReviewRejectsAnIncompleteCommandLineBeforeAnyRequest/no_kind
+$ ghm pr review 7
+exit 2
+2| the kind of review is missing
+2| hint: pass --approve, --request-changes or --comment
+
+=== TestPRReviewRejectsAnIncompleteCommandLineBeforeAnyRequest/request_changes_without_a_body
+$ ghm pr review 7 --request-changes
+exit 2
+2| --body is required when stdin is not a terminal
+2| hint: pass --body, or --body-file to read the text from a file, with - for stdin
+
+=== TestPRReviewRejectsAnIncompleteCommandLineBeforeAnyRequest/two_bodies
+$ ghm pr review 7 --comment --body x --body-file -
+exit 2
+2| if any flags in the group [body body-file] are set none of the others can be; [body body-file] were all set
+2| hint: see `ghm pr review --help`
+
+=== TestPRReviewRejectsAnIncompleteCommandLineBeforeAnyRequest/two_kinds
+$ ghm pr review 7 --approve --comment --body x
+exit 2
+2| if any flags in the group [approve request-changes comment] are set none of the others can be; [approve comment] were all set
+2| hint: see `ghm pr review --help`
