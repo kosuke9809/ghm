@@ -8,7 +8,7 @@ exit 0
 === TestStackPushNeverDropsCommitsItHasNotSeen
 $ ghm stack push --json
 exit 9
-2| {"error":{"code":9,"kind":"push_failed","message":"error: atomic push failed for ref refs/heads/b. status: 7  fatal: the remote end hung up unexpectedly To github.com:o/r.git  ! [rejected]        b -> b (stale info)  ! [rejected]        a -> a (atomic push failed) error: failed to push some refs to 'github.com:o/r.git'","hint":"nothing was pushed; run `git fetch origin`, look at what is new on the branches, and run this again"}}
+2| {"error":{"code":9,"kind":"push_failed","message":"error: atomic push failed for ref refs/heads/b. status: 7  To github.com:o/r.git  ! [rejected]        b -> b (stale info)  ! [rejected]        a -> a (atomic push failed) error: failed to push some refs to 'github.com:o/r.git'","hint":"nothing was pushed; run `git fetch origin`, look at what is new on the branches, and run this again"}}
 
 $ ghm stack push --no-atomic
 exit 9

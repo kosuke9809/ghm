@@ -1,14 +1,14 @@
 === TestDoctorExitsWithTheFirstFailure
 $ ghm doctor --json
 exit 2
-1| [{"check":"git","ok":true,"detail":"git version 2.43.0"},{"check":"base repository","ok":false,"detail":"no github.com remote found; pass -R owner/repo"},{"check":"credential helpers","ok":true,"detail":"none configured for https://github.com"},{"check":"credential","ok":false,"detail":"no credential from git for github.com: run `git fetch` once to log in"},{"check":"api","ok":false,"detail":"skipped: needs a credential"}]
+1| [{"check":"git","ok":true,"detail":"git version 2"},{"check":"base repository","ok":false,"detail":"no github.com remote found; pass -R owner/repo"},{"check":"credential helpers","ok":true,"detail":"none configured for https://github.com"},{"check":"credential","ok":false,"detail":"no credential from git for github.com: run `git fetch` once to log in"},{"check":"api","ok":false,"detail":"skipped: needs a credential"}]
 2| {"error":{"code":2,"kind":"no_github_remote","message":"no github.com remote found; pass -R owner/repo","hint":""}}
 
 === TestDoctorHidesARedirectTargetsQuery
 $ ghm doctor
 exit 1
 1| CHECK               OK     DETAIL
-1| git                 true   git version 2.43.0
+1| git                 true   git version 2
 1| base repository     true   o/r
 1| credential helpers  true   /tmp/test/helper.sh
 1| credential          true   git returned a credential for github.com
@@ -19,7 +19,7 @@ exit 1
 === TestDoctorJSONListsEveryCheck
 $ ghm doctor --json
 exit 0
-1| [{"check":"git","ok":true,"detail":"git version 2.43.0"},{"check":"base repository","ok":true,"detail":"o/r"},{"check":"credential helpers","ok":true,"detail":"/tmp/test/helper.sh"},{"check":"credential","ok":true,"detail":"git returned a credential for github.com"},{"check":"api","ok":true,"detail":"reachable, 4999 of 5000 requests left, resets at 2023-11-14T22:13:20Z"}]
+1| [{"check":"git","ok":true,"detail":"git version 2"},{"check":"base repository","ok":true,"detail":"o/r"},{"check":"credential helpers","ok":true,"detail":"/tmp/test/helper.sh"},{"check":"credential","ok":true,"detail":"git returned a credential for github.com"},{"check":"api","ok":true,"detail":"reachable, 4999 of 5000 requests left, resets at 2023-11-14T22:13:20Z"}]
 
 === TestDoctorJSONSelectsFields
 $ ghm doctor --json ok,check --jq .[0]
@@ -47,7 +47,7 @@ exit 3
 $ ghm doctor
 exit 0
 1| CHECK               OK    DETAIL
-1| git                 true  git version 2.43.0
+1| git                 true  git version 2
 1| base repository     true  o/r
 1| credential helpers  true  /tmp/test/helper.sh
 1| credential          true  git returned a credential for github.com
@@ -56,7 +56,7 @@ exit 0
 === TestDoctorRejectedCredentialExits3
 $ ghm doctor --json
 exit 3
-1| [{"check":"git","ok":true,"detail":"git version 2.43.0"},{"check":"base repository","ok":true,"detail":"o/r"},{"check":"credential helpers","ok":true,"detail":"/tmp/test/helper.sh"},{"check":"credential","ok":true,"detail":"git returned a credential for github.com"},{"check":"api","ok":false,"detail":"GET http://127.0.0.1:0/rate_limit: 401 Bad credentials []"}]
+1| [{"check":"git","ok":true,"detail":"git version 2"},{"check":"base repository","ok":true,"detail":"o/r"},{"check":"credential helpers","ok":true,"detail":"/tmp/test/helper.sh"},{"check":"credential","ok":true,"detail":"git returned a credential for github.com"},{"check":"api","ok":false,"detail":"GET http://127.0.0.1:0/rate_limit: 401 Bad credentials []"}]
 2| {"error":{"code":3,"kind":"unauthorized","message":"GET http://127.0.0.1:0/rate_limit: 401 Bad credentials []","hint":"GitHub rejected the credential from git; log in again, for example by running `git fetch`"}}
 
 === TestDoctorRejectsUnknownFieldAsJSON
@@ -68,7 +68,7 @@ exit 2
 $ ghm doctor
 exit 3
 1| CHECK               OK     DETAIL
-1| git                 true   git version 2.43.0
+1| git                 true   git version 2
 1| base repository     true   o/r
 1| credential helpers  true   /tmp/test/helper.sh
 1| credential          false  no credential from git for github.com: run `git fetch` once to log in
@@ -77,5 +77,5 @@ exit 3
 
 $ ghm doctor --json
 exit 3
-1| [{"check":"git","ok":true,"detail":"git version 2.43.0"},{"check":"base repository","ok":true,"detail":"o/r"},{"check":"credential helpers","ok":true,"detail":"/tmp/test/helper.sh"},{"check":"credential","ok":false,"detail":"no credential from git for github.com: run `git fetch` once to log in"},{"check":"api","ok":false,"detail":"skipped: needs a credential"}]
+1| [{"check":"git","ok":true,"detail":"git version 2"},{"check":"base repository","ok":true,"detail":"o/r"},{"check":"credential helpers","ok":true,"detail":"/tmp/test/helper.sh"},{"check":"credential","ok":false,"detail":"no credential from git for github.com: run `git fetch` once to log in"},{"check":"api","ok":false,"detail":"skipped: needs a credential"}]
 2| {"error":{"code":3,"kind":"no_credential","message":"no credential from git for github.com: run `git fetch` once to log in","hint":""}}

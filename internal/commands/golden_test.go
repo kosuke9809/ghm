@@ -52,6 +52,9 @@ var unsteady = []struct {
 	{regexp.MustCompile(`127\.0\.0\.1:\d+`), "127.0.0.1:0"},
 	// go-github says how far a rate limit's reset is by the system clock.
 	{regexp.MustCompile(`(rate reset in|rate limit was reset) \d+m\d+s`), "$1 0m00s"},
+	// These two go by the version of git.
+	{regexp.MustCompile(`git version [^"\n]+`), "git version 2"},
+	{regexp.MustCompile(` fatal: the remote end hung up unexpectedly`), ""},
 }
 
 var timestamp = regexp.MustCompile(`\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ`)
