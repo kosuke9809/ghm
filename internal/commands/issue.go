@@ -118,6 +118,7 @@ func newIssueList(a *app) *cobra.Command {
 		if err != nil {
 			return err
 		}
+		out.Empty = f.none("issues", base)
 		return out.Print(a.io, issues)
 	}
 	return cmd

@@ -20,8 +20,11 @@ import (
 // waitView is what a person waits for: a line on it, and one on each part.
 type waitView struct {
 	title string
-	rows  []string
+	rows  []waitRow
 }
+
+// waitRow is what state a part is in, and which part it is.
+type waitRow struct{ state, part string }
 
 const (
 	eraseBelow = "\r\x1b[J"
@@ -45,6 +48,7 @@ type waitScreen struct {
 	// trouble is why the last look failed, or "".
 	trouble string
 	drawn   bool
+	color   bool
 }
 
 // Write writes to stderr above the screen, which the next draw puts back.
@@ -81,25 +85,30 @@ func (s *waitScreen) draw() {
 	}
 	v, now := s.view(), s.Now()
 	last := fmt.Sprintf("Waited %s, giving up in %s. Press Ctrl+C to stop.", seconds(now.Sub(s.started)), seconds(s.deadline.Sub(now)))
-	lines := []string{v.title}
+	lines := []waitRow{{part: v.title}}
 	// The title, the last line and the one that the cursor needs stay free.
 	room := max(height-3, 1)
 	if s.trouble != "" {
-		lines = append(lines, "  "+s.trouble+"; trying again")
+		lines = append(lines, waitRow{part: "  " + s.trouble + "; trying again"})
 		room--
 	}
 	if hidden := len(v.rows) - room; hidden > 0 {
-		v.rows = append(slices.Clone(v.rows[:max(room-1, 0)]), fmt.Sprintf("and %d more", hidden+1))
+		v.rows = append(slices.Clone(v.rows[:max(room-1, 0)]), waitRow{part: fmt.Sprintf("and %d more", hidden+1)})
 	}
 	for _, row := range v.rows {
-		lines = append(lines, "  "+row)
+		lines = append(lines, waitRow{"  " + row.state, row.part})
 	}
-	lines = append(lines, last)
+	lines = append(lines, waitRow{part: last})
+	drawn := make([]string, len(lines))
 	for i, line := range lines {
-		lines[i] = runewidth.Truncate(output.OneLine(line), width-1, "…")
+		text := runewidth.Truncate(output.OneLine(line.state+line.part), width-1, "…")
+		if part, whole := strings.CutPrefix(text, line.state); s.color && whole {
+			text = output.Paint(line.state) + part
+		}
+		drawn[i] = text
 	}
 	s.drawn = true
-	_, _ = fmt.Fprintf(output.Raw(s.err), "%s%s%s%s\x1b[%dA\r", eraseBelow, wrapOff, strings.Join(lines, "\n"), wrapOn, len(lines)-1)
+	_, _ = fmt.Fprintf(output.Raw(s.err), "%s%s%s%s\x1b[%dA\r", eraseBelow, wrapOff, strings.Join(drawn, "\n"), wrapOn, len(lines)-1)
 }
 
 func seconds(d time.Duration) string { return max(d, 0).Round(time.Second).String() }
@@ -111,7 +120,7 @@ func (a *app) pollOnScreen(ctx context.Context, timeout time.Duration, view func
 		return poll(ctx, a.cfg.Clock, timeout, look)
 	}
 	now := a.cfg.Clock.Now()
-	s := &waitScreen{Clock: a.cfg.Clock, err: a.io.Err, size: a.io.ErrSize, view: view, started: now, deadline: now.Add(timeout)}
+	s := &waitScreen{Clock: a.cfg.Clock, err: a.io.Err, size: a.io.ErrSize, color: a.io.ErrColor, view: view, started: now, deadline: now.Add(timeout)}
 	a.io.Err = s
 	defer func() { a.io.Err = s.err }()
 	// Ctrl+C has to erase the screen before it ends ghm.
@@ -152,7 +161,7 @@ func (w *headWatch) view(what, state string) waitView {
 			}
 			took = seconds(end.Sub(c.StartedAt))
 		}
-		v.rows = append(v.rows, fmt.Sprintf("%-8s  %7s  %s", c.Bucket, took, c.fullName()))
+		v.rows = append(v.rows, waitRow{fmt.Sprintf("%-8s", c.Bucket), fmt.Sprintf("  %7s  %s", took, c.fullName())})
 	}
 	return v
 }

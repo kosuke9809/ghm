@@ -24,7 +24,7 @@ var ciCheckFields = []output.Field[ciCheck]{
 	{Name: "name", Get: func(c ciCheck) any { return c.Name }},
 	{Name: "state", Get: func(c ciCheck) any { return c.State }},
 	{Name: "bucket", Get: func(c ciCheck) any { return c.Bucket }},
-	{Name: "link", Get: func(c ciCheck) any { return c.Link }},
+	{Name: "link", Spare: true, Get: func(c ciCheck) any { return c.Link }},
 	{Name: "workflow", Get: func(c ciCheck) any { return c.Workflow }},
 	{Name: "description", Get: func(c ciCheck) any { return c.Description }},
 	{Name: "startedAt", Get: func(c ciCheck) any { return c.StartedAt }},
@@ -82,6 +82,10 @@ func newCIStatus(a *app, use string) *cobra.Command {
 			return err
 		}
 		rows := ciChecks(contexts, flags.required)
+		out.Empty = fmt.Sprintf("No checks on #%d", t.number)
+		if flags.required {
+			out.Empty = fmt.Sprintf("No required checks on #%d", t.number)
+		}
 		if err := out.Print(a.io, rows); err != nil {
 			return err
 		}

@@ -2,6 +2,7 @@ package commands
 
 import (
 	"context"
+	"fmt"
 	"slices"
 
 	"github.com/spf13/cobra"
@@ -102,6 +103,10 @@ func newReviewComments(a *app) *cobra.Command {
 		threads, err := t.reviewThreads(ctx, all)
 		if err != nil {
 			return err
+		}
+		out.Empty = fmt.Sprintf("No unresolved review threads on #%d", t.number)
+		if all {
+			out.Empty = fmt.Sprintf("No review threads on #%d", t.number)
 		}
 		return out.Print(a.io, threads)
 	}
