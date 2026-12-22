@@ -220,7 +220,7 @@ func (s *watchScreen) trouble(v watchView, err error) {
 func (s *watchScreen) draw(v watchView, note string) {
 	var b bytes.Buffer
 	fmt.Fprintf(&b, "%s%s %.7s: %s\nLooking again every %d seconds. Press Ctrl+C to stop.\n%s\n\n", clearScreen, v.title, v.sha, summary(v.checks), s.interval, note)
-	_ = s.out.Print(output.IO{Out: &b}, v.checks)
+	_ = s.out.Print(output.IO{Out: &b, Terminal: true}, v.checks)
 	_, _ = b.WriteTo(s.io.Out)
 }
 

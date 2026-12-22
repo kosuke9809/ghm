@@ -14,6 +14,7 @@ import (
 	"unicode"
 
 	"github.com/itchyny/gojq"
+	"github.com/mattn/go-runewidth"
 	"github.com/spf13/cobra"
 	"golang.org/x/term"
 )
@@ -101,7 +102,7 @@ func BindList[T any](cmd *cobra.Command, fields []Field[T]) *List[T] {
 
 func (l *List[T]) Print(io IO, rows []T) error {
 	if !l.json.set {
-		return Table(io.Out, l.fields, rows)
+		return Table(io, l.fields, rows)
 	}
 	b := []byte{'['}
 	for i, row := range rows {
@@ -193,15 +194,15 @@ func PrintFields[T any](w io.Writer, fields []Field[T], v T) {
 }
 
 // Table prints the table fields of rows as aligned columns under a header.
-func Table[T any](w io.Writer, fields []Field[T], rows []T) error {
-	tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
+func Table[T any](io IO, fields []Field[T], rows []T) error {
+	var lines [][]string
 	var header []string
 	for _, f := range fields {
 		if f.Table {
 			header = append(header, strings.ToUpper(f.Name))
 		}
 	}
-	fmt.Fprintln(tw, strings.Join(header, "\t"))
+	lines = append(lines, header)
 	for _, row := range rows {
 		var cells []string
 		for _, f := range fields {
@@ -209,9 +210,41 @@ func Table[T any](w io.Writer, fields []Field[T], rows []T) error {
 				cells = append(cells, text(f.Get(row)))
 			}
 		}
+		lines = append(lines, cells)
+	}
+	if io.Terminal {
+		return alignColumns(io.Out, lines)
+	}
+	tw := tabwriter.NewWriter(io.Out, 0, 0, 2, ' ', 0)
+	for _, cells := range lines {
 		fmt.Fprintln(tw, strings.Join(cells, "\t"))
 	}
 	return tw.Flush()
+}
+
+// alignColumns is tabwriter for a terminal, where a Japanese character or an
+// emoji takes two columns. tabwriter counts it as one, and scripts may rely on
+// the spaces that gives, so only a terminal gets this.
+func alignColumns(w io.Writer, lines [][]string) error {
+	widths := make([]int, len(lines[0]))
+	for _, cells := range lines {
+		for i, cell := range cells {
+			widths[i] = max(widths[i], runewidth.StringWidth(cell))
+		}
+	}
+	var b strings.Builder
+	for _, cells := range lines {
+		for i, cell := range cells {
+			if i == len(cells)-1 {
+				b.WriteString(cell)
+				break
+			}
+			b.WriteString(runewidth.FillRight(cell, widths[i]+2))
+		}
+		b.WriteByte('\n')
+	}
+	_, err := io.WriteString(w, b.String())
+	return err
 }
 
 // text is v for a person to read: a nil pointer is empty, a pointer shows
