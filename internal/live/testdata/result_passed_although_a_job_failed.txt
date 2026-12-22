@@ -1,0 +1,8 @@
+CI passed for #182 at 85485b4 in 8m57s: 1 failed, 1 passed
+
+✗ check (ubuntu-latest) failed in Run make check after 3m25s
+  --- FAIL: TestUpdatesOneAfterTheOtherLoseNothing (0.07s)
+      stack_test.go:101: another ghm command is changing the stacks: /tmp/TestUpdatesOneAfterTheOtherLoseNothing3154/001/stacks.lock
+      stack_test.go:108: got 5 stacks, want 8
+  FAIL github.com/kosuke9809/ghm/internal/stack 0.243s
+  make: *** [Makefile:22: test] Error 1

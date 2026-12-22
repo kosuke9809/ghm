@@ -1,0 +1,16 @@
+== 80 x 24
+⠋ CI of #182 at 85485b4
+✗ check (ubuntu-latest)  3m25s
+● check (macos-latest)   3m29s
+
+check (ubuntu-latest) failed
+  Reading the log
+Press q to stop watching, Enter to open the log.
+== 40 x 12
+⠋ CI of #182 at 85485b4
+✗ check (ubuntu-latest)  3m25s
+● check (macos-latest)   3m29s
+
+check (ubuntu-latest) failed
+  Reading the log
+Press q to stop watching, Enter to ope…

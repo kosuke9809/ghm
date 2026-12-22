@@ -1,0 +1,10 @@
+== 80 x 24
+⠋ CI of #182 at 85485b4
+GitHub does not answer: 502 Bad Gateway. Trying again.
+● check (ubuntu-latest)  1m14s
+Press q to stop waiting. Gives up in 7m40s.
+== 40 x 12
+⠋ CI of #182 at 85485b4
+GitHub does not answer: 502 Bad Gatewa…
+● check (ubuntu-latest)  1m14s
+Press q to stop waiting. Gives up in 7…

@@ -1,0 +1,24 @@
+== 80 x 24
+⠋ CI of #182 at 85485b4
+✗ check (ubuntu-latest)  3m25s
+● check (macos-latest)   4m57s
+
+check (ubuntu-latest) failed in Run make check
+  --- FAIL: TestUpdatesOneAfterTheOtherLoseNothing (0.07s)
+      stack_test.go:101: another ghm command is changing the stacks: /tmp/Test…
+      stack_test.go:108: got 5 stacks, want 8
+  FAIL github.com/kosuke9809/ghm/internal/stack 0.243s
+  make: *** [Makefile:22: test] Error 1
+Press q to stop watching, Enter to open the log.
+== 40 x 12
+⠋ CI of #182 at 85485b4
+✗ check (ubuntu-latest)  3m25s
+● check (macos-latest)   4m57s
+
+check (ubuntu-latest) failed in Run ma…
+  --- FAIL: TestUpdatesOneAfterTheOthe…
+      stack_test.go:101: another ghm c…
+      stack_test.go:108: got 5 stacks,…
+  FAIL github.com/kosuke9809/ghm/inter…
+  make: *** [Makefile:22: test] Error 1
+Press q to stop watching, Enter to ope…

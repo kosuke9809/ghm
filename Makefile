@@ -28,4 +28,4 @@ generate:
 	go test -count=1 ./internal/commands -run '^TestREADMEListsEveryCommand$$' -args -update-readme
 
 golden:
-	go test -count=1 ./internal/commands -args -update-golden
+	go test -count=1 ./internal/commands ./internal/live -args -update-golden

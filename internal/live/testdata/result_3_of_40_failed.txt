@@ -1,0 +1,19 @@
+CI failed for #182 at 85485b4
+
+✗ lint / unit (shard 06) failed in Run make check after 1m09s
+  --- FAIL: TestUpdatesOneAfterTheOtherLoseNothing (0.07s)
+      stack_test.go:101: another ghm command is changing the stacks: /tmp/TestUpdatesOneAfterTheOtherLoseNothing3154/001/stacks.lock
+      stack_test.go:108: got 5 stacks, want 8
+  FAIL github.com/kosuke9809/ghm/internal/stack 0.243s
+  make: *** [Makefile:22: test] Error 1
+
+✗ test / unit (shard 19) failed after 1m47s
+  the log has expired
+
+✗ lint / unit (shard 32) failed in Set up job after 2m25s
+  The runner lost its connection.
+
+Not finished: 8 running, 2 queued
+
+Show more of the log:         ghm ci logs 182
+Run the failed checks again:  ghm ci rerun 182

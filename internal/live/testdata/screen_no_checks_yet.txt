@@ -1,0 +1,8 @@
+== 80 x 24
+⠋ CI of #182 at 85485b4
+No checks yet. They can take some seconds to appear.
+Press q to stop waiting. Gives up in 8m56s.
+== 40 x 12
+⠋ CI of #182 at 85485b4
+No checks yet. They can take some seco…
+Press q to stop waiting. Gives up in 8…

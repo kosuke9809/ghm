@@ -1,0 +1,6 @@
+CI failed for #182 at 85485b4
+
+✗ check (ubuntu-latest) cancelled after 3m25s
+
+Show more of the log:         ghm ci logs 182
+Run the failed checks again:  ghm ci rerun 182
