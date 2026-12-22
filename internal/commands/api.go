@@ -54,6 +54,7 @@ func newAPI(a *app) *cobra.Command {
 		Annotations: map[string]string{
 			categoryKey:          categoryIrreversible,
 			categoryUnflaggedKey: categoryRead,
+			asksLaterKey:         "",
 		},
 	}
 	jq := output.BindJQ(cmd)
@@ -129,6 +130,9 @@ func (a *app) api(ctx context.Context, f *apiFlags, methodGiven bool, endpoint s
 		}
 	}
 	a.log.Target = method + " " + path
+	if err := a.consent(output.OneLine("Send "+a.log.Target+".") + cannotUndo); err != nil {
+		return err
+	}
 	for {
 		var out bytes.Buffer
 		resp, err := a.send(ctx, c, request{Method: method, Path: path, Body: body, Header: header}, &out)
