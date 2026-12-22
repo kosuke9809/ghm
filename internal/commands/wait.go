@@ -99,6 +99,8 @@ func pollEvery(ctx context.Context, clock Clock, interval, timeout time.Duration
 // waiter is one run of a wait command, with a result of type T.
 type waiter[T any] interface {
 	look(context.Context) (done bool, again time.Duration, err error)
+	// view is what the last look saw, for a person who waits.
+	view() waitView
 	// result is what the last look saw.
 	result() T
 	// outcome is the error a finished wait ends with.
@@ -110,7 +112,7 @@ func runWait[T any](ctx context.Context, a *app, out *output.Object[T], timeout 
 	if timeout <= 0 {
 		return output.UsageError(fmt.Sprintf("invalid --timeout %s", timeout), "use a duration of more than 0, such as 9m")
 	}
-	err := poll(ctx, a.cfg.Clock, timeout, w.look)
+	err := a.pollOnScreen(ctx, timeout, w.view, w.look)
 	if err != nil && output.Classify(err).Code != output.Timeout {
 		return err
 	}

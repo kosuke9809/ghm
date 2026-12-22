@@ -16,6 +16,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/mattn/go-runewidth"
+
 	"github.com/kosuke9809/ghm/internal/output"
 )
 
@@ -978,5 +980,73 @@ func TestWaitCIReportsProgressOnlyToATerminal(t *testing.T) {
 				t.Errorf("stdout = %q, want %q", got.stdout, stdout)
 			}
 		})
+	}
+}
+
+// wideTerminal is the size of a terminal that the test never resizes.
+func wideTerminal() (width, height int, ok bool) { return 80, 24, true }
+
+func TestWaitCIShowsWhatItWaitsForAtATerminal(t *testing.T) {
+	githubRepo(t)
+	clock := &fakeClock{}
+	api := waitAPI(t, clock,
+		change{0, headIs(newSHA)},
+		change{10 * time.Second, ci(newSHA, "in_progress", check("fast", "completed", "success"), check("slow", "in_progress", ""))},
+		change{60 * time.Second, ci(newSHA, "completed", check("fast", "completed", "success"), check("slow", "completed", "success"))},
+	)
+
+	got := run(t, opts{api: api.Server, clock: clock, errTerminal: true, errSize: wideTerminal}, "wait", "ci", "7", "--timeout", "10m")
+
+	screens := strings.Split(got.stderr, "\r\x1b[J")
+	if got.code != output.OK || screens[len(screens)-1] != "" {
+		t.Fatalf("got %d, and this stays on the terminal: %q", got.code, screens[len(screens)-1])
+	}
+	for _, want := range []string{
+		"\x1b[?7lWaiting for the checks of #7 at 2222222: none yet\nWaited 5s, giving up in 9m55s. Press Ctrl+C to stop.\x1b[?7h\x1b[1A\r",
+		"Waiting for the checks of #7 at 2222222: 1 pass, 1 pending\n  pending ",
+	} {
+		if !strings.Contains(got.stderr, want) {
+			t.Errorf("no screen has %q; the first are %q", want, screens[:min(len(screens), 3)])
+		}
+	}
+	if got.stdout != "state:\tpassed\nhead_sha:\t"+newSHA+"\nchecks:\t2 pass\n" {
+		t.Errorf("stdout = %q", got.stdout)
+	}
+}
+
+func TestWaitScreenFitsTheTerminal(t *testing.T) {
+	githubRepo(t)
+	clock := &fakeClock{}
+	var checks []checkRunOf
+	for i := range 30 {
+		checks = append(checks, check(fmt.Sprintf("日本語の長い名前の検査 %d", i), "in_progress", ""))
+	}
+	api := waitAPI(t, clock, change{0, headIs(newSHA)}, change{0, ci(newSHA, "in_progress", checks...)})
+	small := func() (int, int, bool) { return 40, 10, true }
+
+	got := run(t, opts{api: api.Server, clock: clock, errTerminal: true, errSize: small}, "wait", "ci", "7", "--timeout", "3s")
+
+	screen, _, _ := strings.Cut(strings.Split(got.stderr, "\x1b[?7l")[1], "\x1b[?7h")
+	lines := strings.Split(screen, "\n")
+	if len(lines) != 9 || lines[7] != "  and 24 more" {
+		t.Errorf("got %d lines: %q", len(lines), lines)
+	}
+	for _, line := range lines {
+		if w := runewidth.StringWidth(line); w >= 40 {
+			t.Errorf("%q takes %d columns", line, w)
+		}
+	}
+}
+
+func TestWaitGivesBackTheTerminalWhenInterrupted(t *testing.T) {
+	githubRepo(t)
+	ctx, cancel := context.WithCancel(t.Context())
+	clock := &interruptingClock{cancel: cancel}
+	api := waitAPI(t, &clock.fakeClock, change{0, headIs(newSHA)})
+
+	got := run(t, opts{api: api.Server, clock: clock, ctx: ctx, errTerminal: true, errSize: wideTerminal}, "wait", "ci", "7", "--timeout", "10m")
+
+	if got.code != output.Unexpected || !strings.HasSuffix(got.stderr, "\r\x1b[Jinterrupted\n") {
+		t.Errorf("got %d, stderr %q", got.code, got.stderr)
 	}
 }

@@ -22,6 +22,7 @@ type opts struct {
 	interactive bool
 	terminal    bool
 	errTerminal bool
+	errSize     func() (width, height int, ok bool)
 	browse      func(url string) error
 	clock       commands.Clock
 	logHost     http.RoundTripper
@@ -40,7 +41,7 @@ func run(t *testing.T, o opts, args ...string) result {
 	if o.api != nil {
 		cfg.ClientOptions = []ghclient.Option{ghclient.WithURLs(o.api.URL+"/", o.api.URL+"/")}
 	}
-	io := output.IO{In: strings.NewReader(o.stdin), Out: &stdout, Err: &stderr, Interactive: o.interactive, Terminal: o.terminal, ErrTerminal: o.errTerminal}
+	io := output.IO{In: strings.NewReader(o.stdin), Out: &stdout, Err: &stderr, Interactive: o.interactive, Terminal: o.terminal, ErrTerminal: o.errTerminal, ErrSize: o.errSize}
 	ctx := o.ctx
 	if ctx == nil {
 		ctx = t.Context()
