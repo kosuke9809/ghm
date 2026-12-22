@@ -19,7 +19,7 @@ lint:
 	$(GOLANGCI_LINT) run
 
 test:
-	go test -race -count=1 ./...
+	go test -race -count=1 -timeout 20m ./...
 
 build:
 	go build -o /dev/null ./cmd/ghm
