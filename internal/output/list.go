@@ -25,12 +25,22 @@ type IO struct {
 	In                                 io.Reader
 	Out, Err                           io.Writer
 	Interactive, Terminal, ErrTerminal bool
+	// ErrSize is the size that Err has now, and nil when Err cannot be redrawn:
+	// it is no terminal, or TERM says that it is a dumb one.
+	ErrSize func() (width, height int, ok bool)
 }
 
 func System() IO {
-	return IO{In: os.Stdin, Out: os.Stdout, Err: os.Stderr,
+	io := IO{In: os.Stdin, Out: os.Stdout, Err: os.Stderr,
 		Interactive: term.IsTerminal(int(os.Stdin.Fd())), Terminal: term.IsTerminal(int(os.Stdout.Fd())),
 		ErrTerminal: term.IsTerminal(int(os.Stderr.Fd()))}
+	if name := os.Getenv("TERM"); io.ErrTerminal && name != "" && name != "dumb" {
+		io.ErrSize = func() (width, height int, ok bool) {
+			width, height, err := term.GetSize(int(os.Stderr.Fd()))
+			return width, height, err == nil && width > 0 && height > 0
+		}
+	}
+	return io
 }
 
 // Field is one named value of a result of type T. Table fields are what a

@@ -114,6 +114,8 @@ type watchView struct {
 	checks     []ciCheck
 }
 
+var errInterrupted = &output.Error{Code: output.Unexpected, Kind: "interrupted", Message: "interrupted"}
+
 // watchPatience is how long GitHub may fail to answer before watch gives up.
 const watchPatience = 5 * time.Minute
 
@@ -146,7 +148,7 @@ func (a *app) watch(ctx context.Context, out *output.List[ciCheck], interval int
 		fmt.Fprint(output.Raw(a.io.Out), leaveScreen)
 	}
 	if ctx.Err() != nil {
-		return &output.Error{Code: output.Unexpected, Kind: "interrupted", Message: "interrupted"}
+		return errInterrupted
 	}
 	if err != nil {
 		return err
@@ -202,7 +204,7 @@ func (s *watchScreen) show(v watchView, done bool) {
 			continue
 		}
 		s.last[key] = c.Bucket
-		fmt.Fprintf(s.io.Err, "%.7s %s %s\n", v.sha, c.Bucket, strings.TrimPrefix(c.Workflow+" / "+c.Name, " / "))
+		fmt.Fprintf(s.io.Err, "%.7s %s %s\n", v.sha, c.Bucket, c.fullName())
 	}
 }
 
