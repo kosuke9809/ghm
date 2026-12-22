@@ -68,7 +68,10 @@ func newPRDiff(a *app) *cobra.Command {
 		if colored || a.io.Terminal {
 			diff = diffForTerminal(diff, colored)
 		}
-		_, err = io.WriteString(a.io.Out, diff)
+		if a.io.Terminal {
+			diff = output.VisibleBidi(diff)
+		}
+		_, err = io.WriteString(output.Raw(a.io.Out), diff)
 		return err
 	}
 	return cmd

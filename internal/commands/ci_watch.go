@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"io"
 	"os"
 	"os/signal"
 	"strings"
@@ -127,7 +128,7 @@ func (a *app) watch(ctx context.Context, out *output.List[ciCheck], interval int
 		var stop context.CancelFunc
 		ctx, stop = signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
 		defer stop()
-		fmt.Fprint(a.io.Out, enterScreen)
+		fmt.Fprint(output.Raw(a.io.Out), enterScreen)
 	}
 	answered := a.cfg.Clock.Now()
 	err := pollEvery(ctx, a.cfg.Clock, time.Duration(interval)*time.Second, 0, func(ctx context.Context) (bool, time.Duration, error) {
@@ -142,7 +143,7 @@ func (a *app) watch(ctx context.Context, out *output.List[ciCheck], interval int
 		return done, again, nil
 	})
 	if s.live {
-		fmt.Fprint(a.io.Out, leaveScreen)
+		fmt.Fprint(output.Raw(a.io.Out), leaveScreen)
 	}
 	if ctx.Err() != nil {
 		return &output.Error{Code: output.Unexpected, Kind: "interrupted", Message: "interrupted"}
@@ -219,9 +220,9 @@ func (s *watchScreen) trouble(v watchView, err error) {
 
 func (s *watchScreen) draw(v watchView, note string) {
 	var b bytes.Buffer
-	fmt.Fprintf(&b, "%s%s %.7s: %s\nLooking again every %d seconds. Press Ctrl+C to stop.\n%s\n\n", clearScreen, v.title, v.sha, summary(v.checks), s.interval, note)
+	fmt.Fprintf(&b, "%s %.7s: %s\nLooking again every %d seconds. Press Ctrl+C to stop.\n%s\n\n", v.title, v.sha, summary(v.checks), s.interval, note)
 	_ = s.out.Print(output.IO{Out: &b}, v.checks)
-	_, _ = b.WriteTo(s.io.Out)
+	_, _ = io.WriteString(output.Raw(s.io.Out), clearScreen+output.Visible(b.String()))
 }
 
 // prWatch is one run of ci watch.
