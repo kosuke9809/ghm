@@ -1,3 +1,8 @@
+=== TestAnEmptyListSaysSoAtATerminalOnly/search_prs_x
+$ ghm search prs x
+exit 0
+1| REPOSITORY  NUMBER  STATE  TITLE  LABELS  UPDATEDAT
+
 === TestSearchBuildsGHsQuery/OR_stays_among_the_keywords
 $ ghm search prs --json a OR b --author me
 exit 0
