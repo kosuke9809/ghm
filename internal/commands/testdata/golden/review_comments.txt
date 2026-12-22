@@ -1,3 +1,13 @@
+=== TestAnEmptyListSaysSoAtATerminalOnly/review_comments_7
+$ ghm review comments 7
+exit 0
+1| ID  PATH  LINE  AUTHOR  BODY
+
+=== TestAnEmptyListSaysSoAtATerminalOnly/review_comments_7_--all
+$ ghm review comments 7 --all
+exit 0
+1| ID  PATH  LINE  AUTHOR  BODY
+
 === TestPRContextNamesOnlyCommandsThatWork
 $ ghm review comments 7 -R o/r --json
 exit 0

@@ -1,3 +1,13 @@
+=== TestAnEmptyListSaysSoAtATerminalOnly/ci_status_7
+$ ghm ci status 7
+exit 0
+1| NAME  BUCKET  WORKFLOW  LINK
+
+=== TestAnEmptyListSaysSoAtATerminalOnly/ci_status_7_--required
+$ ghm ci status 7 --required
+exit 0
+1| NAME  BUCKET  WORKFLOW  LINK
+
 === TestCIStatusExitCodes/a_cancellation
 $ ghm ci status 7 --json name,bucket
 exit 8
