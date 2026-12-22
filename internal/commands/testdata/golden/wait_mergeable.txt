@@ -1,0 +1,199 @@
+=== TestWaitMergeableAfterAPushFromElsewhereWaitsForTheNewHead
+$ ghm wait mergeable --json 7 --timeout 10m
+exit 0
+1| {"state":"mergeable","mergeable_state":"clean","head_sha":"2222222222222222222222222222222222222222","checks":[{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/test","name":"test","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"}],"number":7,"elapsed_seconds":60}
+
+=== TestWaitMergeableAfterAPushWaitsForTheNewHead/[7]behind
+$ ghm wait mergeable --json 7 --timeout 10m
+exit 0
+1| {"state":"mergeable","mergeable_state":"clean","head_sha":"5d1d2ce51c039953994f256a99ddb1e2495a8e43","checks":[{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/test","name":"test","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"}],"number":7,"elapsed_seconds":60}
+
+=== TestWaitMergeableAfterAPushWaitsForTheNewHead/[7]clean
+$ ghm wait mergeable --json 7 --timeout 10m
+exit 0
+1| {"state":"mergeable","mergeable_state":"clean","head_sha":"5d1d2ce51c039953994f256a99ddb1e2495a8e43","checks":[{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/test","name":"test","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"}],"number":7,"elapsed_seconds":60}
+
+=== TestWaitMergeableAfterAPushWaitsForTheNewHead/[7]dirty
+$ ghm wait mergeable --json 7 --timeout 10m
+exit 0
+1| {"state":"mergeable","mergeable_state":"clean","head_sha":"5d1d2ce51c039953994f256a99ddb1e2495a8e43","checks":[{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/test","name":"test","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"}],"number":7,"elapsed_seconds":60}
+
+=== TestWaitMergeableAfterAPushWaitsForTheNewHead/[]behind
+$ ghm wait mergeable --json --timeout 10m
+exit 0
+1| {"state":"mergeable","mergeable_state":"clean","head_sha":"5d1d2ce51c039953994f256a99ddb1e2495a8e43","checks":[{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/test","name":"test","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"}],"number":7,"elapsed_seconds":60}
+
+=== TestWaitMergeableAfterAPushWaitsForTheNewHead/[]clean
+$ ghm wait mergeable --json --timeout 10m
+exit 0
+1| {"state":"mergeable","mergeable_state":"clean","head_sha":"5d1d2ce51c039953994f256a99ddb1e2495a8e43","checks":[{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/test","name":"test","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"}],"number":7,"elapsed_seconds":60}
+
+=== TestWaitMergeableAfterAPushWaitsForTheNewHead/[]dirty
+$ ghm wait mergeable --json --timeout 10m
+exit 0
+1| {"state":"mergeable","mergeable_state":"clean","head_sha":"5d1d2ce51c039953994f256a99ddb1e2495a8e43","checks":[{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/test","name":"test","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"}],"number":7,"elapsed_seconds":60}
+
+=== TestWaitMergeableDoesNotTrustCleanBeforeChecksAppear/no_checks
+$ ghm wait mergeable --json 7 --timeout 10m
+exit 9
+1| {"state":"ci_failed","mergeable_state":"unstable","head_sha":"2222222222222222222222222222222222222222","checks":[{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/test","name":"test","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"fail","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/lint","name":"lint","startedAt":"2026-01-01T00:00:00Z","state":"FAILURE","workflow":"CI"}],"number":7,"elapsed_seconds":30}
+2| {"error":{"code":9,"kind":"ci_failed","message":"1 of 2 checks failed","hint":"fix the failed checks and push, or rerun them, then run the same command again"}}
+
+=== TestWaitMergeableDoesNotTrustCleanBeforeChecksAppear/some_checks
+$ ghm wait mergeable --json 7 --timeout 10m
+exit 9
+1| {"state":"ci_failed","mergeable_state":"unstable","head_sha":"2222222222222222222222222222222222222222","checks":[{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/test","name":"test","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"fail","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/lint","name":"lint","startedAt":"2026-01-01T00:00:00Z","state":"FAILURE","workflow":"CI"}],"number":7,"elapsed_seconds":30}
+2| {"error":{"code":9,"kind":"ci_failed","message":"1 of 2 checks failed","hint":"fix the failed checks and push, or rerun them, then run the same command again"}}
+
+=== TestWaitMergeableDoesNotTrustCleanBetweenJobs
+$ ghm wait mergeable --json 7 --timeout 10m
+exit 9
+1| {"state":"ci_failed","mergeable_state":"unstable","head_sha":"2222222222222222222222222222222222222222","checks":[{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/build","name":"build","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"fail","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/test","name":"test","startedAt":"2026-01-01T00:00:00Z","state":"FAILURE","workflow":"CI"}],"number":7,"elapsed_seconds":10}
+2| {"error":{"code":9,"kind":"ci_failed","message":"1 of 2 checks failed","hint":"fix the failed checks and push, or rerun them, then run the same command again"}}
+
+=== TestWaitMergeableEndsWhenWaitingCannotHelp/a_base_that_moved_on
+$ ghm wait mergeable --json 7 --timeout 10m
+exit 9
+1| {"state":"behind","mergeable_state":"behind","head_sha":"2222222222222222222222222222222222222222","checks":[],"number":7,"elapsed_seconds":0}
+2| {"error":{"code":9,"kind":"behind","message":"pull request #7 is behind main, which requires it to be up to date","hint":"merge main into the branch and push, then run the same command again"}}
+
+=== TestWaitMergeableEndsWhenWaitingCannotHelp/a_closed_pull_request
+$ ghm wait mergeable --json 7 --timeout 10m
+exit 9
+1| {"state":"closed","mergeable_state":"clean","head_sha":"2222222222222222222222222222222222222222","checks":[],"number":7,"elapsed_seconds":0}
+2| {"error":{"code":9,"kind":"closed","message":"pull request #7 is closed","hint":"reopen it, then run the same command again"}}
+
+=== TestWaitMergeableEndsWhenWaitingCannotHelp/a_conflict
+$ ghm wait mergeable --json 7 --timeout 10m
+exit 9
+1| {"state":"conflict","mergeable_state":"dirty","head_sha":"2222222222222222222222222222222222222222","checks":[],"number":7,"elapsed_seconds":0}
+2| {"error":{"code":9,"kind":"conflict","message":"pull request #7 has conflicts with main","hint":"merge main into the branch, resolve the conflicts and push, then run the same command again"}}
+
+=== TestWaitMergeableEndsWhenWaitingCannotHelp/a_draft
+$ ghm wait mergeable --json 7 --timeout 10m
+exit 9
+1| {"state":"draft","mergeable_state":"clean","head_sha":"2222222222222222222222222222222222222222","checks":[],"number":7,"elapsed_seconds":0}
+2| {"error":{"code":9,"kind":"draft","message":"pull request #7 is a draft","hint":"mark it ready for review, then run the same command again"}}
+
+=== TestWaitMergeableEndsWhenWaitingCannotHelp/a_failed_check,_though_others_run
+$ ghm wait mergeable --json 7 --timeout 10m
+exit 9
+1| {"state":"ci_failed","mergeable_state":"unstable","head_sha":"2222222222222222222222222222222222222222","checks":[{"bucket":"fail","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/lint","name":"lint","startedAt":"2026-01-01T00:00:00Z","state":"FAILURE","workflow":"CI"},{"bucket":"pending","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/test","name":"test","startedAt":"2026-01-01T00:00:00Z","state":"IN_PROGRESS","workflow":"CI"}],"number":7,"elapsed_seconds":0}
+2| {"error":{"code":9,"kind":"ci_failed","message":"1 of 2 checks failed","hint":"fix the failed checks and push, or rerun them, then run the same command again"}}
+
+=== TestWaitMergeableEndsWhenWaitingCannotHelp/a_failed_required_check
+$ ghm wait mergeable --json 7 --timeout 10m
+exit 9
+1| {"state":"ci_failed","mergeable_state":"blocked","head_sha":"2222222222222222222222222222222222222222","checks":[{"bucket":"fail","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/lint","name":"lint","startedAt":"2026-01-01T00:00:00Z","state":"FAILURE","workflow":"CI"},{"bucket":"pending","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/test","name":"test","startedAt":"2026-01-01T00:00:00Z","state":"IN_PROGRESS","workflow":"CI"}],"number":7,"elapsed_seconds":0}
+2| {"error":{"code":9,"kind":"ci_failed","message":"1 of 2 checks failed","hint":"fix the failed checks and push, or rerun them, then run the same command again"}}
+
+=== TestWaitMergeableEndsWhenWaitingCannotHelp/a_merged_pull_request
+$ ghm wait mergeable --json 7 --timeout 10m
+exit 9
+1| {"state":"merged","mergeable_state":"unknown","head_sha":"2222222222222222222222222222222222222222","checks":[],"number":7,"elapsed_seconds":0}
+2| {"error":{"code":9,"kind":"merged","message":"pull request #7 is already merged","hint":""}}
+
+=== TestWaitMergeableEndsWhenWaitingCannotHelp/pre-receive_hooks
+$ ghm wait mergeable --json 7 --timeout 10m
+exit 9
+1| {"state":"has_hooks","mergeable_state":"has_hooks","head_sha":"2222222222222222222222222222222222222222","checks":[],"number":7,"elapsed_seconds":0}
+2| {"error":{"code":9,"kind":"has_hooks","message":"pull request #7 has pre-receive hooks, so GitHub never calls it clean","hint":"try to merge it; the hooks decide then"}}
+
+=== TestWaitMergeableForAPerson/false
+$ ghm wait mergeable 7 --timeout 10m
+exit 0
+1| state:	mergeable
+1| mergeable_state:	clean
+1| head_sha:	2222222222222222222222222222222222222222
+1| checks:	1 pass
+
+=== TestWaitMergeableIsNotHeldBackByABusyPullRequest
+$ ghm wait mergeable --json 7 --timeout 10m
+exit 0
+1| {"state":"mergeable","mergeable_state":"clean","head_sha":"2222222222222222222222222222222222222222","checks":[],"number":7,"elapsed_seconds":30}
+
+=== TestWaitMergeableNeedsAUsableTimeout
+$ ghm wait mergeable 7
+exit 2
+2| required flag(s) "timeout" not set
+2| hint: see `ghm wait mergeable --help`
+
+$ ghm wait mergeable 7 --timeout 0
+exit 2
+2| invalid --timeout 0s
+2| hint: use a duration of more than 0, such as 9m
+
+=== TestWaitMergeableSucceedsOnceClean
+$ ghm wait mergeable --json 7 --timeout 10m
+exit 0
+1| {"state":"mergeable","mergeable_state":"clean","head_sha":"2222222222222222222222222222222222222222","checks":[{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/test","name":"test","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"}],"number":7,"elapsed_seconds":60}
+
+=== TestWaitMergeableTimesOutBeforeItSawThePullRequest
+$ ghm wait mergeable --json 7 --timeout 20s
+exit 124
+1| {"state":"pending","mergeable_state":"unknown","head_sha":"","checks":[],"number":7,"elapsed_seconds":20}
+2| {"error":{"code":124,"kind":"timeout","message":"timed out after 20s: GET http://127.0.0.1:0/repos/o/r/pulls/7: 502  []","hint":"run the same command again to keep waiting"}}
+
+=== TestWaitMergeableTimesOutWithTheStateSoFar/a_state_from_the_future
+$ ghm wait mergeable --json 7 --timeout 45s
+exit 124
+1| {"state":"pending","mergeable_state":"a state from the future","head_sha":"2222222222222222222222222222222222222222","checks":[{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/test","name":"test","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"}],"number":7,"elapsed_seconds":45}
+2| {"error":{"code":124,"kind":"timeout","message":"timed out after 45s","hint":"run the same command again to keep waiting"}}
+
+=== TestWaitMergeableTimesOutWithTheStateSoFar/blocked
+$ ghm wait mergeable --json 7 --timeout 45s
+exit 124
+1| {"state":"pending","mergeable_state":"blocked","head_sha":"2222222222222222222222222222222222222222","checks":[{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/test","name":"test","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"}],"number":7,"elapsed_seconds":45}
+2| {"error":{"code":124,"kind":"timeout","message":"timed out after 45s","hint":"run the same command again to keep waiting"}}
+
+=== TestWaitMergeableTimesOutWithTheStateSoFar/unknown
+$ ghm wait mergeable --json 7 --timeout 45s
+exit 124
+1| {"state":"pending","mergeable_state":"unknown","head_sha":"2222222222222222222222222222222222222222","checks":[{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/test","name":"test","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"}],"number":7,"elapsed_seconds":45}
+2| {"error":{"code":124,"kind":"timeout","message":"timed out after 45s","hint":"run the same command again to keep waiting"}}
+
+=== TestWaitMergeableTimesOutWithTheStateSoFar/unstable
+$ ghm wait mergeable --json 7 --timeout 45s
+exit 124
+1| {"state":"pending","mergeable_state":"unstable","head_sha":"2222222222222222222222222222222222222222","checks":[{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/test","name":"test","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"}],"number":7,"elapsed_seconds":45}
+2| {"error":{"code":124,"kind":"timeout","message":"timed out after 45s","hint":"run the same command again to keep waiting"}}
+
+=== TestWaitMergeableTrustsCleanOnceChecksHadTimeToAppear/just_pushed,_and_the_local_clock_is_an_hour_ahead
+$ ghm wait mergeable --json 7 --timeout 10m
+exit 0
+1| {"state":"mergeable","mergeable_state":"clean","head_sha":"2222222222222222222222222222222222222222","checks":[],"number":7,"elapsed_seconds":30}
+
+=== TestWaitMergeableTrustsCleanOnceChecksHadTimeToAppear/no_CI,_just_pushed
+$ ghm wait mergeable --json 7 --timeout 10m
+exit 0
+1| {"state":"mergeable","mergeable_state":"clean","head_sha":"2222222222222222222222222222222222222222","checks":[],"number":7,"elapsed_seconds":30}
+
+=== TestWaitMergeableTrustsCleanOnceChecksHadTimeToAppear/no_CI,_pushed_20_seconds_ago
+$ ghm wait mergeable --json 7 --timeout 10m
+exit 0
+1| {"state":"mergeable","mergeable_state":"clean","head_sha":"2222222222222222222222222222222222222222","checks":[],"number":7,"elapsed_seconds":10}
+
+=== TestWaitMergeableTrustsCleanOnceChecksHadTimeToAppear/no_CI,_pushed_long_ago
+$ ghm wait mergeable --json 7 --timeout 10m
+exit 0
+1| {"state":"mergeable","mergeable_state":"clean","head_sha":"2222222222222222222222222222222222222222","checks":[],"number":7,"elapsed_seconds":0}
+
+=== TestWaitMergeableTrustsCleanOnceChecksHadTimeToAppear/passed,_pushed_long_ago
+$ ghm wait mergeable --json 7 --timeout 10m
+exit 0
+1| {"state":"mergeable","mergeable_state":"clean","head_sha":"2222222222222222222222222222222222222222","checks":[{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/test","name":"test","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"}],"number":7,"elapsed_seconds":0}
+
+=== TestWaitMergeableTrustsCleanOnceChecksHadTimeToAppear/pushed_long_ago,_and_the_local_clock_is_an_hour_behind
+$ ghm wait mergeable --json 7 --timeout 10m
+exit 0
+1| {"state":"mergeable","mergeable_state":"clean","head_sha":"2222222222222222222222222222222222222222","checks":[],"number":7,"elapsed_seconds":0}
+
+=== TestWaitMergeableWhenTheBranchCannotBeRead/for_good
+$ ghm wait mergeable --json 7 --timeout 10m
+exit 0
+1| {"state":"mergeable","mergeable_state":"clean","head_sha":"2222222222222222222222222222222222222222","checks":[],"number":7,"elapsed_seconds":0}
+
+=== TestWaitMergeableWhenTheBranchCannotBeRead/for_now
+$ ghm wait mergeable --json 7 --timeout 10m
+exit 0
+1| {"state":"mergeable","mergeable_state":"clean","head_sha":"2222222222222222222222222222222222222222","checks":[],"number":7,"elapsed_seconds":10}

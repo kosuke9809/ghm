@@ -1,0 +1,166 @@
+=== TestWorkflowRunDryRunSendsAndLogsNothing/--json
+$ ghm workflow run deploy.yml --dry-run --json
+exit 0
+1| {"operations":[{"method":"POST","path":"/repos/o/r/actions/workflows/7/dispatches","body":{"inputs":{"a":"1"},"ref":"trunk","return_run_details":true}}]}
+
+=== TestWorkflowRunDryRunSendsAndLogsNothing/text
+$ ghm workflow run deploy.yml --dry-run -f a=1
+exit 0
+1| POST /repos/o/r/actions/workflows/7/dispatches
+1| {
+1|   "inputs": {
+1|     "a": "1"
+1|   },
+1|   "ref": "trunk",
+1|   "return_run_details": true
+1| }
+
+=== TestWorkflowRunFindsTheWorkflow/.github/workflows/deploy.yml
+$ ghm workflow run .github/workflows/deploy.yml
+exit 0
+1| https://github.com/o/r/actions/runs/99
+
+=== TestWorkflowRunFindsTheWorkflow/7
+$ ghm workflow run 7
+exit 0
+1| https://github.com/o/r/actions/runs/99
+
+=== TestWorkflowRunFindsTheWorkflow/deploy.yml
+$ ghm workflow run deploy.yml
+exit 0
+1| https://github.com/o/r/actions/runs/99
+
+=== TestWorkflowRunFindsTheWorkflow/deploy_APP
+$ ghm workflow run deploy APP
+exit 0
+1| https://github.com/o/r/actions/runs/99
+
+=== TestWorkflowRunIsLogged
+$ ghm workflow run Deploy app --ref feat
+exit 0
+1| https://github.com/o/r/actions/runs/99
+
+=== TestWorkflowRunPointsToTheWorkflowWhenGitHubNamesNoRun
+$ ghm workflow run deploy.yml
+exit 0
+2| GitHub started a run but did not say which; see https://github.com/o/r/actions/workflows/deploy.yml
+
+=== TestWorkflowRunRefusalIsClassifiedAndLogged
+$ ghm workflow run deploy.yml --json
+exit 2
+2| {"error":{"code":2,"kind":"validation_failed","message":"POST http://127.0.0.1:0/repos/o/r/actions/workflows/7/dispatches: 422 Workflow does not have 'workflow_dispatch' trigger []","hint":"GitHub rejected a value in the request; the message says which"}}
+
+=== TestWorkflowRunRejectsAFieldWithoutAValue
+$ ghm workflow run deploy.yml -f a
+exit 2
+2| field "a" needs a value after =
+2| hint: use key=value
+
+=== TestWorkflowRunRejectsItsCommandLineBeforeSending/--jq
+$ ghm workflow run deploy.yml --json --jq .url
+exit 2
+2| {"error":{"code":2,"kind":"usage","message":"unknown flag: --jq","hint":"see `ghm workflow run --help`"}}
+
+=== TestWorkflowRunRejectsItsCommandLineBeforeSending/--json=fields
+$ ghm workflow run deploy.yml --json=url
+exit 2
+2| {"error":{"code":2,"kind":"usage","message":"invalid argument \"url\" for \"--json\" flag: strconv.ParseBool: parsing \"url\": invalid syntax","hint":"see `ghm workflow run --help`"}}
+
+=== TestWorkflowRunRejectsItsCommandLineBeforeSending/--json_with_a_field
+$ ghm workflow run deploy.yml --json -f a=1
+exit 2
+2| {"error":{"code":2,"kind":"usage","message":"if any flags in the group [json raw-field] are set none of the others can be; [json raw-field] were all set","hint":"see `ghm workflow run --help`"}}
+
+=== TestWorkflowRunRejectsItsCommandLineBeforeSending/--json_with_a_list
+$ ghm workflow run deploy.yml --json
+exit 2
+2| {"error":{"code":2,"kind":"usage","message":"--json could not read the workflow's inputs from stdin: json: cannot unmarshal array into Go value of type map[string]string","hint":"pipe an object whose values are strings, such as {\"environment\":\"staging\"}, or leave out --json to use the workflow's defaults"}}
+
+=== TestWorkflowRunRejectsItsCommandLineBeforeSending/--json_with_a_number
+$ ghm workflow run deploy.yml --json
+exit 2
+2| {"error":{"code":2,"kind":"usage","message":"--json could not read the workflow's inputs from stdin: json: cannot unmarshal number into Go value of type string","hint":"pipe an object whose values are strings, such as {\"environment\":\"staging\"}, or leave out --json to use the workflow's defaults"}}
+
+=== TestWorkflowRunRejectsItsCommandLineBeforeSending/--json_with_fields,_as_elsewhere_in_ghm
+$ ghm workflow run deploy.yml --json url
+exit 2
+2| {"error":{"code":2,"kind":"usage","message":"--json takes no fields here: it reads the workflow's inputs from stdin","hint":"pipe an object whose values are strings, such as {\"environment\":\"staging\"}, or leave out --json to use the workflow's defaults"}}
+
+=== TestWorkflowRunRejectsItsCommandLineBeforeSending/--json_with_nothing_on_stdin
+$ ghm workflow run deploy.yml --json
+exit 2
+2| {"error":{"code":2,"kind":"usage","message":"--json could not read the workflow's inputs from stdin: unexpected end of JSON input","hint":"pipe an object whose values are strings, such as {\"environment\":\"staging\"}, or leave out --json to use the workflow's defaults"}}
+
+=== TestWorkflowRunRejectsItsCommandLineBeforeSending/--json_with_null
+$ ghm workflow run deploy.yml --json
+exit 2
+2| {"error":{"code":2,"kind":"usage","message":"--json could not read the workflow's inputs from stdin: got null","hint":"pipe an object whose values are strings, such as {\"environment\":\"staging\"}, or leave out --json to use the workflow's defaults"}}
+
+=== TestWorkflowRunRejectsItsCommandLineBeforeSending/a_field_without_a_value
+$ ghm workflow run deploy.yml --json=false -f a
+exit 2
+2| {"error":{"code":2,"kind":"usage","message":"if any flags in the group [json raw-field] are set none of the others can be; [json raw-field] were all set","hint":"see `ghm workflow run --help`"}}
+
+=== TestWorkflowRunRejectsItsCommandLineBeforeSending/no_workflow
+$ ghm workflow run --json
+exit 2
+2| {"error":{"code":2,"kind":"usage","message":"accepts 1 arg(s), received 0","hint":"see `ghm workflow run --help`"}}
+
+=== TestWorkflowRunSendsRefAndInputs/--field_from_a_file
+$ ghm workflow run deploy.yml --field a=@/tmp/test/notes.txt
+exit 0
+1| https://github.com/o/r/actions/runs/99
+
+=== TestWorkflowRunSendsRefAndInputs/--field_from_stdin
+$ ghm workflow run deploy.yml --field a=@-
+exit 0
+1| https://github.com/o/r/actions/runs/99
+
+=== TestWorkflowRunSendsRefAndInputs/--json
+$ ghm workflow run deploy.yml --json
+exit 0
+1| https://github.com/o/r/actions/runs/99
+
+=== TestWorkflowRunSendsRefAndInputs/--json_with_no_inputs
+$ ghm workflow run deploy.yml --json
+exit 0
+1| https://github.com/o/r/actions/runs/99
+
+=== TestWorkflowRunSendsRefAndInputs/--ref
+$ ghm workflow run deploy.yml --ref v1.2
+exit 0
+1| https://github.com/o/r/actions/runs/99
+
+=== TestWorkflowRunSendsRefAndInputs/fields_stay_strings
+$ ghm workflow run deploy.yml -f a=1 -F b=true -f c=@x -f d=x=y -F e=
+exit 0
+1| https://github.com/o/r/actions/runs/99
+
+=== TestWorkflowRunStopsWithoutOneWorkflow/12
+$ ghm workflow run 12
+exit 5
+2| o/r has no workflow "12"
+2| hint: pass the workflow's name, or the name of its file, such as check.yml
+
+=== TestWorkflowRunStopsWithoutOneWorkflow/Twin
+$ ghm workflow run Twin
+exit 2
+2| 2 workflows are named "Twin"
+2| hint: pass the name of the file: "a.yml", "b.yml"
+
+=== TestWorkflowRunStopsWithoutOneWorkflow/nope
+$ ghm workflow run nope
+exit 5
+2| o/r has no workflow "nope"
+2| hint: pass the workflow's name, or the name of its file, such as check.yml
+
+=== TestWorkflowRunStopsWithoutOneWorkflow/nope.yml
+$ ghm workflow run nope.yml
+exit 5
+2| o/r has no workflow "nope.yml"
+2| hint: pass the workflow's name, or the name of its file, such as check.yml
+
+=== TestWorkflowRunTakesTheWorkflowAfterJSON
+$ ghm workflow run --json deploy.yml
+exit 0
+1| https://github.com/o/r/actions/runs/99

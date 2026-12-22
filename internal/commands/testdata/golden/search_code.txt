@@ -1,0 +1,45 @@
+=== TestSearchBuildsGHsQuery/code_in_several_repositories
+$ ghm search code --json two words -R a/b -R c/d --filename go.mod
+exit 0
+1| []
+
+=== TestSearchCodeJSONHasGHShapes
+$ ghm search code panic --json
+exit 0
+1| [{"path":"cmd/run.go","repository":{"id":"R_1","isFork":true,"isPrivate":false,"nameWithOwner":"o/r","url":"https://github.com/o/r"},"sha":"abc","textMatches":[{"fragment":"func run() {\n\tpanic(\"a\")\t// why\n}\n\tdefer panic(\"b\")","matches":[{"indices":[14,19],"text":"panic"},{"indices":[40,45],"text":"panic"}],"property":"content","type":"FileContent"}],"url":"https://github.com/o/r/blob/def/cmd/run.go"},{"path":"go.mod","repository":{"id":"R_1","isFork":true,"isPrivate":false,"nameWithOwner":"o/r","url":"https://github.com/o/r"},"sha":"fed","textMatches":[{"fragment":"module m","matches":[],"property":"content","type":"FileContent"}],"url":"https://github.com/o/r/blob/def/go.mod"}]
+
+=== TestSearchCodePrintsEachLineThatMatched
+$ ghm search code panic
+exit 0
+1| REPOSITORY  PATH        MATCH
+1| o/r         cmd/run.go  panic("a") // why
+1| o/r         cmd/run.go  defer panic("b")
+1| o/r         go.mod      
+
+=== TestSearchRejectsBadFlagsWithoutARequest/limit_over_GitHub's
+$ ghm search code x --limit 1001
+exit 2
+2| invalid --limit 1001
+2| hint: use a number from 1 to 1000, the most GitHub search returns
+
+=== TestSearchRejectsBadFlagsWithoutARequest/match
+$ ghm search code x --match file,title
+exit 2
+2| invalid --match "title"
+2| hint: use one of file, path
+
+=== TestSearchSendsSortOrderAndType/code
+$ ghm search code x
+exit 0
+1| REPOSITORY  PATH  MATCH
+
+=== TestSearchWarnsAboutResultsItCannotShow/a_search_that_ran_out_of_time
+$ ghm search code x --json
+exit 0
+1| []
+2| warning: GitHub ran out of time for this search, so results may be missing; narrow it and try again
+
+=== TestSearchWebOpensTheSearchPage/code
+$ ghm search code lint --filename package --extension json --web
+exit 0
+2| Opening https://github.com/search?q=lint+path%3Apackage.json&type=code in your browser.

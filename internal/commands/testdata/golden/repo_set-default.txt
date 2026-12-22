@@ -1,0 +1,75 @@
+=== TestSetDefaultDryRunWritesNothing
+$ ghm repo set-default --unset --dry-run
+exit 0
+1| would unset git config ghm.base-repo
+
+$ ghm repo set-default up/r --dry-run
+exit 0
+1| would set git config ghm.base-repo to up/r
+
+=== TestSetDefaultRecordsAnExistingRepo/-R
+$ ghm -R up/r repo set-default
+exit 0
+1| base repository set to up/r
+
+=== TestSetDefaultRecordsAnExistingRepo/argument
+$ ghm repo set-default up/r
+exit 0
+1| base repository set to up/r
+
+=== TestSetDefaultRefusesAMissingRepo
+$ ghm repo set-default nope/r
+exit 5
+2| GET http://127.0.0.1:0/repos/nope/r: 404 Not Found []
+2| hint: check the name; a private repository also looks missing when the credential cannot read it
+
+=== TestSetDefaultUnsetIsIdempotent
+$ ghm repo set-default --unset
+exit 0
+1| base repository unset
+
+$ ghm repo set-default --unset
+exit 0
+1| no base repository was recorded
+
+=== TestSetDefaultUsageErrors/argument_and_-R
+$ ghm repo set-default up/r -R other/r
+exit 2
+2| pass the repository as an argument or with -R, not both
+
+=== TestSetDefaultUsageErrors/invalid_repository
+$ ghm repo set-default nope
+exit 2
+2| expected [HOST/]OWNER/REPO, got "nope"
+
+=== TestSetDefaultUsageErrors/no_repository_without_a_terminal
+$ ghm repo set-default
+exit 2
+2| no repository given, and stdin is not a terminal to choose one
+2| hint: run `ghm repo set-default owner/repo`, or pass -R owner/repo to each command
+
+=== TestSetDefaultUsageErrors/view_and_unset
+$ ghm repo set-default --view --unset
+exit 2
+2| if any flags in the group [view unset] are set none of the others can be; [unset view] were all set
+2| hint: see `ghm repo set-default --help`
+
+=== TestSetDefaultUsageErrors/view_with_repository
+$ ghm repo set-default up/r --view
+exit 2
+2| --view and --unset take no repository
+
+=== TestSetDefaultView
+$ ghm repo set-default --view
+exit 0
+1| up/r
+
+$ ghm repo set-default --view
+exit 0
+2| no base repository is recorded; run `ghm repo set-default owner/repo` to record one
+
+=== TestSetDefaultWithoutTerminalHintsTheFix
+$ ghm repo set-default
+exit 2
+2| no repository given, and stdin is not a terminal to choose one
+2| hint: run `ghm repo set-default owner/repo`, or pass -R owner/repo to each command

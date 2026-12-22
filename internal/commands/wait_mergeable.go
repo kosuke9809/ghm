@@ -126,6 +126,10 @@ func (w *mergeWait) look(ctx context.Context) (done bool, again time.Duration, e
 // mergeableState is GitHub's own word, which is unknown while it has none.
 func (w *mergeWait) mergeableState() string { return cmp.Or(w.seen.pr.GetMergeableState(), "unknown") }
 
+func (w *mergeWait) view() waitView {
+	return w.headWatch.view("a clean merge state", w.mergeableState())
+}
+
 func (w *mergeWait) result() waitMergeableResult {
 	return waitMergeableResult{number: w.target.number, state: w.state, mergeable: w.mergeableState(), head: w.head, checks: w.seen.checks, elapsed: w.elapsed()}
 }

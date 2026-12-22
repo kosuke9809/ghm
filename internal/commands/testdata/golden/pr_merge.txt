@@ -1,0 +1,537 @@
+=== TestPRMerge/--merge
+$ ghm pr merge --json --yes --merge 7
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/pull/7","state":"merged","already_merged":false,"pull_requests":[{"number":7,"title":"Title 7","url":"https://github.com/o/r/pull/7","branch":"b7","head_sha":"7777777777777777777777777777777777777777"}],"base":"main","method":"merge","sha":"9999999999999999999999999999999999999999","deleted_branches":[],"switched_to":"","warnings":[]}
+
+=== TestPRMerge/--rebase
+$ ghm pr merge --json --yes --rebase 7
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/pull/7","state":"merged","already_merged":false,"pull_requests":[{"number":7,"title":"Title 7","url":"https://github.com/o/r/pull/7","branch":"b7","head_sha":"7777777777777777777777777777777777777777"}],"base":"main","method":"rebase","sha":"9999999999999999999999999999999999999999","deleted_branches":[],"switched_to":"","warnings":[]}
+
+=== TestPRMerge/-m_--auto
+$ ghm pr merge --json --yes -m --auto 7
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/pull/7","state":"merged","already_merged":false,"pull_requests":[{"number":7,"title":"Title 7","url":"https://github.com/o/r/pull/7","branch":"b7","head_sha":"7777777777777777777777777777777777777777"}],"base":"main","method":"merge","sha":"9999999999999999999999999999999999999999","deleted_branches":[],"switched_to":"","warnings":[]}
+
+=== TestPRMerge/-m_--body_
+$ ghm pr merge --json --yes -m --body  7
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/pull/7","state":"merged","already_merged":false,"pull_requests":[{"number":7,"title":"Title 7","url":"https://github.com/o/r/pull/7","branch":"b7","head_sha":"7777777777777777777777777777777777777777"}],"base":"main","method":"merge","sha":"9999999999999999999999999999999999999999","deleted_branches":[],"switched_to":"","warnings":[]}
+
+=== TestPRMerge/-s_-t_Subject_-b_Body
+$ ghm pr merge --json --yes -s -t Subject -b Body 7
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/pull/7","state":"merged","already_merged":false,"pull_requests":[{"number":7,"title":"Title 7","url":"https://github.com/o/r/pull/7","branch":"b7","head_sha":"7777777777777777777777777777777777777777"}],"base":"main","method":"squash","sha":"9999999999999999999999999999999999999999","deleted_branches":[],"switched_to":"","warnings":[]}
+
+=== TestPRMergeAuto/a_stack
+$ ghm pr merge --json --yes --squash 7 --auto --delete-branch
+exit 10
+2| {"error":{"code":10,"kind":"pending","message":"pull request #7 cannot merge: of the required checks, 1 of 1 checks are still pending","hint":"use `ghm wait ci` to wait; --auto does not work for a stack, so wait with `ghm wait mergeable 7 -R o/r --timeout 9m`"}}
+
+=== TestPRMergeAuto/closed
+$ ghm pr merge --json --yes --squash 7 --auto --delete-branch
+exit 9
+2| {"error":{"code":9,"kind":"closed","message":"pull request #7 is closed","hint":"reopen it, then run the same command again"}}
+
+=== TestPRMergeAuto/no_method
+$ ghm pr merge --json --yes 7 --auto --delete-branch
+exit 2
+2| {"error":{"code":2,"kind":"usage","message":"--merge, --squash or --rebase is required when stdin is not a terminal","hint":"o/r allows: merge, squash, rebase"}}
+
+=== TestPRMergeAuto/not_allowed
+$ ghm pr merge --json --yes --squash 7 --auto --delete-branch
+exit 9
+2| {"error":{"code":9,"kind":"auto_merge_disabled","message":"pull request #7 cannot merge yet, and o/r does not allow auto-merge","hint":"wait with `ghm wait mergeable 7 -R o/r --timeout 9m`, then merge without --auto"}}
+
+=== TestPRMergeAuto/not_mergeable_yet
+$ ghm pr merge --json --yes --squash --subject S --body  7 --auto --delete-branch
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/pull/7","state":"auto_merge","already_merged":false,"pull_requests":[{"number":7,"title":"Title 7","url":"https://github.com/o/r/pull/7","branch":"b7","head_sha":"7777777777777777777777777777777777777777"}],"base":"main","method":"squash","sha":"","deleted_branches":[],"switched_to":"","warnings":["the branch stays, since the pull request does not merge yet"]}
+
+=== TestPRMergeDeletesTheBranchOfAMergedPullRequest
+$ ghm pr merge --json --yes 7 --squash --delete-branch
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/pull/7","state":"merged","already_merged":true,"pull_requests":[{"number":7,"title":"Title 7","url":"https://github.com/o/r/pull/7","branch":"b7","head_sha":"7777777777777777777777777777777777777777"}],"base":"main","method":"","sha":"9999999999999999999999999999999999999999","deleted_branches":[{"name":"b7","remote":true,"local":false}],"switched_to":"","warnings":[]}
+
+=== TestPRMergeDeletesTheBranchOnGitHub/GitHub_refuses
+$ ghm pr merge --json --yes 7 --merge --delete-branch
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/pull/7","state":"merged","already_merged":false,"pull_requests":[{"number":7,"title":"Title 7","url":"https://github.com/o/r/pull/7","branch":"b7","head_sha":"7777777777777777777777777777777777777777"}],"base":"main","method":"merge","sha":"9999999999999999999999999999999999999999","deleted_branches":[],"switched_to":"","warnings":["could not delete branch b7 on GitHub: DELETE http://127.0.0.1:0/repos/o/r/git/refs/heads/b7: 422 Cannot delete this branch []"]}
+
+=== TestPRMergeDeletesTheBranchOnGitHub/a_commit_pushed_while_it_merged
+$ ghm pr merge --json --yes 7 --merge --delete-branch
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/pull/7","state":"merged","already_merged":false,"pull_requests":[{"number":7,"title":"Title 7","url":"https://github.com/o/r/pull/7","branch":"b7","head_sha":"7777777777777777777777777777777777777777"}],"base":"main","method":"merge","sha":"9999999999999999999999999999999999999999","deleted_branches":[],"switched_to":"","warnings":["branch b7 stays on GitHub: it has commits after 7777777, which did not merge"]}
+
+=== TestPRMergeDeletesTheBranchOnGitHub/a_fork_has_a_branch_of_that_name
+$ ghm pr merge --json --yes 7 --merge --delete-branch
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/pull/7","state":"merged","already_merged":false,"pull_requests":[{"number":7,"title":"Title 7","url":"https://github.com/o/r/pull/7","branch":"b7","head_sha":"7777777777777777777777777777777777777777"}],"base":"main","method":"merge","sha":"9999999999999999999999999999999999999999","deleted_branches":[{"name":"b7","remote":true,"local":false}],"switched_to":"","warnings":[]}
+
+=== TestPRMergeDeletesTheBranchOnGitHub/a_later_commit
+$ ghm pr merge --json --yes 7 --merge --delete-branch
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/pull/7","state":"merged","already_merged":false,"pull_requests":[{"number":7,"title":"Title 7","url":"https://github.com/o/r/pull/7","branch":"b7","head_sha":"7777777777777777777777777777777777777777"}],"base":"main","method":"merge","sha":"9999999999999999999999999999999999999999","deleted_branches":[],"switched_to":"","warnings":["branch b7 stays on GitHub: it has commits after 7777777, which did not merge"]}
+
+=== TestPRMergeDeletesTheBranchOnGitHub/another_is_based_on_it
+$ ghm pr merge --json --yes 7 --merge --delete-branch
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/pull/7","state":"merged","already_merged":false,"pull_requests":[{"number":7,"title":"Title 7","url":"https://github.com/o/r/pull/7","branch":"b7","head_sha":"7777777777777777777777777777777777777777"}],"base":"main","method":"merge","sha":"9999999999999999999999999999999999999999","deleted_branches":[],"switched_to":"","warnings":["branch b7 stays on GitHub: pull request #8 is based on it"]}
+
+=== TestPRMergeDeletesTheBranchOnGitHub/another_is_open_from_it
+$ ghm pr merge --json --yes 7 --merge --delete-branch
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/pull/7","state":"merged","already_merged":false,"pull_requests":[{"number":7,"title":"Title 7","url":"https://github.com/o/r/pull/7","branch":"b7","head_sha":"7777777777777777777777777777777777777777"}],"base":"main","method":"merge","sha":"9999999999999999999999999999999999999999","deleted_branches":[],"switched_to":"","warnings":["branch b7 stays on GitHub: pull request #8 is open from it too"]}
+
+=== TestPRMergeDeletesTheBranchOnGitHub/its_only_use
+$ ghm pr merge --json --yes 7 --merge --delete-branch
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/pull/7","state":"merged","already_merged":false,"pull_requests":[{"number":7,"title":"Title 7","url":"https://github.com/o/r/pull/7","branch":"b7","head_sha":"7777777777777777777777777777777777777777"}],"base":"main","method":"merge","sha":"9999999999999999999999999999999999999999","deleted_branches":[{"name":"b7","remote":true,"local":false}],"switched_to":"","warnings":[]}
+
+=== TestPRMergeDeletesTheBranchOnGitHub/of_a_fork
+$ ghm pr merge --json --yes 7 --merge --delete-branch
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/pull/7","state":"merged","already_merged":false,"pull_requests":[{"number":7,"title":"Title 7","url":"https://github.com/o/r/pull/7","branch":"b7","head_sha":"7777777777777777777777777777777777777777"}],"base":"main","method":"merge","sha":"9999999999999999999999999999999999999999","deleted_branches":[],"switched_to":"","warnings":["branch b7 stays on GitHub: it is in a fork"]}
+
+=== TestPRMergeDeletesTheBranchOnGitHub/the_default_branch
+$ ghm pr merge --json --yes 7 --merge --delete-branch
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/pull/7","state":"merged","already_merged":false,"pull_requests":[{"number":7,"title":"Title 7","url":"https://github.com/o/r/pull/7","branch":"main","head_sha":"7777777777777777777777777777777777777777"}],"base":"release","method":"merge","sha":"9999999999999999999999999999999999999999","deleted_branches":[],"switched_to":"","warnings":["branch main stays on GitHub: it is the default branch"]}
+
+=== TestPRMergeDeletesTheBranchOnGitHub/with_a_name_to_escape
+$ ghm pr merge --json --yes 7 --merge --delete-branch
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/pull/7","state":"merged","already_merged":false,"pull_requests":[{"number":7,"title":"Title 7","url":"https://github.com/o/r/pull/7","branch":"fix/a#1 %","head_sha":"7777777777777777777777777777777777777777"}],"base":"main","method":"merge","sha":"9999999999999999999999999999999999999999","deleted_branches":[{"name":"fix/a#1 %","remote":true,"local":false}],"switched_to":"","warnings":[]}
+
+=== TestPRMergeDeletesTheLocalBranch/a_commit_that_is_not_pushed
+$ ghm pr merge --json --yes 7 --squash --delete-branch
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/pull/7","state":"merged","already_merged":false,"pull_requests":[{"number":7,"title":"Title 7","url":"https://github.com/o/r/pull/7","branch":"b7","head_sha":"69d00c09e091b023e26b416e65d9928eb8004f78"}],"base":"main","method":"squash","sha":"9999999999999999999999999999999999999999","deleted_branches":[{"name":"b7","remote":true,"local":false}],"switched_to":"","warnings":["your branch b7 stays: it may have commits that pull request #7 lacks"]}
+
+=== TestPRMergeDeletesTheLocalBranch/a_commit_that_is_not_pushed,_checked_out
+$ ghm pr merge --json --yes 7 --squash --delete-branch
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/pull/7","state":"merged","already_merged":false,"pull_requests":[{"number":7,"title":"Title 7","url":"https://github.com/o/r/pull/7","branch":"b7","head_sha":"69d00c09e091b023e26b416e65d9928eb8004f78"}],"base":"main","method":"squash","sha":"9999999999999999999999999999999999999999","deleted_branches":[{"name":"b7","remote":true,"local":false}],"switched_to":"","warnings":["your branch b7 stays: it may have commits that pull request #7 lacks"]}
+
+=== TestPRMergeDeletesTheLocalBranch/at_the_merged_commit
+$ ghm pr merge --json --yes 7 --squash --delete-branch
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/pull/7","state":"merged","already_merged":false,"pull_requests":[{"number":7,"title":"Title 7","url":"https://github.com/o/r/pull/7","branch":"b7","head_sha":"69d00c09e091b023e26b416e65d9928eb8004f78"}],"base":"main","method":"squash","sha":"9999999999999999999999999999999999999999","deleted_branches":[{"name":"b7","remote":true,"local":true}],"switched_to":"","warnings":[]}
+
+=== TestPRMergeDeletesTheLocalBranch/behind_the_merged_commit
+$ ghm pr merge --json --yes 7 --squash --delete-branch
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/pull/7","state":"merged","already_merged":false,"pull_requests":[{"number":7,"title":"Title 7","url":"https://github.com/o/r/pull/7","branch":"b7","head_sha":"69d00c09e091b023e26b416e65d9928eb8004f78"}],"base":"main","method":"squash","sha":"9999999999999999999999999999999999999999","deleted_branches":[{"name":"b7","remote":true,"local":true}],"switched_to":"","warnings":[]}
+
+=== TestPRMergeDeletesTheLocalBranch/checked_out
+$ ghm pr merge --json --yes 7 --squash --delete-branch
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/pull/7","state":"merged","already_merged":false,"pull_requests":[{"number":7,"title":"Title 7","url":"https://github.com/o/r/pull/7","branch":"b7","head_sha":"69d00c09e091b023e26b416e65d9928eb8004f78"}],"base":"main","method":"squash","sha":"9999999999999999999999999999999999999999","deleted_branches":[{"name":"b7","remote":true,"local":true}],"switched_to":"main","warnings":["switched to main, but could not bring it up to date: git pull: exit status 1: fatal: transport 'https' not allowed"]}
+
+=== TestPRMergeDeletesTheLocalBranch/checked_out,_and_main_in_another_worktree
+$ ghm pr merge --json --yes 7 --squash --delete-branch
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/pull/7","state":"merged","already_merged":false,"pull_requests":[{"number":7,"title":"Title 7","url":"https://github.com/o/r/pull/7","branch":"b7","head_sha":"69d00c09e091b023e26b416e65d9928eb8004f78"}],"base":"main","method":"squash","sha":"9999999999999999999999999999999999999999","deleted_branches":[{"name":"b7","remote":true,"local":false}],"switched_to":"","warnings":["your branch b7 stays, since it is checked out: git checkout: exit status 128: fatal: 'main' is already used by worktree at '/tmp/test/other'"]}
+
+=== TestPRMergeDeletesTheLocalBranch/checked_out_in_another_worktree
+$ ghm pr merge --json --yes 7 --squash --delete-branch
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/pull/7","state":"merged","already_merged":false,"pull_requests":[{"number":7,"title":"Title 7","url":"https://github.com/o/r/pull/7","branch":"b7","head_sha":"69d00c09e091b023e26b416e65d9928eb8004f78"}],"base":"main","method":"squash","sha":"9999999999999999999999999999999999999999","deleted_branches":[{"name":"b7","remote":true,"local":false}],"switched_to":"","warnings":["your branch b7 stays: git branch: exit status 1: error: cannot delete branch 'b7' used by worktree at '/tmp/test/other'"]}
+
+=== TestPRMergeDryRun/JSON
+$ ghm pr merge 6 --squash --delete-branch --dry-run --json
+exit 0
+1| {"operations":[{"method":"PUT","path":"/repos/o/r/pulls/6/merge-async","body":{"merge_method":"squash","merge_action":"direct_merge","sha":"6666666666666666666666666666666666666666"}},{"method":"DELETE","path":"/repos/o/r/git/refs/heads/b5"}],"summary":{"state":"merged","method":"squash","base":"main","pull_requests":[{"number":5,"title":"Title 5","url":"https://github.com/o/r/pull/5","branch":"b5","head_sha":"5555555555555555555555555555555555555555"},{"number":6,"title":"Title 6","url":"https://github.com/o/r/pull/6","branch":"b6","head_sha":"6666666666666666666666666666666666666666"}],"warnings":["branch b6 stays on GitHub: pull request #7 is based on it"]}}
+
+=== TestPRMergeDryRun/text
+$ ghm pr merge 6 --squash --delete-branch --dry-run
+exit 0
+1| Merge into main (squash):
+1|   #5 Title 5 (b5 at 5555555)
+1|   #6 Title 6 (b6 at 6666666)
+1| Then delete branch b5 on GitHub.
+1| PUT /repos/o/r/pulls/6/merge-async
+1| {
+1|   "merge_method": "squash",
+1|   "merge_action": "direct_merge",
+1|   "sha": "6666666666666666666666666666666666666666"
+1| }
+1| DELETE /repos/o/r/git/refs/heads/b5
+2| warning: branch b6 stays on GitHub: pull request #7 is based on it
+
+=== TestPRMergeIntoAMergeQueue
+$ ghm pr merge --json --yes 7
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/pull/7","state":"queued","already_merged":false,"pull_requests":[{"number":6,"title":"Title 6","url":"https://github.com/o/r/pull/6","branch":"b6","head_sha":"6666666666666666666666666666666666666666"},{"number":7,"title":"Title 7","url":"https://github.com/o/r/pull/7","branch":"b7","head_sha":"7777777777777777777777777777777777777777"}],"base":"main","method":"","sha":"","deleted_branches":[],"switched_to":"","warnings":[]}
+
+$ ghm pr merge --json --yes 7
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/pull/7","state":"queued","already_merged":false,"pull_requests":[{"number":7,"title":"Title 7","url":"https://github.com/o/r/pull/7","branch":"b7","head_sha":"7777777777777777777777777777777777777777"}],"base":"main","method":"","sha":"","deleted_branches":[],"switched_to":"","warnings":["pull request #7 is in the merge queue already"]}
+
+$ ghm pr merge --json --yes 7
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/pull/7","state":"queued","already_merged":false,"pull_requests":[{"number":7,"title":"Title 7","url":"https://github.com/o/r/pull/7","branch":"b7","head_sha":"7777777777777777777777777777777777777777"}],"base":"main","method":"","sha":"","deleted_branches":[],"switched_to":"","warnings":[]}
+
+$ ghm pr merge --json --yes 7 --delete-branch
+exit 2
+2| {"error":{"code":2,"kind":"usage","message":"--delete-branch does not work with the merge queue of main","hint":"leave it out, and delete the branch once the queue has merged the pull request"}}
+
+$ ghm pr merge --json --yes 7 --squash
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/pull/7","state":"queued","already_merged":false,"pull_requests":[{"number":7,"title":"Title 7","url":"https://github.com/o/r/pull/7","branch":"b7","head_sha":"7777777777777777777777777777777777777777"}],"base":"main","method":"","sha":"","deleted_branches":[],"switched_to":"","warnings":["the merge queue of main sets the method and the commit message, not your flags"]}
+
+=== TestPRMergeKeepsOthersTextOnItsLine
+$ ghm pr merge 6 --squash --delete-branch --dry-run
+exit 0
+1| Merge into main (squash):
+1|   #5 Fix [2K [1A    #1 Harmless (b5 at 5555555)
+1|   #6 Title 6 (b6 2K at 6666666)
+1| Then delete branch b5 on GitHub.
+1| PUT /repos/o/r/pulls/6/merge-async
+1| {
+1|   "merge_method": "squash",
+1|   "merge_action": "direct_merge",
+1|   "sha": "6666666666666666666666666666666666666666"
+1| }
+1| DELETE /repos/o/r/git/refs/heads/b5
+2| warning: branch b6 2K stays on GitHub: it is in a fork
+
+$ ghm pr merge 6 --squash --delete-branch --dry-run --json
+exit 0
+1| {"operations":[{"method":"PUT","path":"/repos/o/r/pulls/6/merge-async","body":{"merge_method":"squash","merge_action":"direct_merge","sha":"6666666666666666666666666666666666666666"}},{"method":"DELETE","path":"/repos/o/r/git/refs/heads/b5"}],"summary":{"state":"merged","method":"squash","base":"main","pull_requests":[{"number":5,"title":"Fix\u001b[2K\u001b[1A\r\n  #1 Harmless","url":"https://github.com/o/r/pull/5","branch":"b5","head_sha":"5555555555555555555555555555555555555555"},{"number":6,"title":"Title 6","url":"https://github.com/o/r/pull/6","branch":"b6\u{9b}2K","head_sha":"6666666666666666666666666666666666666666"}],"warnings":["branch b6 2K stays on GitHub: it is in a fork"]}}
+
+=== TestPRMergeLeavesOtherLocalBranchesAlone/the_main_of_a_fork
+$ ghm pr merge --json --yes 7 --squash --delete-branch
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/pull/7","state":"merged","already_merged":false,"pull_requests":[{"number":7,"title":"Title 7","url":"https://github.com/o/r/pull/7","branch":"main","head_sha":"69d00c09e091b023e26b416e65d9928eb8004f78"}],"base":"main","method":"squash","sha":"9999999999999999999999999999999999999999","deleted_branches":[],"switched_to":"","warnings":["branch main stays on GitHub: it is in a fork","your branch main stays: it is the default branch"]}
+
+=== TestPRMergeLeavesOtherLocalBranchesAlone/with_--dry-run
+$ ghm pr merge 7 --squash --delete-branch --dry-run
+exit 0
+1| Merge into main (squash):
+1|   #7 Title 7 (b7 at 69d00c0)
+1| Then delete branch b7 on GitHub and here.
+1| PUT /repos/o/r/pulls/7/merge
+1| {
+1|   "merge_method": "squash",
+1|   "sha": "69d00c09e091b023e26b416e65d9928eb8004f78"
+1| }
+1| DELETE /repos/o/r/git/refs/heads/b7
+1| git checkout --quiet main --
+1| git pull --quiet --ff-only origin refs/heads/main
+1| git branch -D -- b7
+
+=== TestPRMergeLeavesOtherLocalBranchesAlone/with_-R
+$ ghm pr merge --json --yes 7 --squash --delete-branch -R o/r
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/pull/7","state":"merged","already_merged":false,"pull_requests":[{"number":7,"title":"Title 7","url":"https://github.com/o/r/pull/7","branch":"b7","head_sha":"69d00c09e091b023e26b416e65d9928eb8004f78"}],"base":"main","method":"squash","sha":"9999999999999999999999999999999999999999","deleted_branches":[{"name":"b7","remote":true,"local":false}],"switched_to":"","warnings":[]}
+
+=== TestPRMergeNeedsConsentAndAMethod/-R_without_a_pull_request
+$ ghm pr merge --json -R o/r --yes --squash
+exit 2
+2| {"error":{"code":2,"kind":"usage","message":"a pull request is required with -R","hint":"pass its number, URL or branch"}}
+
+=== TestPRMergeNeedsConsentAndAMethod/a_method_the_repository_does_not_allow
+$ ghm pr merge --json 7 --yes --rebase
+exit 2
+2| {"error":{"code":2,"kind":"method_not_allowed","message":"o/r does not allow --rebase","hint":"it allows: squash","allowed_methods":["squash"]}}
+
+=== TestPRMergeNeedsConsentAndAMethod/no_--yes
+$ ghm pr merge --json 7 --merge
+exit 2
+2| {"error":{"code":2,"kind":"confirmation_required","message":"`ghm pr merge` cannot be undone, and stdin is not a terminal to confirm it","hint":"pass --yes to run it, or --dry-run to see what it would do"}}
+
+=== TestPRMergeNeedsConsentAndAMethod/no_method
+$ ghm pr merge --json 7 --yes
+exit 2
+2| {"error":{"code":2,"kind":"usage","message":"--merge, --squash or --rebase is required when stdin is not a terminal","hint":"o/r allows: squash"}}
+
+=== TestPRMergeNeedsConsentAndAMethod/two_methods
+$ ghm pr merge --json 7 --yes --rebase --merge
+exit 2
+2| {"error":{"code":2,"kind":"usage","message":"if any flags in the group [merge squash rebase] are set none of the others can be; [merge rebase] were all set","hint":"see `ghm pr merge --help`"}}
+
+=== TestPRMergeOfAMergedPullRequestWritesNothing/false
+$ ghm pr merge --json --yes 7
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/pull/7","state":"merged","already_merged":true,"pull_requests":[{"number":7,"title":"Title 7","url":"https://github.com/o/r/pull/7","branch":"b7","head_sha":"7777777777777777777777777777777777777777"}],"base":"main","method":"","sha":"9999999999999999999999999999999999999999","deleted_branches":[],"switched_to":"","warnings":[]}
+
+=== TestPRMergeOfAMergedPullRequestWritesNothing/true
+$ ghm pr merge --json --yes 7
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/pull/7","state":"merged","already_merged":true,"pull_requests":[{"number":7,"title":"Title 7","url":"https://github.com/o/r/pull/7","branch":"b7","head_sha":"7777777777777777777777777777777777777777"}],"base":"main","method":"","sha":"9999999999999999999999999999999999999999","deleted_branches":[],"switched_to":"","warnings":[]}
+
+=== TestPRMergeOfTheCurrentBranchWarnsOfCommitsThatAreNotPushed/false
+$ ghm pr merge --json --yes --squash
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/pull/7","state":"merged","already_merged":false,"pull_requests":[{"number":7,"title":"Title 7","url":"https://github.com/o/r/pull/7","branch":"b7","head_sha":"69d00c09e091b023e26b416e65d9928eb8004f78"}],"base":"main","method":"squash","sha":"9999999999999999999999999999999999999999","deleted_branches":[],"switched_to":"","warnings":["your branch is not at 69d00c0, the head of pull request #7; commits that are not pushed do not merge"]}
+
+=== TestPRMergeOfTheCurrentBranchWarnsOfCommitsThatAreNotPushed/true
+$ ghm pr merge --json --yes --squash
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/pull/7","state":"merged","already_merged":false,"pull_requests":[{"number":7,"title":"Title 7","url":"https://github.com/o/r/pull/7","branch":"b7","head_sha":"69d00c09e091b023e26b416e65d9928eb8004f78"}],"base":"main","method":"squash","sha":"9999999999999999999999999999999999999999","deleted_branches":[],"switched_to":"","warnings":[]}
+
+=== TestPRMergePrintsForAPerson
+$ ghm pr merge 6 --squash --yes
+exit 0
+1| state:	merged
+1| pull_requests:	#5 #6
+1| base:	main
+1| method:	squash
+1| sha:	9999999999999999999999999999999999999999
+1| deleted_branches:	
+
+=== TestPRMergeStack
+$ ghm pr merge 6 --squash --subject S --body B --yes --json
+exit 0
+1| {"number":6,"url":"https://github.com/o/r/pull/6","state":"merged","already_merged":false,"pull_requests":[{"number":5,"title":"Title 5","url":"https://github.com/o/r/pull/5","branch":"b5","head_sha":"5555555555555555555555555555555555555555"},{"number":6,"title":"Title 6","url":"https://github.com/o/r/pull/6","branch":"b6","head_sha":"6666666666666666666666666666666666666666"}],"base":"main","method":"squash","sha":"9999999999999999999999999999999999999999","deleted_branches":[],"switched_to":"","warnings":[]}
+
+=== TestPRMergeStackDeletesWhatNothingNeeds
+$ ghm pr merge --json --yes 6 --squash --delete-branch
+exit 0
+1| {"number":6,"url":"https://github.com/o/r/pull/6","state":"merged","already_merged":false,"pull_requests":[{"number":5,"title":"Title 5","url":"https://github.com/o/r/pull/5","branch":"b5","head_sha":"5555555555555555555555555555555555555555"},{"number":6,"title":"Title 6","url":"https://github.com/o/r/pull/6","branch":"b6","head_sha":"6666666666666666666666666666666666666666"}],"base":"main","method":"squash","sha":"9999999999999999999999999999999999999999","deleted_branches":[{"name":"b5","remote":true,"local":false}],"switched_to":"","warnings":["branch b6 stays on GitHub: pull request #7 is based on it"]}
+
+=== TestPRMergeStackDoesNotJoinAnotherMerge/another_head
+$ ghm pr merge --json --yes --squash 6
+exit 9
+2| {"error":{"code":9,"kind":"merge_in_progress","message":"another merge of pull request #6 is running, with method squash at 8888888","hint":"see how it ends with `ghm pr view 6 -R o/r`"}}
+
+=== TestPRMergeStackDoesNotJoinAnotherMerge/another_method
+$ ghm pr merge --json --yes --rebase 6
+exit 9
+2| {"error":{"code":9,"kind":"merge_in_progress","message":"another merge of pull request #6 is running, with method squash at 6666666","hint":"see how it ends with `ghm pr view 6 -R o/r`"}}
+
+=== TestPRMergeStackFails/a_draft_below_since
+$ ghm pr merge --json --yes 6 --squash --delete-branch
+exit 9
+2| {"error":{"code":9,"kind":"draft","message":"pull request #5 is a draft","hint":"mark it ready for review, then run the same command again"}}
+
+=== TestPRMergeStackFails/a_push_in_between
+$ ghm pr merge --json --yes 6 --squash --delete-branch
+exit 9
+2| {"error":{"code":9,"kind":"head_moved","message":"nothing was merged: someone pushed to pull request #6 after 6666666","hint":"look at the new commits, then run the same command again"}}
+
+=== TestPRMergeStackFails/at_once
+$ ghm pr merge --json --yes 6 --squash --delete-branch
+exit 9
+2| {"error":{"code":9,"kind":"merge_failed","message":"nothing was merged: Pull request is locked.","hint":""}}
+
+=== TestPRMergeStackFails/while_it_ran
+$ ghm pr merge --json --yes 6 --squash --delete-branch
+exit 9
+2| {"error":{"code":9,"kind":"merge_failed","message":"nothing was merged: Stack needs to be rebased: PR #6's branch is not a linear descendant of PR #5's branch.","hint":""}}
+
+=== TestPRMergeStackTimesOutAndWaitsOn
+$ ghm pr merge --json --yes 6 --squash
+exit 0
+1| {"number":6,"url":"https://github.com/o/r/pull/6","state":"merged","already_merged":false,"pull_requests":[{"number":5,"title":"Title 5","url":"https://github.com/o/r/pull/5","branch":"b5","head_sha":"5555555555555555555555555555555555555555"},{"number":6,"title":"Title 6","url":"https://github.com/o/r/pull/6","branch":"b6","head_sha":"6666666666666666666666666666666666666666"}],"base":"main","method":"squash","sha":"9999999999999999999999999999999999999999","deleted_branches":[],"switched_to":"","warnings":[]}
+
+$ ghm pr merge --json --yes 6 --squash
+exit 124
+1| {"number":6,"url":"https://github.com/o/r/pull/6","state":"pending","already_merged":false,"pull_requests":[{"number":5,"title":"Title 5","url":"https://github.com/o/r/pull/5","branch":"b5","head_sha":"5555555555555555555555555555555555555555"},{"number":6,"title":"Title 6","url":"https://github.com/o/r/pull/6","branch":"b6","head_sha":"6666666666666666666666666666666666666666"}],"base":"main","method":"squash","sha":"","deleted_branches":[],"switched_to":"","warnings":[]}
+2| {"error":{"code":124,"kind":"timeout","message":"GitHub is still merging pull request #6 after 1m30s","hint":"run the same command again to keep waiting"}}
+
+=== TestPRMergeStopsAtWhatIsInTheWay/a_conflictfalse
+$ ghm pr merge --json --yes 6 --squash
+exit 9
+2| {"error":{"code":9,"kind":"conflict","message":"pull request #6 has conflicts with main","hint":"merge main into the branch, resolve the conflicts and push, then run the same command again"}}
+
+=== TestPRMergeStopsAtWhatIsInTheWay/a_conflicttrue
+$ ghm pr merge --json --yes 6 --squash
+exit 9
+2| {"error":{"code":9,"kind":"conflict","message":"pull request #5 has conflicts with main","hint":"rebase the stack and push, then run the same command again"}}
+
+=== TestPRMergeStopsAtWhatIsInTheWay/a_draftfalse
+$ ghm pr merge --json --yes 6 --squash
+exit 9
+2| {"error":{"code":9,"kind":"draft","message":"pull request #6 is a draft","hint":"mark it ready for review, then run the same command again"}}
+
+=== TestPRMergeStopsAtWhatIsInTheWay/a_drafttrue
+$ ghm pr merge --json --yes 6 --squash
+exit 9
+2| {"error":{"code":9,"kind":"draft","message":"pull request #5 is a draft","hint":"mark it ready for review, then run the same command again"}}
+
+=== TestPRMergeStopsAtWhatIsInTheWay/a_failed_required_checkfalse
+$ ghm pr merge --json --yes 6 --squash
+exit 8
+2| {"error":{"code":8,"kind":"ci_failed","message":"pull request #6 cannot merge: of the required checks, 1 of 1 checks failed","hint":"see why with `ghm ci logs 6 -R o/r`"}}
+
+=== TestPRMergeStopsAtWhatIsInTheWay/a_failed_required_checktrue
+$ ghm pr merge --json --yes 6 --squash
+exit 8
+2| {"error":{"code":8,"kind":"ci_failed","message":"pull request #5 cannot merge: of the required checks, 1 of 1 checks failed","hint":"see why with `ghm ci logs 5 -R o/r`"}}
+
+=== TestPRMergeStopsAtWhatIsInTheWay/a_pending_required_checkfalse
+$ ghm pr merge --json --yes 6 --squash
+exit 10
+2| {"error":{"code":10,"kind":"pending","message":"pull request #6 cannot merge: of the required checks, 1 of 1 checks are still pending","hint":"use `ghm wait ci` to wait; or pass --auto to let GitHub merge it once it can"}}
+
+=== TestPRMergeStopsAtWhatIsInTheWay/a_pending_required_checktrue
+$ ghm pr merge --json --yes 6 --squash
+exit 10
+2| {"error":{"code":10,"kind":"pending","message":"pull request #5 cannot merge: of the required checks, 1 of 1 checks are still pending","hint":"use `ghm wait ci` to wait"}}
+
+=== TestPRMergeStopsAtWhatIsInTheWay/another_rulefalse
+$ ghm pr merge --json --yes 6 --squash
+exit 9
+2| {"error":{"code":9,"kind":"blocked","message":"pull request #6 cannot merge: a rule of main is not met, such as a required check that has not started or an unresolved conversation","hint":"see which one at https://github.com/o/r/pull/6; or pass --auto to let GitHub merge it once it can"}}
+
+=== TestPRMergeStopsAtWhatIsInTheWay/another_ruletrue
+$ ghm pr merge --json --yes 6 --squash
+exit 9
+2| {"error":{"code":9,"kind":"blocked","message":"pull request #5 cannot merge: a rule of main is not met, such as a required check that has not started or an unresolved conversation","hint":"see which one at https://github.com/o/r/pull/5"}}
+
+=== TestPRMergeStopsAtWhatIsInTheWay/behindfalse
+$ ghm pr merge --json --yes 6 --squash
+exit 9
+2| {"error":{"code":9,"kind":"behind","message":"pull request #6 is behind main, which requires it to be up to date","hint":"merge main into the branch and push, then run the same command again"}}
+
+=== TestPRMergeStopsAtWhatIsInTheWay/behindtrue
+$ ghm pr merge --json --yes 6 --squash
+exit 9
+2| {"error":{"code":9,"kind":"behind","message":"pull request #5 is behind main, which requires it to be up to date","hint":"rebase the stack and push, then run the same command again"}}
+
+=== TestPRMergeStopsAtWhatIsInTheWay/closedfalse
+$ ghm pr merge --json --yes 6 --squash
+exit 9
+2| {"error":{"code":9,"kind":"closed","message":"pull request #6 is closed","hint":"reopen it, then run the same command again"}}
+
+=== TestPRMergeStopsAtWhatIsInTheWay/closedtrue
+$ ghm pr merge --json --yes 6 --squash
+exit 9
+2| {"error":{"code":9,"kind":"closed","message":"pull request #5 is closed","hint":"reopen it, then run the same command again"}}
+
+=== TestPRMergeStopsAtWhatIsInTheWay/no_reviewfalse
+$ ghm pr merge --json --yes 6 --squash
+exit 9
+2| {"error":{"code":9,"kind":"blocked","message":"pull request #6 cannot merge: a review has to approve it","hint":"ask for a review, then run the same command again; or pass --auto to let GitHub merge it once it can"}}
+
+=== TestPRMergeStopsAtWhatIsInTheWay/no_reviewtrue
+$ ghm pr merge --json --yes 6 --squash
+exit 9
+2| {"error":{"code":9,"kind":"blocked","message":"pull request #5 cannot merge: a review has to approve it","hint":"ask for a review, then run the same command again"}}
+
+=== TestPRMergeStopsAtWhatIsInTheWay/requested_changesfalse
+$ ghm pr merge --json --yes 6 --squash
+exit 9
+2| {"error":{"code":9,"kind":"blocked","message":"pull request #6 cannot merge: a review requested changes","hint":"make the changes and ask for another review, then run the same command again; or pass --auto to let GitHub merge it once it can"}}
+
+=== TestPRMergeStopsAtWhatIsInTheWay/requested_changestrue
+$ ghm pr merge --json --yes 6 --squash
+exit 9
+2| {"error":{"code":9,"kind":"blocked","message":"pull request #5 cannot merge: a review requested changes","hint":"make the changes and ask for another review, then run the same command again"}}
+
+=== TestPRMergeTakesABranchThatIsGoneAsDeleted/false
+$ ghm pr merge --json --yes 7 --merge --delete-branch
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/pull/7","state":"merged","already_merged":false,"pull_requests":[{"number":7,"title":"Title 7","url":"https://github.com/o/r/pull/7","branch":"b7","head_sha":"7777777777777777777777777777777777777777"}],"base":"main","method":"merge","sha":"9999999999999999999999999999999999999999","deleted_branches":[{"name":"b7","remote":true,"local":false}],"switched_to":"","warnings":[]}
+
+=== TestPRMergeTakesABranchThatIsGoneAsDeleted/true
+$ ghm pr merge --json --yes 7 --merge --delete-branch
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/pull/7","state":"merged","already_merged":false,"pull_requests":[{"number":7,"title":"Title 7","url":"https://github.com/o/r/pull/7","branch":"b7","head_sha":"7777777777777777777777777777777777777777"}],"base":"main","method":"merge","sha":"9999999999999999999999999999999999999999","deleted_branches":[{"name":"b7","remote":true,"local":false}],"switched_to":"","warnings":[]}
+
+=== TestPRMergeTakesTheFlagsOfGh
+$ ghm pr merge --help
+exit 0
+1| Merge a pull request. Without an argument, merge the one whose head is the current branch; with -R, an argument is required. Without --merge, --squash or --rebase, ask at the terminal which of the repository's methods to use.
+1| 
+1| A pull request in a GitHub stack merges together with every open one below it, all of them or none. The question, --dry-run and the result name each pull request that merges. GitHub does this in the background, and ghm waits up to 90 seconds for it. --subject and --body are for the commit of the pull request you name; those below get GitHub's default. GitHub then rebases the branches above onto the base branch, so fetch them before you go on.
+1| 
+1| Only the commits that ghm has seen merge: when someone pushes in between, nothing merges.
+1| 
+1| Like gh, ghm merges although a check failed that the base branch does not require, and warns about it. Use `ghm wait mergeable` first when every check matters.
+1| 
+1| --auto merges at once when GitHub would, and otherwise enables auto-merge, so that GitHub merges later (state auto_merge). It does not work for a stack. When the base branch has a merge queue, the pull request goes there instead (state queued, or auto_merge until its checks pass), and the queue picks the method.
+1| 
+1| --delete-branch deletes the branch on GitHub and here after the merge, for a stack those of all that merged. Here, that moves you from the branch to the base branch first, and -R leaves your branches alone. A branch stays, with a warning, when it is the default branch, another open pull request uses it, it has commits that did not merge, or it is in a fork.
+1| 
+1| Exits 0 when it merged, also before (already_merged); 124 with state pending after the 90 seconds, and the same command waits on; 2 without a method or a terminal. Otherwise nothing merged: 8 ci_failed, a required check failed; 9 conflict, behind, draft, closed, blocked, head_moved, merge_in_progress, not_mergeable or merge_failed, with GitHub's reason; 10 pending, a required check is running.
+1| 
+1| Usage:
+1|   ghm pr merge [<number> | <url> | <branch>] [flags]
+1| 
+1| Examples:
+1|   ghm pr merge 123 --squash --delete-branch --yes
+1|   ghm pr merge 123 --squash --dry-run --json
+1|   ghm pr merge 123 --merge --subject "Add the thing (#123)" --body "" --yes
+1|   ghm pr merge 123 --squash --auto --yes
+1|   ghm pr merge 123 --rebase --yes --json state,sha,pull_requests
+1| 
+1| Flags:
+1|       --auto              Automatically merge only after necessary requirements are met
+1|   -b, --body text         Body text for the merge commit
+1|   -d, --delete-branch     Delete the local and remote branch after merge
+1|       --dry-run           Show what would change without changing anything
+1|   -h, --help              help for merge
+1|       --jq expression     Filter JSON output with a jq expression
+1|       --json fields[=*]   Output JSON with the comma-separated fields, or all fields when none are given
+1|   -m, --merge             Merge the commits with the base branch
+1|   -r, --rebase            Rebase the commits onto the base branch
+1|   -s, --squash            Squash the commits into one commit and merge it into the base branch
+1|   -t, --subject text      Subject text for the merge commit
+1|       --yes               Run without asking for confirmation; required without a terminal
+1| 
+1| Global Flags:
+1|   -R, --repo [HOST/]OWNER/REPO   Select the base repository as [HOST/]OWNER/REPO
+
+=== TestPRMergeWaitsForGitHubToKnowTheState/it_never_knows
+$ ghm pr merge 7 --squash --yes
+exit 0
+1| state:	merged
+1| pull_requests:	#7
+1| base:	main
+1| method:	squash
+1| sha:	9999999999999999999999999999999999999999
+1| deleted_branches:	
+
+=== TestPRMergeWaitsForGitHubToKnowTheState/it_turns_out_to_conflict
+$ ghm pr merge 7 --squash --yes
+exit 9
+2| pull request #7 has conflicts with main
+2| hint: merge main into the branch, resolve the conflicts and push, then run the same command again
+
+=== TestPRMergeWarnsOfChecksThatAreNotRequired
+$ ghm pr merge --json --yes 7 --squash
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/pull/7","state":"merged","already_merged":false,"pull_requests":[{"number":7,"title":"Title 7","url":"https://github.com/o/r/pull/7","branch":"b7","head_sha":"7777777777777777777777777777777777777777"}],"base":"main","method":"squash","sha":"9999999999999999999999999999999999999999","deleted_branches":[],"switched_to":"","warnings":["not all checks of pull request #7 passed, though none of those is required: 1 fail"]}
+
+$ ghm pr merge 7 --squash --yes
+exit 0
+1| state:	merged
+1| pull_requests:	#7
+1| base:	main
+1| method:	squash
+1| sha:	9999999999999999999999999999999999999999
+1| deleted_branches:	
+2| warning: not all checks of pull request #7 passed, though none of those is required: 1 fail
+
+=== TestPRMergeWhenGitHubDoesNotMerge/a_conflict_it_had_not_found_yet
+$ ghm pr merge --json --yes 7 --squash --delete-branch
+exit 9
+2| {"error":{"code":9,"kind":"conflict","message":"pull request #7 has conflicts with main","hint":"merge main into the branch, resolve the conflicts and push, then run the same command again"}}
+
+=== TestPRMergeWhenGitHubDoesNotMerge/a_push_in_between
+$ ghm pr merge --json --yes 7 --squash --delete-branch
+exit 9
+2| {"error":{"code":9,"kind":"head_moved","message":"nothing was merged: someone pushed to pull request #7 after 7777777","hint":"look at the new commits, then run the same command again"}}
+
+=== TestPRMergeWhenGitHubDoesNotMerge/a_server_error
+$ ghm pr merge --json --yes 7 --squash --delete-branch
+exit 1
+2| {"error":{"code":1,"kind":"unexpected","message":"PUT http://127.0.0.1:0/repos/o/r/pulls/7/merge: 502 Server Error []","hint":"run the same command again; it does not merge twice"}}
+
+=== TestPRMergeWhenGitHubDoesNotMerge/no_permission
+$ ghm pr merge --json --yes 7 --squash --delete-branch
+exit 4
+2| {"error":{"code":4,"kind":"missing_scope","message":"PUT http://127.0.0.1:0/repos/o/r/pulls/7/merge: 403 Resource not accessible by integration []","hint":"the credential lacks a permission this request needs"}}
+
+=== TestPRMergeWhenGitHubDoesNotMerge/something_else
+$ ghm pr merge --json --yes 7 --squash --delete-branch
+exit 9
+2| {"error":{"code":9,"kind":"not_mergeable","message":"nothing was merged: Base branch was modified. Review and try the merge again.","hint":""}}
+
+=== TestPRMergeWhenGitHubDoesNotMerge/the_answer_got_lost
+$ ghm pr merge --json --yes 7 --squash
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/pull/7","state":"merged","already_merged":false,"pull_requests":[{"number":7,"title":"Title 7","url":"https://github.com/o/r/pull/7","branch":"b7","head_sha":"7777777777777777777777777777777777777777"}],"base":"main","method":"squash","sha":"9999999999999999999999999999999999999999","deleted_branches":[],"switched_to":"","warnings":[]}

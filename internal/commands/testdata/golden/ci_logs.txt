@@ -1,0 +1,1090 @@
+=== TestCILogsExcerptRules/a_block_keeps_20_lines
+$ ghm ci logs 7 --json
+exit 0
+1| [{"name":"test","state":"FAILURE","workflow":"CI","failed_steps":["Run make check"],"details_url":"https://github.com/o/r/actions/runs/1/job/1","job_id":1,"note":"","log":"--- FAIL: TestX (0.00s)\n    detail 1\n    detail 2\n    detail 3\n    detail 4\n    detail 5\n    detail 6\n    detail 7\n    detail 8\n    detail 9\n    detail 10\n    detail 11\n    detail 12\n    detail 13\n    detail 14\n    detail 15\n    detail 16\n    detail 17\n    detail 18\n... 12 more lines\nFAIL\texample.com/a\t0.1s"}]
+
+=== TestCILogsExcerptRules/a_group_that_a_program_prints_does_not_hide_what_came_before_it
+$ ghm ci logs 7 --json
+exit 0
+1| [{"name":"test","state":"FAILURE","workflow":"CI","failed_steps":["Run make check"],"details_url":"https://github.com/o/r/actions/runs/1/job/1","job_id":1,"note":"","log":"--- FAIL: TestX (0.00s)\n    x_test.go:1: bad"}]
+
+=== TestCILogsExcerptRules/a_make_target_alone_does_not_explain_the_failure
+$ ghm ci logs 7 --json
+exit 0
+1| [{"name":"test","state":"FAILURE","workflow":"CI","failed_steps":["Run make check"],"details_url":"https://github.com/o/r/actions/runs/1/job/1","job_id":1,"note":"","log":"prettier: src/a.ts needs formatting\nmake: *** [Makefile:3: fmt] Error 1"}]
+
+=== TestCILogsExcerptRules/a_package_that_does_not_build
+$ ghm ci logs 7 --json
+exit 0
+1| [{"name":"test","state":"FAILURE","workflow":"CI","failed_steps":["Run make check"],"details_url":"https://github.com/o/r/actions/runs/1/job/1","job_id":1,"note":"","log":"# example.com/a [example.com/a.test]\n./a.go:3:2: undefined: f\nFAIL\texample.com/a [build failed]"}]
+
+=== TestCILogsExcerptRules/a_panic_with_its_stack
+$ ghm ci logs 7 --json
+exit 0
+1| [{"name":"test","state":"FAILURE","workflow":"CI","failed_steps":["Run make check"],"details_url":"https://github.com/o/r/actions/runs/1/job/1","job_id":1,"note":"","log":"panic: boom\n\ngoroutine 7 [running]:\nexample.com/a.f()\n\t/src/a.go:3 +0x1\nexit status 2\nFAIL\texample.com/a\t0.1s"}]
+
+=== TestCILogsExcerptRules/a_step_that_printed_nothing_shows_its_exit_code
+$ ghm ci logs 7 --json
+exit 0
+1| [{"name":"test","state":"FAILURE","workflow":"CI","failed_steps":["Run make check"],"details_url":"https://github.com/o/r/actions/runs/1/job/1","job_id":1,"note":"","log":"##[error]Process completed with exit code 2."}]
+
+=== TestCILogsExcerptRules/an_error_with_the_three_lines_before_it
+$ ghm ci logs 7 --json
+exit 0
+1| [{"name":"test","state":"FAILURE","workflow":"CI","failed_steps":["Run make check"],"details_url":"https://github.com/o/r/actions/runs/1/job/1","job_id":1,"note":"","log":"two\nthree\nfour\n##[error]it broke"}]
+
+=== TestCILogsExcerptRules/at_most_50_lines,_with_the_failed_package_and_make_target
+$ ghm ci logs 7 --json
+exit 0
+1| [{"name":"test","state":"FAILURE","workflow":"CI","failed_steps":["Run make check"],"details_url":"https://github.com/o/r/actions/runs/1/job/1","job_id":1,"note":"","log":"##[error]bad 1\n##[error]bad 2\n##[error]bad 3\n##[error]bad 4\n##[error]bad 5\n##[error]bad 6\n##[error]bad 7\n##[error]bad 8\n##[error]bad 9\n##[error]bad 10\n##[error]bad 11\n##[error]bad 12\n##[error]bad 13\n##[error]bad 14\n##[error]bad 15\n##[error]bad 16\n##[error]bad 17\n##[error]bad 18\n##[error]bad 19\n##[error]bad 20\n##[error]bad 21\n##[error]bad 22\n##[error]bad 23\n##[error]bad 24\n##[error]bad 25\n##[error]bad 26\n##[error]bad 27\n##[error]bad 28\n##[error]bad 29\n##[error]bad 30\n##[error]bad 31\n##[error]bad 32\n##[error]bad 33\n##[error]bad 34\n##[error]bad 35\n##[error]bad 36\n##[error]bad 37\n##[error]bad 38\n##[error]bad 39\n##[error]bad 40\n##[error]bad 41\n##[error]bad 42\n##[error]bad 43\n##[error]bad 44\n##[error]bad 45\n##[error]bad 46\n##[error]bad 47\nFAIL\texample.com/a\t0.1s\nmake: *** [Makefile:3: test] Error 1\n... 33 more lines"}]
+
+=== TestCILogsExcerptRules/errors_next_to_each_other_repeat_nothing
+$ ghm ci logs 7 --json
+exit 0
+1| [{"name":"test","state":"FAILURE","workflow":"CI","failed_steps":["Run make check"],"details_url":"https://github.com/o/r/actions/runs/1/job/1","job_id":1,"note":"","log":"one\n##[error]first\ntwo\n##[error]second"}]
+
+=== TestCILogsExcerptRules/escape_sequences_and_control_characters_go
+$ ghm ci logs 7 --json
+exit 0
+1| [{"name":"test","state":"FAILURE","workflow":"CI","failed_steps":["Run make check"],"details_url":"https://github.com/o/r/actions/runs/1/job/1","job_id":1,"note":"","log":"red bell link\tend"}]
+
+=== TestCILogsExcerptRules/long_lines_are_cut
+$ ghm ci logs 7 --json
+exit 0
+1| [{"name":"test","state":"FAILURE","workflow":"CI","failed_steps":["Run make check"],"details_url":"https://github.com/o/r/actions/runs/1/job/1","job_id":1,"note":"","log":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…"}]
+
+=== TestCILogsExcerptRules/no_known_marker:_the_last_50_lines_without_downloads
+$ ghm ci logs 7 --json
+exit 0
+1| [{"name":"test","state":"FAILURE","workflow":"CI","failed_steps":["Run make check"],"details_url":"https://github.com/o/r/actions/runs/1/job/1","job_id":1,"note":"","log":"line 11\nline 12\nline 13\nline 14\nline 15\nline 16\nline 17\nline 18\nline 19\nline 20\nline 21\nline 22\nline 23\nline 24\nline 25\nline 26\nline 27\nline 28\nline 29\nline 30\nline 31\nline 32\nline 33\nline 34\nline 35\nline 36\nline 37\nline 38\nline 39\nline 40\nline 41\nline 42\nline 43\nline 44\nline 45\nline 46\nline 47\nline 48\nline 49\nline 50\nline 51\nline 52\nline 53\nline 54\nline 55\nline 56\nline 57\nline 58\nline 59\nline 60"}]
+
+=== TestCILogsExcerptRules/the_failed_package_stays_when_it_is_far_from_the_end
+$ ghm ci logs 7 --json
+exit 0
+1| [{"name":"test","state":"FAILURE","workflow":"CI","failed_steps":["Run make check"],"details_url":"https://github.com/o/r/actions/runs/1/job/1","job_id":1,"note":"","log":"FAIL\texample.com/a\t0.1s\nok 12\nok 13\nok 14\nok 15\nok 16\nok 17\nok 18\nok 19\nok 20\nok 21\nok 22\nok 23\nok 24\nok 25\nok 26\nok 27\nok 28\nok 29\nok 30\nok 31\nok 32\nok 33\nok 34\nok 35\nok 36\nok 37\nok 38\nok 39\nok 40\nok 41\nok 42\nok 43\nok 44\nok 45\nok 46\nok 47\nok 48\nok 49\nok 50\nok 51\nok 52\nok 53\nok 54\nok 55\nok 56\nok 57\nok 58\nok 59\nok 60"}]
+
+=== TestCILogsExpired
+$ ghm ci logs 7 --json
+exit 0
+1| [{"name":"old","state":"FAILURE","workflow":"CI","failed_steps":["Run make check"],"details_url":"https://github.com/o/r/actions/runs/1/job/1","job_id":1,"note":"the log has expired","log":""},{"name":"new","state":"FAILURE","workflow":"CI","failed_steps":["Run make check"],"details_url":"https://github.com/o/r/actions/runs/1/job/2","job_id":2,"note":"","log":"the cause"}]
+
+$ ghm ci logs 7 --json
+exit 5
+1| [{"name":"old","state":"FAILURE","workflow":"CI","failed_steps":["Run make check"],"details_url":"https://github.com/o/r/actions/runs/1/job/1","job_id":1,"note":"the log has expired","log":""},{"name":"new","state":"FAILURE","workflow":"CI","failed_steps":["Run make check"],"details_url":"https://github.com/o/r/actions/runs/1/job/2","job_id":2,"note":"the log has expired","log":""}]
+2| {"error":{"code":5,"kind":"log_expired","message":"the logs of the failed jobs have expired","hint":"run the failed jobs again, for example by pushing a commit"}}
+
+=== TestCILogsFailsWhenItMayNotReadLogs
+$ ghm ci logs 7 --json
+exit 4
+2| {"error":{"code":4,"kind":"missing_scope","message":"GET http://127.0.0.1:0/repos/o/r/actions/jobs/1/logs: 403  []","hint":"the credential lacks a permission this request needs"}}
+
+=== TestCILogsForAPerson
+$ ghm ci logs 7
+exit 0
+1| --
+1| name:	test
+1| state:	FAILURE
+1| workflow:	CI
+1| failed_steps:	Run make check
+1| details_url:	https://github.com/o/r/actions/runs/1/job/1
+1| note:	
+1| 
+1| the cause
+1| --
+1| checks still pending: 1
+
+=== TestCILogsFullIsTheWholeLogWithoutTimestamps
+$ ghm ci logs 7 --full --json --jq .[0].log
+exit 0
+1| ##[group]Run make check
+1| make check
+1| shell: /usr/bin/bash -e {0}
+1| ##[endgroup]
+1| one
+1| ##[error]Process completed with exit code 2.
+1| Post job cleanup.
+
+=== TestCILogsHidesTheLogURLWhenTheDownloadFails
+$ ghm ci logs 7
+exit 1
+2| download the log from 127.0.0.1:0: tls: failed to verify certificate: x509: certificate signed by unknown authority
+
+$ ghm ci logs 7 --json
+exit 1
+2| {"error":{"code":1,"kind":"unexpected","message":"download the log from 127.0.0.1:0: tls: failed to verify certificate: x509: certificate signed by unknown authority","hint":""}}
+
+=== TestCILogsListsChecksOfOtherServicesWithoutALog
+$ ghm ci logs 7 --json
+exit 0
+1| [{"name":"codecov","state":"FAILURE","workflow":"CI","failed_steps":[],"details_url":"https://ci.example/codecov","job_id":null,"note":"not a GitHub Actions job; its log is on the external service at details_url","log":""},{"name":"ci/circleci","state":"ERROR","workflow":"","failed_steps":[],"details_url":"https://status.example/ci/circleci","job_id":null,"note":"not a GitHub Actions job; its log is on the external service at details_url","log":""}]
+
+=== TestCILogsOfAJobThatRanNoStepShowsItsAnnotations/no_annotations_either
+$ ghm ci logs 7 --json
+exit 0
+1| [{"name":"test","state":"CANCELLED","workflow":"CI","failed_steps":[],"details_url":"https://github.com/o/r/actions/runs/1/job/1","job_id":1,"note":"GitHub has no log for this job","log":""},{"name":"other","state":"FAILURE","workflow":"CI","failed_steps":["Run make check"],"details_url":"https://github.com/o/r/actions/runs/1/job/2","job_id":2,"note":"","log":"the cause"}]
+
+=== TestCILogsOfAJobThatRanNoStepShowsItsAnnotations/the_API_has_no_log
+$ ghm ci logs 7 --json
+exit 0
+1| [{"name":"test","state":"CANCELLED","workflow":"CI","failed_steps":[],"details_url":"https://github.com/o/r/actions/runs/1/job/1","job_id":1,"note":"GitHub has no log for this job; these are its annotations","log":"Canceling since a higher priority waiting request exists"},{"name":"other","state":"FAILURE","workflow":"CI","failed_steps":["Run make check"],"details_url":"https://github.com/o/r/actions/runs/1/job/2","job_id":2,"note":"","log":"the cause"}]
+
+=== TestCILogsOfAJobThatRanNoStepShowsItsAnnotations/the_log_host_has_no_log
+$ ghm ci logs 7 --json
+exit 0
+1| [{"name":"test","state":"CANCELLED","workflow":"CI","failed_steps":[],"details_url":"https://github.com/o/r/actions/runs/1/job/1","job_id":1,"note":"GitHub has no log for this job; these are its annotations","log":"Canceling since a higher priority waiting request exists"},{"name":"other","state":"FAILURE","workflow":"CI","failed_steps":["Run make check"],"details_url":"https://github.com/o/r/actions/runs/1/job/2","job_id":2,"note":"","log":"the cause"}]
+
+=== TestCILogsReadsStepsOfTheRunnerByTheirTime
+$ ghm ci logs 7 --json
+exit 0
+1| [{"name":"test","state":"FAILURE","workflow":"CI","failed_steps":["Set up job"],"details_url":"https://github.com/o/r/actions/runs/1/job/1","job_id":1,"note":"","log":"Getting action download info\n##[error]Unable to resolve action"}]
+
+=== TestCILogsShowsTheCauseInRealLogs/compile
+$ ghm ci logs 7 --json
+exit 0
+1| [{"name":"test","state":"FAILURE","workflow":"CI","failed_steps":["Run make check"],"details_url":"https://github.com/o/r/actions/runs/1/job/1","job_id":1,"note":"","log":"go mod tidy -diff\ngo run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0 fmt --diff\ngo run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0 run\n##[error]cmd/ghm/main.go:7:2: could not import github.com/kosuke9809/ghm/internal/commands (-: # github.com/kosuke9809/ghm/internal/commands\n##[error]internal/commands/checks.go:130:12: undefined: countBucket) (typecheck)\nmake: *** [Makefile:19: lint] Error 1"}]
+
+=== TestCILogsShowsTheCauseInRealLogs/format
+$ ghm ci logs 7 --json
+exit 0
+1| [{"name":"test","state":"FAILURE","workflow":"CI","failed_steps":["Run make check"],"details_url":"https://github.com/o/r/actions/runs/1/job/1","job_id":1,"note":"","log":"go mod tidy -diff\ngo run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0 fmt --diff\ndiff internal/audit/audit.go.orig internal/audit/audit.go\n--- internal/audit/audit.go.orig\n+++ internal/audit/audit.go\n@@ -32,7 +32,7 @@\n )\n \n // Dir is $XDG_STATE_HOME/ghm, or ~/.local/state/ghm, on every OS.\n-func Dir()  (string,error) {\n+func Dir() (string, error) {\n \tif dir := os.Getenv(\"XDG_STATE_HOME\"); filepath.IsAbs(dir) {\n \t\treturn filepath.Join(dir, \"ghm\"), nil\n \t}\nexit status 1\nmake: *** [Makefile:16: fmt-check] Error 1"}]
+
+=== TestCILogsShowsTheCauseInRealLogs/lint
+$ ghm ci logs 7 --json
+exit 0
+1| [{"name":"test","state":"FAILURE","workflow":"CI","failed_steps":["Run make check"],"details_url":"https://github.com/o/r/actions/runs/1/job/1","job_id":1,"note":"","log":"go mod tidy -diff\ngo run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0 fmt --diff\ngo run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0 run\n##[error]internal/audit/audit.go:53:10: Error return value of `os.Chmod` is not checked (errcheck)\nmake: *** [Makefile:19: lint] Error 1"}]
+
+=== TestCILogsShowsTheCauseInRealLogs/many
+$ ghm ci logs 7 --json
+exit 0
+1| [{"name":"test","state":"FAILURE","workflow":"CI","failed_steps":["Run make check"],"details_url":"https://github.com/o/r/actions/runs/1/job/1","job_id":1,"note":"","log":"--- FAIL: TestProtoMany (0.00s)\n    proto_test.go:7: case 0: got 0, want 1\n    proto_test.go:7: case 1: got 1, want 2\n    proto_test.go:7: case 2: got 2, want 3\n    proto_test.go:7: case 3: got 3, want 4\n    proto_test.go:7: case 4: got 4, want 5\n    proto_test.go:7: case 5: got 5, want 6\n    proto_test.go:7: case 6: got 6, want 7\n    proto_test.go:7: case 7: got 7, want 8\n    proto_test.go:7: case 8: got 8, want 9\n    proto_test.go:7: case 9: got 9, want 10\n    proto_test.go:7: case 10: got 10, want 11\n    proto_test.go:7: case 11: got 11, want 12\n    proto_test.go:7: case 12: got 12, want 13\n    proto_test.go:7: case 13: got 13, want 14\n    proto_test.go:7: case 14: got 14, want 15\n    proto_test.go:7: case 15: got 15, want 16\n    proto_test.go:7: case 16: got 16, want 17\n    proto_test.go:7: case 17: got 17, want 18\n... 102 more lines\nFAIL\tgithub.com/kosuke9809/ghm/internal/config\t0.023s\nmake: *** [Makefile:22: test] Error 1"}]
+
+=== TestCILogsShowsTheCauseInRealLogs/same-second
+$ ghm ci logs 7 --json
+exit 0
+1| [{"name":"test","state":"FAILURE","workflow":"CI","failed_steps":["first failure","second failure","Run ./.github/actions/inner"],"details_url":"https://github.com/o/r/actions/runs/1/job/1","job_id":1,"note":"","log":"##[error]a tolerated error\nfirst says why\nsecond says why\ninner output"}]
+
+=== TestCILogsShowsTheCauseInRealLogs/test
+$ ghm ci logs 7 --json
+exit 0
+1| [{"name":"test","state":"FAILURE","workflow":"CI","failed_steps":["Run make check"],"details_url":"https://github.com/o/r/actions/runs/1/job/1","job_id":1,"note":"","log":"--- FAIL: TestCIStatusRequiredShowsAndJudgesOnlyRequiredChecks (0.04s)\n    ci_test.go:112: with --required: got 8 [flaky]\n--- FAIL: TestPRViewForHumansShowsMergeability (0.04s)\n    pr_view_test.go:158: stdout lacks \"required checks:\\t1 pass, 1 fail\":\n        title:\tFix the thing\n        number:\t7\n        state:\tOPEN\n        author:\talice\n        url:\thttps://github.com/o/r/pull/7\n        baseRefName:\tmain\n        headRefName:\tfeat/x\n        isDraft:\tfalse\n        labels:\tbug\n        assignees:\t\n        milestone:\t\n        reviewDecision:\tREVIEW_REQUIRED\n        mergeable:\tMERGEABLE\n        mergeStateStatus:\tBLOCKED\n        checks:\t1 pass, 1 fail, 1 pending\n        required checks:\t1 pending\n        --\n... 2 more lines\nFAIL\tgithub.com/kosuke9809/ghm/internal/commands\t4.140s\nmake: *** [Makefile:22: test] Error 1"}]
+
+=== TestCILogsWithoutAFailedCheck/no_checks
+$ ghm ci logs 7
+exit 0
+1| no failed checks
+
+$ ghm ci logs 7 --json
+exit 0
+1| []
+
+=== TestCILogsWithoutAFailedCheck/passed
+$ ghm ci logs 7
+exit 0
+1| no failed checks
+
+$ ghm ci logs 7 --json
+exit 0
+1| []
+
+=== TestCILogsWithoutAFailedCheck/still_running
+$ ghm ci logs 7
+exit 10
+2| 1 of 2 checks are still pending
+2| hint: use `ghm wait ci` to wait
+
+$ ghm ci logs 7 --json
+exit 10
+1| []
+2| {"error":{"code":10,"kind":"pending","message":"1 of 2 checks are still pending","hint":"use `ghm wait ci` to wait"}}
+
+=== TestPRContextNamesOnlyCommandsThatWork
+$ ghm ci logs 7 -R o/r --full
+exit 0
+1| --
+1| name:	job0
+1| state:	FAILURE
+1| workflow:	CI
+1| failed_steps:	Run make check
+1| details_url:	https://github.com/o/r/actions/runs/1/job/1
+1| note:	
+1| 
+1| ##[group]Run make check
+1| make check
+1| shell: /usr/bin/bash -e {0}
+1| ##[endgroup]
+1| job 0 line 1
+1| job 0 line 2
+1| job 0 line 3
+1| job 0 line 4
+1| job 0 line 5
+1| job 0 line 6
+1| job 0 line 7
+1| job 0 line 8
+1| job 0 line 9
+1| job 0 line 10
+1| job 0 line 11
+1| job 0 line 12
+1| job 0 line 13
+1| job 0 line 14
+1| job 0 line 15
+1| job 0 line 16
+1| job 0 line 17
+1| job 0 line 18
+1| job 0 line 19
+1| job 0 line 20
+1| job 0 line 21
+1| job 0 line 22
+1| job 0 line 23
+1| job 0 line 24
+1| job 0 line 25
+1| job 0 line 26
+1| job 0 line 27
+1| job 0 line 28
+1| job 0 line 29
+1| job 0 line 30
+1| job 0 line 31
+1| job 0 line 32
+1| job 0 line 33
+1| job 0 line 34
+1| job 0 line 35
+1| job 0 line 36
+1| job 0 line 37
+1| job 0 line 38
+1| job 0 line 39
+1| job 0 line 40
+1| job 0 line 41
+1| job 0 line 42
+1| job 0 line 43
+1| job 0 line 44
+1| job 0 line 45
+1| job 0 line 46
+1| job 0 line 47
+1| job 0 line 48
+1| job 0 line 49
+1| job 0 line 50
+1| job 0 line 51
+1| job 0 line 52
+1| job 0 line 53
+1| job 0 line 54
+1| job 0 line 55
+1| job 0 line 56
+1| job 0 line 57
+1| job 0 line 58
+1| job 0 line 59
+1| job 0 line 60
+1| ##[error]Process completed with exit code 2.
+1| Post job cleanup.
+1| --
+1| name:	job1
+1| state:	FAILURE
+1| workflow:	CI
+1| failed_steps:	Run make check
+1| details_url:	https://github.com/o/r/actions/runs/1/job/2
+1| note:	
+1| 
+1| ##[group]Run make check
+1| make check
+1| shell: /usr/bin/bash -e {0}
+1| ##[endgroup]
+1| job 1 line 1
+1| job 1 line 2
+1| job 1 line 3
+1| job 1 line 4
+1| job 1 line 5
+1| job 1 line 6
+1| job 1 line 7
+1| job 1 line 8
+1| job 1 line 9
+1| job 1 line 10
+1| job 1 line 11
+1| job 1 line 12
+1| job 1 line 13
+1| job 1 line 14
+1| job 1 line 15
+1| job 1 line 16
+1| job 1 line 17
+1| job 1 line 18
+1| job 1 line 19
+1| job 1 line 20
+1| job 1 line 21
+1| job 1 line 22
+1| job 1 line 23
+1| job 1 line 24
+1| job 1 line 25
+1| job 1 line 26
+1| job 1 line 27
+1| job 1 line 28
+1| job 1 line 29
+1| job 1 line 30
+1| job 1 line 31
+1| job 1 line 32
+1| job 1 line 33
+1| job 1 line 34
+1| job 1 line 35
+1| job 1 line 36
+1| job 1 line 37
+1| job 1 line 38
+1| job 1 line 39
+1| job 1 line 40
+1| job 1 line 41
+1| job 1 line 42
+1| job 1 line 43
+1| job 1 line 44
+1| job 1 line 45
+1| job 1 line 46
+1| job 1 line 47
+1| job 1 line 48
+1| job 1 line 49
+1| job 1 line 50
+1| job 1 line 51
+1| job 1 line 52
+1| job 1 line 53
+1| job 1 line 54
+1| job 1 line 55
+1| job 1 line 56
+1| job 1 line 57
+1| job 1 line 58
+1| job 1 line 59
+1| job 1 line 60
+1| ##[error]Process completed with exit code 2.
+1| Post job cleanup.
+1| --
+1| name:	job2
+1| state:	FAILURE
+1| workflow:	CI
+1| failed_steps:	Run make check
+1| details_url:	https://github.com/o/r/actions/runs/1/job/3
+1| note:	
+1| 
+1| ##[group]Run make check
+1| make check
+1| shell: /usr/bin/bash -e {0}
+1| ##[endgroup]
+1| job 2 line 1
+1| job 2 line 2
+1| job 2 line 3
+1| job 2 line 4
+1| job 2 line 5
+1| job 2 line 6
+1| job 2 line 7
+1| job 2 line 8
+1| job 2 line 9
+1| job 2 line 10
+1| job 2 line 11
+1| job 2 line 12
+1| job 2 line 13
+1| job 2 line 14
+1| job 2 line 15
+1| job 2 line 16
+1| job 2 line 17
+1| job 2 line 18
+1| job 2 line 19
+1| job 2 line 20
+1| job 2 line 21
+1| job 2 line 22
+1| job 2 line 23
+1| job 2 line 24
+1| job 2 line 25
+1| job 2 line 26
+1| job 2 line 27
+1| job 2 line 28
+1| job 2 line 29
+1| job 2 line 30
+1| job 2 line 31
+1| job 2 line 32
+1| job 2 line 33
+1| job 2 line 34
+1| job 2 line 35
+1| job 2 line 36
+1| job 2 line 37
+1| job 2 line 38
+1| job 2 line 39
+1| job 2 line 40
+1| job 2 line 41
+1| job 2 line 42
+1| job 2 line 43
+1| job 2 line 44
+1| job 2 line 45
+1| job 2 line 46
+1| job 2 line 47
+1| job 2 line 48
+1| job 2 line 49
+1| job 2 line 50
+1| job 2 line 51
+1| job 2 line 52
+1| job 2 line 53
+1| job 2 line 54
+1| job 2 line 55
+1| job 2 line 56
+1| job 2 line 57
+1| job 2 line 58
+1| job 2 line 59
+1| job 2 line 60
+1| ##[error]Process completed with exit code 2.
+1| Post job cleanup.
+1| --
+1| name:	job3
+1| state:	FAILURE
+1| workflow:	CI
+1| failed_steps:	Run make check
+1| details_url:	https://github.com/o/r/actions/runs/1/job/4
+1| note:	
+1| 
+1| ##[group]Run make check
+1| make check
+1| shell: /usr/bin/bash -e {0}
+1| ##[endgroup]
+1| job 3 line 1
+1| job 3 line 2
+1| job 3 line 3
+1| job 3 line 4
+1| job 3 line 5
+1| job 3 line 6
+1| job 3 line 7
+1| job 3 line 8
+1| job 3 line 9
+1| job 3 line 10
+1| job 3 line 11
+1| job 3 line 12
+1| job 3 line 13
+1| job 3 line 14
+1| job 3 line 15
+1| job 3 line 16
+1| job 3 line 17
+1| job 3 line 18
+1| job 3 line 19
+1| job 3 line 20
+1| job 3 line 21
+1| job 3 line 22
+1| job 3 line 23
+1| job 3 line 24
+1| job 3 line 25
+1| job 3 line 26
+1| job 3 line 27
+1| job 3 line 28
+1| job 3 line 29
+1| job 3 line 30
+1| job 3 line 31
+1| job 3 line 32
+1| job 3 line 33
+1| job 3 line 34
+1| job 3 line 35
+1| job 3 line 36
+1| job 3 line 37
+1| job 3 line 38
+1| job 3 line 39
+1| job 3 line 40
+1| job 3 line 41
+1| job 3 line 42
+1| job 3 line 43
+1| job 3 line 44
+1| job 3 line 45
+1| job 3 line 46
+1| job 3 line 47
+1| job 3 line 48
+1| job 3 line 49
+1| job 3 line 50
+1| job 3 line 51
+1| job 3 line 52
+1| job 3 line 53
+1| job 3 line 54
+1| job 3 line 55
+1| job 3 line 56
+1| job 3 line 57
+1| job 3 line 58
+1| job 3 line 59
+1| job 3 line 60
+1| ##[error]Process completed with exit code 2.
+1| Post job cleanup.
+1| --
+1| name:	job4
+1| state:	FAILURE
+1| workflow:	CI
+1| failed_steps:	Run make check
+1| details_url:	https://github.com/o/r/actions/runs/1/job/5
+1| note:	
+1| 
+1| ##[group]Run make check
+1| make check
+1| shell: /usr/bin/bash -e {0}
+1| ##[endgroup]
+1| job 4 line 1
+1| job 4 line 2
+1| job 4 line 3
+1| job 4 line 4
+1| job 4 line 5
+1| job 4 line 6
+1| job 4 line 7
+1| job 4 line 8
+1| job 4 line 9
+1| job 4 line 10
+1| job 4 line 11
+1| job 4 line 12
+1| job 4 line 13
+1| job 4 line 14
+1| job 4 line 15
+1| job 4 line 16
+1| job 4 line 17
+1| job 4 line 18
+1| job 4 line 19
+1| job 4 line 20
+1| job 4 line 21
+1| job 4 line 22
+1| job 4 line 23
+1| job 4 line 24
+1| job 4 line 25
+1| job 4 line 26
+1| job 4 line 27
+1| job 4 line 28
+1| job 4 line 29
+1| job 4 line 30
+1| job 4 line 31
+1| job 4 line 32
+1| job 4 line 33
+1| job 4 line 34
+1| job 4 line 35
+1| job 4 line 36
+1| job 4 line 37
+1| job 4 line 38
+1| job 4 line 39
+1| job 4 line 40
+1| job 4 line 41
+1| job 4 line 42
+1| job 4 line 43
+1| job 4 line 44
+1| job 4 line 45
+1| job 4 line 46
+1| job 4 line 47
+1| job 4 line 48
+1| job 4 line 49
+1| job 4 line 50
+1| job 4 line 51
+1| job 4 line 52
+1| job 4 line 53
+1| job 4 line 54
+1| job 4 line 55
+1| job 4 line 56
+1| job 4 line 57
+1| job 4 line 58
+1| job 4 line 59
+1| job 4 line 60
+1| ##[error]Process completed with exit code 2.
+1| Post job cleanup.
+1| --
+1| name:	job5
+1| state:	FAILURE
+1| workflow:	CI
+1| failed_steps:	Run make check
+1| details_url:	https://github.com/o/r/actions/runs/1/job/6
+1| note:	
+1| 
+1| ##[group]Run make check
+1| make check
+1| shell: /usr/bin/bash -e {0}
+1| ##[endgroup]
+1| job 5 line 1
+1| job 5 line 2
+1| job 5 line 3
+1| job 5 line 4
+1| job 5 line 5
+1| job 5 line 6
+1| job 5 line 7
+1| job 5 line 8
+1| job 5 line 9
+1| job 5 line 10
+1| job 5 line 11
+1| job 5 line 12
+1| job 5 line 13
+1| job 5 line 14
+1| job 5 line 15
+1| job 5 line 16
+1| job 5 line 17
+1| job 5 line 18
+1| job 5 line 19
+1| job 5 line 20
+1| job 5 line 21
+1| job 5 line 22
+1| job 5 line 23
+1| job 5 line 24
+1| job 5 line 25
+1| job 5 line 26
+1| job 5 line 27
+1| job 5 line 28
+1| job 5 line 29
+1| job 5 line 30
+1| job 5 line 31
+1| job 5 line 32
+1| job 5 line 33
+1| job 5 line 34
+1| job 5 line 35
+1| job 5 line 36
+1| job 5 line 37
+1| job 5 line 38
+1| job 5 line 39
+1| job 5 line 40
+1| job 5 line 41
+1| job 5 line 42
+1| job 5 line 43
+1| job 5 line 44
+1| job 5 line 45
+1| job 5 line 46
+1| job 5 line 47
+1| job 5 line 48
+1| job 5 line 49
+1| job 5 line 50
+1| job 5 line 51
+1| job 5 line 52
+1| job 5 line 53
+1| job 5 line 54
+1| job 5 line 55
+1| job 5 line 56
+1| job 5 line 57
+1| job 5 line 58
+1| job 5 line 59
+1| job 5 line 60
+1| ##[error]Process completed with exit code 2.
+1| Post job cleanup.
+1| --
+1| name:	job6
+1| state:	FAILURE
+1| workflow:	CI
+1| failed_steps:	Run make check
+1| details_url:	https://github.com/o/r/actions/runs/1/job/7
+1| note:	
+1| 
+1| ##[group]Run make check
+1| make check
+1| shell: /usr/bin/bash -e {0}
+1| ##[endgroup]
+1| job 6 line 1
+1| job 6 line 2
+1| job 6 line 3
+1| job 6 line 4
+1| job 6 line 5
+1| job 6 line 6
+1| job 6 line 7
+1| job 6 line 8
+1| job 6 line 9
+1| job 6 line 10
+1| job 6 line 11
+1| job 6 line 12
+1| job 6 line 13
+1| job 6 line 14
+1| job 6 line 15
+1| job 6 line 16
+1| job 6 line 17
+1| job 6 line 18
+1| job 6 line 19
+1| job 6 line 20
+1| job 6 line 21
+1| job 6 line 22
+1| job 6 line 23
+1| job 6 line 24
+1| job 6 line 25
+1| job 6 line 26
+1| job 6 line 27
+1| job 6 line 28
+1| job 6 line 29
+1| job 6 line 30
+1| job 6 line 31
+1| job 6 line 32
+1| job 6 line 33
+1| job 6 line 34
+1| job 6 line 35
+1| job 6 line 36
+1| job 6 line 37
+1| job 6 line 38
+1| job 6 line 39
+1| job 6 line 40
+1| job 6 line 41
+1| job 6 line 42
+1| job 6 line 43
+1| job 6 line 44
+1| job 6 line 45
+1| job 6 line 46
+1| job 6 line 47
+1| job 6 line 48
+1| job 6 line 49
+1| job 6 line 50
+1| job 6 line 51
+1| job 6 line 52
+1| job 6 line 53
+1| job 6 line 54
+1| job 6 line 55
+1| job 6 line 56
+1| job 6 line 57
+1| job 6 line 58
+1| job 6 line 59
+1| job 6 line 60
+1| ##[error]Process completed with exit code 2.
+1| Post job cleanup.
+1| --
+1| name:	job7
+1| state:	FAILURE
+1| workflow:	CI
+1| failed_steps:	Run make check
+1| details_url:	https://github.com/o/r/actions/runs/1/job/8
+1| note:	
+1| 
+1| ##[group]Run make check
+1| make check
+1| shell: /usr/bin/bash -e {0}
+1| ##[endgroup]
+1| job 7 line 1
+1| job 7 line 2
+1| job 7 line 3
+1| job 7 line 4
+1| job 7 line 5
+1| job 7 line 6
+1| job 7 line 7
+1| job 7 line 8
+1| job 7 line 9
+1| job 7 line 10
+1| job 7 line 11
+1| job 7 line 12
+1| job 7 line 13
+1| job 7 line 14
+1| job 7 line 15
+1| job 7 line 16
+1| job 7 line 17
+1| job 7 line 18
+1| job 7 line 19
+1| job 7 line 20
+1| job 7 line 21
+1| job 7 line 22
+1| job 7 line 23
+1| job 7 line 24
+1| job 7 line 25
+1| job 7 line 26
+1| job 7 line 27
+1| job 7 line 28
+1| job 7 line 29
+1| job 7 line 30
+1| job 7 line 31
+1| job 7 line 32
+1| job 7 line 33
+1| job 7 line 34
+1| job 7 line 35
+1| job 7 line 36
+1| job 7 line 37
+1| job 7 line 38
+1| job 7 line 39
+1| job 7 line 40
+1| job 7 line 41
+1| job 7 line 42
+1| job 7 line 43
+1| job 7 line 44
+1| job 7 line 45
+1| job 7 line 46
+1| job 7 line 47
+1| job 7 line 48
+1| job 7 line 49
+1| job 7 line 50
+1| job 7 line 51
+1| job 7 line 52
+1| job 7 line 53
+1| job 7 line 54
+1| job 7 line 55
+1| job 7 line 56
+1| job 7 line 57
+1| job 7 line 58
+1| job 7 line 59
+1| job 7 line 60
+1| ##[error]Process completed with exit code 2.
+1| Post job cleanup.
+1| --
+1| name:	job8
+1| state:	FAILURE
+1| workflow:	CI
+1| failed_steps:	Run make check
+1| details_url:	https://github.com/o/r/actions/runs/1/job/9
+1| note:	
+1| 
+1| ##[group]Run make check
+1| make check
+1| shell: /usr/bin/bash -e {0}
+1| ##[endgroup]
+1| job 8 line 1
+1| job 8 line 2
+1| job 8 line 3
+1| job 8 line 4
+1| job 8 line 5
+1| job 8 line 6
+1| job 8 line 7
+1| job 8 line 8
+1| job 8 line 9
+1| job 8 line 10
+1| job 8 line 11
+1| job 8 line 12
+1| job 8 line 13
+1| job 8 line 14
+1| job 8 line 15
+1| job 8 line 16
+1| job 8 line 17
+1| job 8 line 18
+1| job 8 line 19
+1| job 8 line 20
+1| job 8 line 21
+1| job 8 line 22
+1| job 8 line 23
+1| job 8 line 24
+1| job 8 line 25
+1| job 8 line 26
+1| job 8 line 27
+1| job 8 line 28
+1| job 8 line 29
+1| job 8 line 30
+1| job 8 line 31
+1| job 8 line 32
+1| job 8 line 33
+1| job 8 line 34
+1| job 8 line 35
+1| job 8 line 36
+1| job 8 line 37
+1| job 8 line 38
+1| job 8 line 39
+1| job 8 line 40
+1| job 8 line 41
+1| job 8 line 42
+1| job 8 line 43
+1| job 8 line 44
+1| job 8 line 45
+1| job 8 line 46
+1| job 8 line 47
+1| job 8 line 48
+1| job 8 line 49
+1| job 8 line 50
+1| job 8 line 51
+1| job 8 line 52
+1| job 8 line 53
+1| job 8 line 54
+1| job 8 line 55
+1| job 8 line 56
+1| job 8 line 57
+1| job 8 line 58
+1| job 8 line 59
+1| job 8 line 60
+1| ##[error]Process completed with exit code 2.
+1| Post job cleanup.
+1| --
+1| name:	job9
+1| state:	FAILURE
+1| workflow:	CI
+1| failed_steps:	Run make check
+1| details_url:	https://github.com/o/r/actions/runs/1/job/10
+1| note:	
+1| 
+1| ##[group]Run make check
+1| make check
+1| shell: /usr/bin/bash -e {0}
+1| ##[endgroup]
+1| job 9 line 1
+1| job 9 line 2
+1| job 9 line 3
+1| job 9 line 4
+1| job 9 line 5
+1| job 9 line 6
+1| job 9 line 7
+1| job 9 line 8
+1| job 9 line 9
+1| job 9 line 10
+1| job 9 line 11
+1| job 9 line 12
+1| job 9 line 13
+1| job 9 line 14
+1| job 9 line 15
+1| job 9 line 16
+1| job 9 line 17
+1| job 9 line 18
+1| job 9 line 19
+1| job 9 line 20
+1| job 9 line 21
+1| job 9 line 22
+1| job 9 line 23
+1| job 9 line 24
+1| job 9 line 25
+1| job 9 line 26
+1| job 9 line 27
+1| job 9 line 28
+1| job 9 line 29
+1| job 9 line 30
+1| job 9 line 31
+1| job 9 line 32
+1| job 9 line 33
+1| job 9 line 34
+1| job 9 line 35
+1| job 9 line 36
+1| job 9 line 37
+1| job 9 line 38
+1| job 9 line 39
+1| job 9 line 40
+1| job 9 line 41
+1| job 9 line 42
+1| job 9 line 43
+1| job 9 line 44
+1| job 9 line 45
+1| job 9 line 46
+1| job 9 line 47
+1| job 9 line 48
+1| job 9 line 49
+1| job 9 line 50
+1| job 9 line 51
+1| job 9 line 52
+1| job 9 line 53
+1| job 9 line 54
+1| job 9 line 55
+1| job 9 line 56
+1| job 9 line 57
+1| job 9 line 58
+1| job 9 line 59
+1| job 9 line 60
+1| ##[error]Process completed with exit code 2.
+1| Post job cleanup.
+1| --
+1| name:	job10
+1| state:	FAILURE
+1| workflow:	CI
+1| failed_steps:	Run make check
+1| details_url:	https://github.com/o/r/actions/runs/1/job/11
+1| note:	
+1| 
+1| ##[group]Run make check
+1| make check
+1| shell: /usr/bin/bash -e {0}
+1| ##[endgroup]
+1| job 10 line 1
+1| job 10 line 2
+1| job 10 line 3
+1| job 10 line 4
+1| job 10 line 5
+1| job 10 line 6
+1| job 10 line 7
+1| job 10 line 8
+1| job 10 line 9
+1| job 10 line 10
+1| job 10 line 11
+1| job 10 line 12
+1| job 10 line 13
+1| job 10 line 14
+1| job 10 line 15
+1| job 10 line 16
+1| job 10 line 17
+1| job 10 line 18
+1| job 10 line 19
+1| job 10 line 20
+1| job 10 line 21
+1| job 10 line 22
+1| job 10 line 23
+1| job 10 line 24
+1| job 10 line 25
+1| job 10 line 26
+1| job 10 line 27
+1| job 10 line 28
+1| job 10 line 29
+1| job 10 line 30
+1| job 10 line 31
+1| job 10 line 32
+1| job 10 line 33
+1| job 10 line 34
+1| job 10 line 35
+1| job 10 line 36
+1| job 10 line 37
+1| job 10 line 38
+1| job 10 line 39
+1| job 10 line 40
+1| job 10 line 41
+1| job 10 line 42
+1| job 10 line 43
+1| job 10 line 44
+1| job 10 line 45
+1| job 10 line 46
+1| job 10 line 47
+1| job 10 line 48
+1| job 10 line 49
+1| job 10 line 50
+1| job 10 line 51
+1| job 10 line 52
+1| job 10 line 53
+1| job 10 line 54
+1| job 10 line 55
+1| job 10 line 56
+1| job 10 line 57
+1| job 10 line 58
+1| job 10 line 59
+1| job 10 line 60
+1| ##[error]Process completed with exit code 2.
+1| Post job cleanup.
+1| --
+1| name:	job11
+1| state:	FAILURE
+1| workflow:	CI
+1| failed_steps:	Run make check
+1| details_url:	https://github.com/o/r/actions/runs/1/job/12
+1| note:	
+1| 
+1| ##[group]Run make check
+1| make check
+1| shell: /usr/bin/bash -e {0}
+1| ##[endgroup]
+1| job 11 line 1
+1| job 11 line 2
+1| job 11 line 3
+1| job 11 line 4
+1| job 11 line 5
+1| job 11 line 6
+1| job 11 line 7
+1| job 11 line 8
+1| job 11 line 9
+1| job 11 line 10
+1| job 11 line 11
+1| job 11 line 12
+1| job 11 line 13
+1| job 11 line 14
+1| job 11 line 15
+1| job 11 line 16
+1| job 11 line 17
+1| job 11 line 18
+1| job 11 line 19
+1| job 11 line 20
+1| job 11 line 21
+1| job 11 line 22
+1| job 11 line 23
+1| job 11 line 24
+1| job 11 line 25
+1| job 11 line 26
+1| job 11 line 27
+1| job 11 line 28
+1| job 11 line 29
+1| job 11 line 30
+1| job 11 line 31
+1| job 11 line 32
+1| job 11 line 33
+1| job 11 line 34
+1| job 11 line 35
+1| job 11 line 36
+1| job 11 line 37
+1| job 11 line 38
+1| job 11 line 39
+1| job 11 line 40
+1| job 11 line 41
+1| job 11 line 42
+1| job 11 line 43
+1| job 11 line 44
+1| job 11 line 45
+1| job 11 line 46
+1| job 11 line 47
+1| job 11 line 48
+1| job 11 line 49
+1| job 11 line 50
+1| job 11 line 51
+1| job 11 line 52
+1| job 11 line 53
+1| job 11 line 54
+1| job 11 line 55
+1| job 11 line 56
+1| job 11 line 57
+1| job 11 line 58
+1| job 11 line 59
+1| job 11 line 60
+1| ##[error]Process completed with exit code 2.
+1| Post job cleanup.

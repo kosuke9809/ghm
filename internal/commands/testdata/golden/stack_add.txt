@@ -1,0 +1,297 @@
+=== TestStackAddCommitsOnATopBranchWithoutCommits
+$ ghm stack add -m first --json
+exit 0
+1| {"action":"committed","branch":"a","commit":"8743ba317821ac9ec5b45256dc44519463da6a47","worktree":"/tmp/test/work"}
+
+=== TestStackAddCommitsWithANameFromTheMessage
+$ ghm stack add -Am Add the Login endpoint! --json
+exit 0
+1| {"action":"created","branch":"01-01-add_the_login_endpoint","commit":"5b1c289366c8e2028d16aa278ecd18ca10bc7f82","worktree":"/tmp/test/work"}
+
+=== TestStackAddPutsABranchOnTop
+$ ghm stack add b --json
+exit 0
+1| {"action":"created","branch":"b","commit":"","worktree":"/tmp/test/work"}
+
+=== TestStackAddRefuses
+$ ghm stack add --json
+exit 2
+2| {"error":{"code":2,"kind":"usage","message":"stdin is not a terminal to ask at","hint":"pass the branch name, or -m"}}
+
+$ ghm stack add -A -u -m both x --json
+exit 2
+2| {"error":{"code":2,"kind":"usage","message":"if any flags in the group [all update] are set none of the others can be; [all update] were all set","hint":"see `ghm stack add --help`"}}
+
+$ ghm stack add -A x --json
+exit 2
+2| {"error":{"code":2,"kind":"usage","message":"-A and -u stage changes for a commit, so they need -m","hint":"add -m with the commit message"}}
+
+$ ghm stack add -m nothing x --json
+exit 9
+2| {"error":{"code":9,"kind":"nothing_to_commit","message":"nothing is staged to commit","hint":"stage changes with git add, or pass -A or -u"}}
+
+$ ghm stack add a --json
+exit 9
+2| {"error":{"code":9,"kind":"already_stacked","message":"branch \"a\" is in a stack already","hint":"a branch can be in only one stack; `ghm stack view` on it shows which","branch":"a"}}
+
+$ ghm stack add x --json
+exit 5
+2| {"error":{"code":5,"kind":"not_in_stack","message":"branch \"main\" is in no stack","hint":"start a stack with `ghm stack init <branch>`, or check one out with `ghm stack checkout <number>`"}}
+
+$ ghm stack add x --json
+exit 9
+2| {"error":{"code":9,"kind":"not_on_top","message":"a is not the top of the stack main ← a ← b","hint":"switch to b, the top, and run this again"}}
+
+=== TestStackAddTakesABranchThatExists
+$ ghm stack add b --json
+exit 0
+1| {"action":"adopted","branch":"b","commit":"","worktree":"/tmp/test/work"}
+
+=== TestStackPushDryRunPushesNothing
+$ ghm stack add b --json
+exit 0
+1| {"action":"created","branch":"b","commit":"","worktree":"/tmp/test/work"}
+
+=== TestStackPushNeverDropsCommitsItHasNotSeen
+$ ghm stack add b --json
+exit 0
+1| {"action":"created","branch":"b","commit":"","worktree":"/tmp/test/work"}
+
+=== TestStackPushPushesEveryBranchAtOnce
+$ ghm stack add b --json
+exit 0
+1| {"action":"created","branch":"b","commit":"","worktree":"/tmp/test/work"}
+
+=== TestStackPushSkipsMergedAndQueuedBranches
+$ ghm stack add b --json
+exit 0
+1| {"action":"created","branch":"b","commit":"","worktree":"/tmp/test/work"}
+
+=== TestStackRebaseDropsTheCommitsOfAMergedBranch
+$ ghm stack add b --json
+exit 0
+1| {"action":"created","branch":"b","commit":"","worktree":"/tmp/test/work"}
+
+$ ghm stack add c --json
+exit 0
+1| {"action":"created","branch":"c","commit":"","worktree":"/tmp/test/work"}
+
+=== TestStackRebaseDryRunChangesNothing
+$ ghm stack add b --json
+exit 0
+1| {"action":"created","branch":"b","commit":"","worktree":"/tmp/test/work"}
+
+$ ghm stack add c --json
+exit 0
+1| {"action":"created","branch":"c","commit":"","worktree":"/tmp/test/work"}
+
+=== TestStackRebaseNoTrunkFetchesNothing
+$ ghm stack add b --json
+exit 0
+1| {"action":"created","branch":"b","commit":"","worktree":"/tmp/test/work"}
+
+$ ghm stack add c --json
+exit 0
+1| {"action":"created","branch":"c","commit":"","worktree":"/tmp/test/work"}
+
+=== TestStackRebasePutsEachBranchOnTheOneBelow
+$ ghm stack add b --json
+exit 0
+1| {"action":"created","branch":"b","commit":"","worktree":"/tmp/test/work"}
+
+$ ghm stack add c --json
+exit 0
+1| {"action":"created","branch":"c","commit":"","worktree":"/tmp/test/work"}
+
+=== TestStackRebaseRefuses
+$ ghm stack add b --json
+exit 0
+1| {"action":"created","branch":"b","commit":"","worktree":"/tmp/test/work"}
+
+$ ghm stack add c --json
+exit 0
+1| {"action":"created","branch":"c","commit":"","worktree":"/tmp/test/work"}
+
+=== TestStackRebaseStopsAtAConflict
+$ ghm stack add b --json
+exit 0
+1| {"action":"created","branch":"b","commit":"","worktree":"/tmp/test/work"}
+
+$ ghm stack add c --json
+exit 0
+1| {"action":"created","branch":"c","commit":"","worktree":"/tmp/test/work"}
+
+=== TestStackRebaseUpstackAndDownstack
+$ ghm stack add b --json
+exit 0
+1| {"action":"created","branch":"b","commit":"","worktree":"/tmp/test/work"}
+
+$ ghm stack add c --json
+exit 0
+1| {"action":"created","branch":"c","commit":"","worktree":"/tmp/test/work"}
+
+=== TestStackSubmitAgainChangesNothing
+$ ghm stack add b --json
+exit 0
+1| {"action":"created","branch":"b","commit":"","worktree":"/tmp/test/work"}
+
+=== TestStackSubmitDryRunChangesNothing
+$ ghm stack add b --json
+exit 0
+1| {"action":"created","branch":"b","commit":"","worktree":"/tmp/test/work"}
+
+=== TestStackSubmitFixesTheBaseOfAPullRequest
+$ ghm stack add b --json
+exit 0
+1| {"action":"created","branch":"b","commit":"","worktree":"/tmp/test/work"}
+
+=== TestStackSubmitMakesThePullRequestsAndTheStack
+$ ghm stack add b --json
+exit 0
+1| {"action":"created","branch":"b","commit":"","worktree":"/tmp/test/work"}
+
+=== TestStackSubmitPutsANewBranchOnTopOfTheStack
+$ ghm stack add b --json
+exit 0
+1| {"action":"created","branch":"b","commit":"","worktree":"/tmp/test/work"}
+
+$ ghm stack add c --json
+exit 0
+1| {"action":"created","branch":"c","commit":"","worktree":"/tmp/test/work"}
+
+=== TestStackSubmitRefusesAStackThatGitHubHasOtherwise
+$ ghm stack add b --json
+exit 0
+1| {"action":"created","branch":"b","commit":"","worktree":"/tmp/test/work"}
+
+=== TestStackSubmitRefusesBeforeItPushes/a_branch_without_commits
+$ ghm stack add b --json
+exit 0
+1| {"action":"created","branch":"b","commit":"","worktree":"/tmp/test/work"}
+
+$ ghm stack add c --json
+exit 0
+1| {"action":"created","branch":"c","commit":"","worktree":"/tmp/test/work"}
+
+=== TestStackSubmitRefusesBeforeItPushes/a_remote_of_another_repository
+$ ghm stack add b --json
+exit 0
+1| {"action":"created","branch":"b","commit":"","worktree":"/tmp/test/work"}
+
+=== TestStackSubmitRefusesBeforeItPushes/no_stacks
+$ ghm stack add b --json
+exit 0
+1| {"action":"created","branch":"b","commit":"","worktree":"/tmp/test/work"}
+
+=== TestStackSubmitTakesTheStackThatHasItsPullRequests
+$ ghm stack add b --json
+exit 0
+1| {"action":"created","branch":"b","commit":"","worktree":"/tmp/test/work"}
+
+=== TestStackSyncDryRunPushesNoBranchThatItHasNotFetched
+$ ghm stack add b --json
+exit 0
+1| {"action":"created","branch":"b","commit":"","worktree":"/tmp/test/work"}
+
+$ ghm stack add c --json
+exit 0
+1| {"action":"created","branch":"c","commit":"","worktree":"/tmp/test/work"}
+
+=== TestStackSyncFollowsABaseChange
+$ ghm stack add b --json
+exit 0
+1| {"action":"created","branch":"b","commit":"","worktree":"/tmp/test/work"}
+
+$ ghm stack add c --json
+exit 0
+1| {"action":"created","branch":"c","commit":"","worktree":"/tmp/test/work"}
+
+=== TestStackSyncNeverOverwritesChangesOfTheRemote
+$ ghm stack add b --json
+exit 0
+1| {"action":"created","branch":"b","commit":"","worktree":"/tmp/test/work"}
+
+$ ghm stack add c --json
+exit 0
+1| {"action":"created","branch":"c","commit":"","worktree":"/tmp/test/work"}
+
+=== TestStackSyncPrunesMergedBranches
+$ ghm stack add b --json
+exit 0
+1| {"action":"created","branch":"b","commit":"","worktree":"/tmp/test/work"}
+
+$ ghm stack add c --json
+exit 0
+1| {"action":"created","branch":"c","commit":"","worktree":"/tmp/test/work"}
+
+=== TestStackSyncPutsEveryBranchBackOnAConflict
+$ ghm stack add b --json
+exit 0
+1| {"action":"created","branch":"b","commit":"","worktree":"/tmp/test/work"}
+
+$ ghm stack add c --json
+exit 0
+1| {"action":"created","branch":"c","commit":"","worktree":"/tmp/test/work"}
+
+=== TestStackSyncRebasesAndPushes
+$ ghm stack add b --json
+exit 0
+1| {"action":"created","branch":"b","commit":"","worktree":"/tmp/test/work"}
+
+$ ghm stack add c --json
+exit 0
+1| {"action":"created","branch":"c","commit":"","worktree":"/tmp/test/work"}
+
+=== TestStackSyncTakesTheBranchesThatGitHubRebased
+$ ghm stack add b --json
+exit 0
+1| {"action":"created","branch":"b","commit":"","worktree":"/tmp/test/work"}
+
+$ ghm stack add c --json
+exit 0
+1| {"action":"created","branch":"c","commit":"","worktree":"/tmp/test/work"}
+
+=== TestStackSyncTakesWhatGitHubHasOnTop
+$ ghm stack add b --json
+exit 0
+1| {"action":"created","branch":"b","commit":"","worktree":"/tmp/test/work"}
+
+$ ghm stack add c --json
+exit 0
+1| {"action":"created","branch":"c","commit":"","worktree":"/tmp/test/work"}
+
+=== TestStackSyncTakesWhatTheRemoteHas
+$ ghm stack add b --json
+exit 0
+1| {"action":"created","branch":"b","commit":"","worktree":"/tmp/test/work"}
+
+$ ghm stack add c --json
+exit 0
+1| {"action":"created","branch":"c","commit":"","worktree":"/tmp/test/work"}
+
+=== TestStackSyncWithADivergedStack/prefer_local
+$ ghm stack add b --json
+exit 0
+1| {"action":"created","branch":"b","commit":"","worktree":"/tmp/test/work"}
+
+$ ghm stack add c --json
+exit 0
+1| {"action":"created","branch":"c","commit":"","worktree":"/tmp/test/work"}
+
+=== TestStackSyncWithADivergedStack/prefer_remote
+$ ghm stack add b --json
+exit 0
+1| {"action":"created","branch":"b","commit":"","worktree":"/tmp/test/work"}
+
+$ ghm stack add c --json
+exit 0
+1| {"action":"created","branch":"c","commit":"","worktree":"/tmp/test/work"}
+
+=== TestStackSyncWithADivergedStack/without_a_terminal
+$ ghm stack add b --json
+exit 0
+1| {"action":"created","branch":"b","commit":"","worktree":"/tmp/test/work"}
+
+$ ghm stack add c --json
+exit 0
+1| {"action":"created","branch":"c","commit":"","worktree":"/tmp/test/work"}

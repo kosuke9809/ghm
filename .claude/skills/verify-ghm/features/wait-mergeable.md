@@ -12,7 +12,7 @@
 - `mergeable-draft` exits 9 with kind `draft`, though GitHub calls the draft `clean`.
 - `mergeable-closed` exits 9 with kind `closed` or `merged`.
 - `mergeable-timeout` exits 124 with the state so far on stdout.
-- `mergeable-progress` prints a line on stderr for each change of the head commit or of `mergeable_state`, only when stderr is a terminal.
+- `mergeable-progress` shows the checks and the time left on stderr, redrawn every second and erased at the end, only when stderr is a terminal. With `TERM=dumb` it prints a line for each change instead.
 
 ## How to get to it (user POV)
 

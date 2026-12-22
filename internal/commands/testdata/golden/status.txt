@@ -1,0 +1,130 @@
+=== TestStatusFailsWhenASectionFails/events
+$ ghm status --json
+exit 3
+2| {"error":{"code":3,"kind":"unauthorized","message":"GET http://127.0.0.1:0/users/me/received_events: 401 Bad credentials []","hint":"GitHub rejected the credential from git; log in again, for example by running `git fetch`"}}
+
+=== TestStatusFailsWhenASectionFails/notifications
+$ ghm status --json
+exit 3
+2| {"error":{"code":3,"kind":"unauthorized","message":"GET http://127.0.0.1:0/notifications: 401 Bad credentials []","hint":"GitHub rejected the credential from git; log in again, for example by running `git fetch`"}}
+
+=== TestStatusFailsWhenASectionFails/search
+$ ghm status --json
+exit 4
+2| {"error":{"code":4,"kind":"missing_scope","message":"GraphQL said INSUFFICIENT_SCOPES","hint":"the credential lacks a permission this request needs"}}
+
+=== TestStatusJSONHasEverySection
+$ ghm status --json
+exit 0
+1| {"assignedIssues":[{"repository":{"name":"r","nameWithOwner":"o/r"},"number":1,"title":"T1","url":"https://github.com/o/r/x/1","updatedAt":"2026-01-01T00:00:00Z"}],"assignedPullRequests":[{"repository":{"name":"r","nameWithOwner":"o/r"},"number":2,"title":"T2","url":"https://github.com/o/r/x/2","updatedAt":"2026-01-01T00:00:00Z"}],"reviewRequests":[{"repository":{"name":"y","nameWithOwner":"x/y"},"number":3,"title":"T3","url":"https://github.com/x/y/x/3","updatedAt":"2026-01-01T00:00:00Z"}],"mentions":[{"repository":{"name":"r","nameWithOwner":"o/r"},"number":4,"title":"T4","url":"https://github.com/c","updatedAt":"2026-01-02T00:00:00Z","body":"ping @me\nplease"}],"repositoryActivity":[{"repository":{"name":"r","nameWithOwner":"o/r"},"number":5,"title":"T5","url":"https://github.com/i/5","updatedAt":"2026-01-03T00:00:00Z","event":"new issue"},{"repository":{"name":"r","nameWithOwner":"o/r"},"number":6,"title":"","url":"https://github.com/o/r/pull/6","updatedAt":"2026-01-03T00:00:00Z","event":"new PR"},{"repository":{"name":"r","nameWithOwner":"o/r"},"number":7,"title":"T7","url":"https://github.com/c7","updatedAt":"2026-01-03T00:00:00Z","event":"comment","body":"hi"},{"repository":{"name":"r","nameWithOwner":"o/r"},"number":8,"title":"","url":"https://github.com/c8","updatedAt":"2026-01-03T00:00:00Z","event":"comment","body":"nit"}],"warnings":[]}
+
+=== TestStatusListsOnlyCommentsThatMentionTheUser
+$ ghm status --json
+exit 0
+1| {"assignedIssues":[],"assignedPullRequests":[],"reviewRequests":[],"mentions":[{"repository":{"name":"r","nameWithOwner":"o/r"},"number":1,"title":"T1","url":"https://github.com/c","updatedAt":"2026-01-02T00:00:00Z","body":"cc @me"},{"repository":{"name":"r","nameWithOwner":"o/r"},"number":6,"title":"T6","url":"https://github.com/c","updatedAt":"2026-01-02T00:00:00Z","body":"@Me, look"}],"repositoryActivity":[],"warnings":[]}
+
+=== TestStatusOrgAndExcludeNarrowEverySection
+$ ghm status --org my-org --exclude my-org/noisy,github.com/o/r --json
+exit 0
+1| {"assignedIssues":[],"assignedPullRequests":[],"reviewRequests":[],"mentions":[{"repository":{"name":"a","nameWithOwner":"My-Org/a"},"number":1,"title":"T1","url":"https://github.com/c","updatedAt":"2026-01-02T00:00:00Z","body":"@me"}],"repositoryActivity":[{"repository":{"name":"a","nameWithOwner":"My-Org/a"},"number":1,"title":"T1","url":"https://github.com/i/1","updatedAt":"2026-01-03T00:00:00Z","event":"new issue"}],"warnings":[]}
+
+=== TestStatusOrgCannotAddAQualifier
+$ ghm status --org o is:closed
+exit 0
+1| Assigned Issues
+1| Nothing here
+1| 
+1| Assigned Pull Requests
+1| Nothing here
+1| 
+1| Review Requests
+1| Nothing here
+1| 
+1| Mentions
+1| Nothing here
+1| 
+1| Repository Activity
+1| Nothing here
+
+=== TestStatusPrintsTheFirstItemsOfEachSection
+$ ghm status
+exit 0
+1| Assigned Issues
+1| Nothing here
+1| 
+1| Assigned Pull Requests
+1| Nothing here
+1| 
+1| Review Requests
+1| Nothing here
+1| 
+1| Mentions
+1| Nothing here
+1| 
+1| Repository Activity
+1| REPOSITORY  NUMBER  EVENT      TITLE  BODY
+1| o/r         1       new issue  T1     
+1| o/r         2       new issue  T2     
+1| o/r         3       new issue  T3     
+1| o/r         4       new issue  T4     
+1| o/r         5       new issue  T5     
+1| o/r         6       new issue  T6     
+1| o/r         7       new issue  T7     
+1| o/r         8       new issue  T8     
+1| o/r         9       new issue  T9     
+1| o/r         10      new issue  T10    
+1| and 2 more, which --json shows
+
+=== TestStatusReadsEveryPageOfNotifications
+$ ghm status --json
+exit 0
+1| {"assignedIssues":[],"assignedPullRequests":[],"reviewRequests":[],"mentions":[{"repository":{"name":"r","nameWithOwner":"o/r"},"number":61,"title":"T61","url":"https://github.com/c","updatedAt":"2026-01-02T00:00:00Z","body":"@me"}],"repositoryActivity":[],"warnings":[]}
+
+=== TestStatusRejectsBadFlagsWithoutARequest/argument
+$ ghm status o/r
+exit 2
+2| unknown command "o/r" for "ghm status"
+2| hint: see `ghm status --help`
+
+=== TestStatusRejectsBadFlagsWithoutARequest/exclude
+$ ghm status --exclude r
+exit 2
+2| --exclude: expected [HOST/]OWNER/REPO, got "r"
+
+=== TestStatusRejectsBadFlagsWithoutARequest/repo
+$ ghm status -R o/r
+exit 2
+2| status covers every repository, so it takes no --repo
+2| hint: narrow it with --org or --exclude
+
+=== TestStatusShowsTheRestWhenAnOrganizationIsClosedToIt
+$ ghm status --json
+exit 0
+1| {"assignedIssues":[{"repository":{"name":"r","nameWithOwner":"o/r"},"number":1,"title":"T1","url":"https://github.com/o/r/x/1","updatedAt":"2026-01-01T00:00:00Z"}],"assignedPullRequests":[],"reviewRequests":[],"mentions":[{"repository":{"name":"r","nameWithOwner":"o/r"},"number":4,"title":"T4","url":"https://github.com/c","updatedAt":"2026-01-02T00:00:00Z","body":"@me"}],"repositoryActivity":[],"warnings":[{"step":"assigned issues, pull requests and review requests","error":"acme needs SAML"},{"step":"mentions","error":"Resource protected by organization SAML enforcement.; authorize the credential for the organization's SSO: https://github.com/orgs/acme/sso?authorization_request=1"}]}
+2| warning: assigned issues, pull requests and review requests may be incomplete: acme needs SAML
+2| warning: mentions may be incomplete: Resource protected by organization SAML enforcement.; authorize the credential for the organization's SSO: https://github.com/orgs/acme/sso?authorization_request=1
+
+=== TestStatusWarnsWhenMoreIsAssignedThanItLists
+$ ghm status
+exit 0
+1| Assigned Issues
+1| REPOSITORY  NUMBER  TITLE  UPDATEDAT
+1| o/r         1       T1     2026-01-01T00:00:00Z
+1| 
+1| Assigned Pull Requests
+1| Nothing here
+1| 
+1| Review Requests
+1| Nothing here
+1| 
+1| Mentions
+1| Nothing here
+1| 
+1| Repository Activity
+1| Nothing here
+2| warning: assigned issues and pull requests may be incomplete: these are the 100 updated last of 140
+
+=== TestStatusWithoutAccessToNotificationsSaysWhatTheyNeed
+$ ghm status --json
+exit 4
+2| {"error":{"code":4,"kind":"missing_scope","message":"GET http://127.0.0.1:0/notifications: 403 Resource not accessible by personal access token []","hint":"mentions come from notifications, which only a classic or OAuth token with the notifications or repo scope can read; a fine-grained token cannot","accepted_scopes":"notifications, repo"}}
