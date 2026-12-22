@@ -1,18 +1,15 @@
 package commands
 
 import (
-	"bytes"
 	"context"
 	"fmt"
-	"io"
-	"os"
-	"os/signal"
 	"strings"
-	"syscall"
 	"time"
 
+	"github.com/google/go-github/v93/github"
 	"github.com/spf13/cobra"
 
+	"github.com/kosuke9809/ghm/internal/live"
 	"github.com/kosuke9809/ghm/internal/output"
 )
 
@@ -59,7 +56,7 @@ func newCIWatch(a *app) *cobra.Command {
 	out := output.BindList(cmd, ciCheckTable)
 	flags.bind(cmd)
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
-		return a.watchPR(cmd.Context(), out, optionalArg(args), flags)
+		return a.watchPR(cmd, out, args, flags)
 	}
 	return cmd
 }
@@ -83,35 +80,39 @@ func newRunWatch(a *app) *cobra.Command {
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
 		ctx := cmd.Context()
 		if len(args) == 0 {
-			return a.watchPR(ctx, out, "", watchFlags{interval: interval})
+			return a.watchPR(cmd, out, nil, watchFlags{interval: interval})
 		}
 		r, err := a.workflowRun(ctx, args[0])
 		if err != nil {
 			return err
 		}
-		return a.watch(ctx, out, interval, &r)
+		return a.watch(ctx, out, interval, &r, func() ways {
+			run := fmt.Sprint(r.GetID())
+			if a.repo != "" {
+				run += " --repo " + a.repo
+			}
+			return ways{sameCommand(cmd, args), "ghm run view " + run + " --log-failed", "ghm run rerun " + run + " --failed"}
+		})
 	}
 	return cmd
 }
 
-func (a *app) watchPR(ctx context.Context, out *output.List[ciCheck], arg string, flags watchFlags) error {
-	w := &prWatch{headWatch: a.watchHead(arg, checkGrace), failFast: flags.failFast}
+func (a *app) watchPR(cmd *cobra.Command, out *output.List[ciCheck], args []string, flags watchFlags) error {
+	w := &prWatch{headWatch: a.watchHead(optionalArg(args), checkGrace), failFast: flags.failFast}
 	w.requiredOnly = flags.required
-	return a.watch(ctx, out, flags.interval, w)
+	return a.watch(cmd.Context(), out, flags.interval, w, func() ways { return a.waysOfPR(cmd, args, w.target.number) })
 }
 
 // watched is something whose checks watch shows.
 type watched interface {
-	look(context.Context) (done bool, again time.Duration, err error)
+	watchedCommit
 	// view is what the last look saw.
 	view() watchView
-	// outcome is the error a finished watch ends with.
-	outcome() error
 }
 
 type watchView struct {
-	title, sha string
-	checks     []ciCheck
+	sha    string
+	checks []ciCheck
 }
 
 var errInterrupted = &output.Error{Code: output.Unexpected, Kind: "interrupted", Message: "interrupted"}
@@ -119,61 +120,67 @@ var errInterrupted = &output.Error{Code: output.Unexpected, Kind: "interrupted",
 // watchPatience is how long GitHub may fail to answer before watch gives up.
 const watchPatience = 5 * time.Minute
 
-// watch shows w's checks every interval seconds until they are done.
-func (a *app) watch(ctx context.Context, out *output.List[ciCheck], interval int, w watched) error {
+// patientWatch is a watched thing that GitHub may fail to answer about for
+// watchPatience before that ends the watch.
+type patientWatch struct {
+	watched
+	clock    Clock
+	answered time.Time
+}
+
+func (w *patientWatch) look(ctx context.Context) (done bool, again time.Duration, err error) {
+	done, again, err = w.watched.look(ctx)
+	now := w.clock.Now()
+	if err != nil {
+		return now.Sub(w.answered) >= watchPatience, 0, err
+	}
+	w.answered = now
+	return done, again, nil
+}
+
+// watch shows w's checks every interval seconds until they are done. next is
+// what a person at the terminal may do then.
+func (a *app) watch(ctx context.Context, out *output.List[ciCheck], interval int, watching watched, next func() ways) error {
 	if interval < 1 {
 		return output.UsageError(fmt.Sprintf("invalid --interval %d", interval), "use a number of seconds of 1 or more")
 	}
-	out.Empty = "No checks"
-	s := &watchScreen{io: a.io, out: out, interval: interval, live: a.io.Terminal && !out.JSON()}
-	if s.live {
-		// Ctrl+C has to give back the screen before it ends ghm.
-		var stop context.CancelFunc
-		ctx, stop = signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
-		defer stop()
-		fmt.Fprint(output.Raw(a.io.Out), enterScreen)
+	w := &patientWatch{watched: watching, clock: a.cfg.Clock, answered: a.cfg.Clock.Now()}
+	every := time.Duration(interval) * time.Second
+	if a.io.Terminal && a.io.Redraw && !out.JSON() {
+		s := live.Screen{Out: output.Raw(a.io.Out), Color: a.io.Color, Now: a.cfg.Clock.Now, Reason: func(ctx context.Context, c live.Check) live.Reason {
+			_, client := w.commit()
+			return a.reason(ctx, client, c, maxExcerpt)
+		}}
+		reasons, err := a.pollLive(ctx, s, every, 0, w)
+		return a.tell(w, reasons, err, next())
 	}
-	answered := a.cfg.Clock.Now()
-	err := pollEvery(ctx, a.cfg.Clock, time.Duration(interval)*time.Second, 0, func(ctx context.Context) (bool, time.Duration, error) {
+	s := &watchLines{io: a.io, json: out.JSON()}
+	err := pollEvery(ctx, a.cfg.Clock, every, 0, func(ctx context.Context) (bool, time.Duration, error) {
 		done, again, err := w.look(ctx)
-		now := a.cfg.Clock.Now()
 		if err != nil {
-			s.trouble(w.view(), err)
-			return now.Sub(answered) >= watchPatience, 0, err
+			s.trouble(err)
+			return done, again, err
 		}
-		answered = now
-		s.show(w.view(), done)
+		s.show(w.view())
 		return done, again, nil
 	})
-	if s.live {
-		fmt.Fprint(output.Raw(a.io.Out), leaveScreen)
-	}
 	if ctx.Err() != nil {
 		return errInterrupted
 	}
 	if err != nil {
 		return err
 	}
+	out.Empty = "No checks"
 	if err := out.Print(a.io, w.view().checks); err != nil {
 		return err
 	}
 	return w.outcome()
 }
 
-// The alternate screen leaves what the terminal showed before as it was.
-const (
-	enterScreen = "\x1b[?1049h"
-	clearScreen = "\x1b[H\x1b[J"
-	leaveScreen = "\x1b[?1049l"
-)
-
-// watchScreen shows checks while they run. When it is live it redraws them at
-// the terminal, and otherwise it writes what changed to stderr.
-type watchScreen struct {
-	io       output.IO
-	out      *output.List[ciCheck]
-	interval int
-	live     bool
+// watchLines writes to stderr what changed about checks while they run.
+type watchLines struct {
+	io   output.IO
+	json bool
 
 	// last is the bucket of each check on stderr, for the commit sha. A check is
 	// known by its name and link: its workflow can be missing at first.
@@ -183,17 +190,9 @@ type watchScreen struct {
 	failing bool
 }
 
-func (s *watchScreen) show(v watchView, done bool) {
+func (s *watchLines) show(v watchView) {
 	s.failing = false
-	if s.live {
-		note := ""
-		if !done && countBuckets(v.checks)["pending"] == 0 {
-			note = "Waiting for checks that may still appear."
-		}
-		s.draw(v, note)
-		return
-	}
-	if s.out.JSON() && !s.io.ErrTerminal {
+	if s.json && !s.io.ErrTerminal {
 		return
 	}
 	if v.sha != s.sha {
@@ -209,27 +208,12 @@ func (s *watchScreen) show(v watchView, done bool) {
 	}
 }
 
-// trouble shows that looking failed with err, which may go away.
-func (s *watchScreen) trouble(v watchView, err error) {
-	note := output.Text(err) + "; trying again"
-	switch {
-	case s.live:
-		s.draw(v, note)
-	case !s.failing && transient(err) && (!s.out.JSON() || s.io.ErrTerminal):
-		fmt.Fprintln(s.io.Err, note)
+// trouble says that looking failed with err, which may go away.
+func (s *watchLines) trouble(err error) {
+	if !s.failing && transient(err) && (!s.json || s.io.ErrTerminal) {
+		fmt.Fprintln(s.io.Err, output.Text(err)+"; trying again")
 	}
 	s.failing = true
-}
-
-func (s *watchScreen) draw(v watchView, note string) {
-	var b bytes.Buffer
-	fmt.Fprintf(&b, "%s %.7s: %s\nLooking again every %d seconds. Press Ctrl+C to stop.\n%s\n\n", v.title, v.sha, summary(v.checks), s.interval, note)
-	table, screen := s.io, output.Raw(s.io.Out)
-	head := output.Visible(b.String())
-	b.Reset()
-	table.Out = &b
-	_ = s.out.Print(table, v.checks)
-	_, _ = io.WriteString(screen, clearScreen+head+b.String())
 }
 
 // prWatch is one run of ci watch.
@@ -259,7 +243,7 @@ func (w *prWatch) look(ctx context.Context) (done bool, again time.Duration, err
 }
 
 func (w *prWatch) view() watchView {
-	return watchView{fmt.Sprintf("#%d", w.target.number), w.head, w.seen.checks}
+	return watchView{w.head, w.seen.checks}
 }
 
 func (w *prWatch) outcome() error { return w.ciOutcome() }
@@ -270,7 +254,11 @@ func (r *workflowRun) look(ctx context.Context) (done bool, again time.Duration,
 }
 
 func (r *workflowRun) view() watchView {
-	return watchView{fmt.Sprintf("run %d", r.GetID()), r.GetHeadSHA(), r.checks()}
+	return watchView{r.GetHeadSHA(), r.checks()}
+}
+
+func (r *workflowRun) commit() (live.Commit, *github.Client) {
+	return liveCommit(fmt.Sprintf("run %d", r.GetID()), r.GetHeadSHA(), r.checks()), r.client
 }
 
 // outcome goes by the run's own conclusion, since a workflow can let a job fail.

@@ -353,17 +353,31 @@ func TestWaitCIInTheBackgroundLeavesTheTerminalAlone(t *testing.T) {
 
 func TestNothingThatOthersWroteControlsTheLiveScreen(t *testing.T) {
 	githubRepo(t)
-	api := waitAPI(t, &fakeClock{}, change{0, both(headIs(newSHA), ci(newSHA, "in_progress", check("test", "in_progress", "")))})
+	for _, tt := range []struct {
+		args    string
+		changes []change
+	}{
+		{"wait ci 7 --timeout 1s", nil},
+		{"ci watch 7 --interval 1", []change{{2 * time.Second, ci(newSHA, "completed", check("test", "completed", "failure"))}}},
+	} {
+		t.Run(tt.args, func(t *testing.T) {
+			clock := &fakeClock{}
+			if tt.changes != nil {
+				clock.since = time.Now().Add(-time.Second)
+			}
+			api := waitAPI(t, clock, append([]change{{0, both(headIs(newSHA), ci(newSHA, "in_progress", check("test", "in_progress", "")), more(`,"state":"closed"`))}}, tt.changes...)...)
 
-	seen := atTerminal(t, hostileProxy(t, api.URL), "xterm-256color", "wait", "ci", "7", "--timeout", "1s")
+			seen := atTerminal(t, hostileProxy(t, api.URL), "xterm-256color", strings.Fields(tt.args)...)
 
-	liveScreen(t, seen)
-	if !strings.Contains(seen, "^[]0;owned^[") {
-		t.Errorf("the hostile text did not get there, so this shows nothing: %q", seen)
-	}
-	for _, obeyed := range []string{"\x1b]52", "\x1b]0;", "\x1b[8m", "\a", "\u009b", "\u202e", "\u2066"} {
-		if strings.Contains(seen, obeyed) {
-			t.Errorf("%q reached the terminal in %q", obeyed, seen)
-		}
+			liveScreen(t, seen)
+			if !strings.Contains(seen, "^[]0;owned^[") {
+				t.Errorf("the hostile text did not get there, so this shows nothing: %q", seen)
+			}
+			for _, obeyed := range []string{"\x1b]52", "\x1b]0;", "\x1b[8m", "\a", "\u009b", "\u202e", "\u2066"} {
+				if strings.Contains(seen, obeyed) {
+					t.Errorf("%q reached the terminal in %q", obeyed, seen)
+				}
+			}
+		})
 	}
 }

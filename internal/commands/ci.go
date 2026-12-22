@@ -66,7 +66,7 @@ func newCIStatus(a *app, use string) *cobra.Command {
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
 		ctx := cmd.Context()
 		if watch {
-			return a.watchPR(ctx, out, optionalArg(args), flags)
+			return a.watchPR(cmd, out, args, flags)
 		}
 		for _, name := range []string{"interval", "fail-fast"} {
 			if cmd.Flags().Changed(name) {
