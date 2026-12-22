@@ -61,8 +61,8 @@ func TestTableAlignsWideCharactersAtATerminal(t *testing.T) {
 	rows := []row{{name: "仕様: 共通の約束", n: 1}, {name: "👩‍💻 dev", n: 22}, {name: "ascii", n: 333}}
 	var terminal, pipe bytes.Buffer
 
-	if err := errors.Join(output.Table(output.IO{Out: &terminal, Terminal: true}, rowFields, rows),
-		output.Table(output.IO{Out: &pipe}, rowFields, rows)); err != nil {
+	if err := errors.Join(output.Table(output.IO{Out: &terminal, Terminal: true}, rowFields, rows, ""),
+		output.Table(output.IO{Out: &pipe}, rowFields, rows, "")); err != nil {
 		t.Fatal(err)
 	}
 
@@ -78,7 +78,7 @@ func TestTableAlignsWideCharactersAtATerminal(t *testing.T) {
 func TestTableKeepsOneRowOnOneLineAndInItsColumns(t *testing.T) {
 	var out bytes.Buffer
 
-	err := output.Table(output.IO{Out: &out}, rowFields, []row{{name: "a\tb\x1b[31m red\r\nsecond line", n: 1}})
+	err := output.Table(output.IO{Out: &out}, rowFields, []row{{name: "a\tb\x1b[31m red\r\nsecond line", n: 1}}, "")
 
 	if want := "NAME            N\na b [31m red …  1\n"; out.String() != want || err != nil {
 		t.Errorf("got %q, %v, want %q", out.String(), err, want)

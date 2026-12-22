@@ -1,3 +1,8 @@
+=== TestAnEmptyListSaysSoAtATerminalOnly/search_code_x
+$ ghm search code x
+exit 0
+1| REPOSITORY  PATH  MATCH
+
 === TestSearchBuildsGHsQuery/code_in_several_repositories
 $ ghm search code --json two words -R a/b -R c/d --filename go.mod
 exit 0

@@ -37,7 +37,7 @@ var runFields = tableOf([]output.Field[namedRun]{
 	{Name: "attempt", Get: func(r namedRun) any { return r.GetRunAttempt() }},
 	{Name: "status", Get: func(r namedRun) any { return r.GetStatus() }},
 	{Name: "conclusion", Get: func(r namedRun) any { return r.GetConclusion() }},
-	{Name: "event", Get: func(r namedRun) any { return r.GetEvent() }},
+	{Name: "event", Spare: true, Get: func(r namedRun) any { return r.GetEvent() }},
 	{Name: "number", Get: func(r namedRun) any { return r.GetRunNumber() }},
 	{Name: "databaseId", Get: func(r namedRun) any { return r.GetID() }},
 	{Name: "workflowDatabaseId", Get: func(r namedRun) any { return r.GetWorkflowID() }},
@@ -102,6 +102,10 @@ func newRunList(a *app) *cobra.Command {
 		named, err := withWorkflows(ctx, c, base, runs)
 		if err != nil {
 			return err
+		}
+		out.Empty = fmt.Sprintf("No runs in %s", base)
+		if *filter != (github.ListWorkflowRunsOptions{ExcludePullRequests: true, ListOptions: filter.ListOptions}) || workflow != "" {
+			out.Empty += " match these filters"
 		}
 		return out.Print(a.io, named)
 	}

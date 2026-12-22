@@ -10,11 +10,10 @@ import (
 	"reflect"
 	"slices"
 	"strings"
-	"text/tabwriter"
+	"time"
 	"unicode"
 
 	"github.com/itchyny/gojq"
-	"github.com/mattn/go-runewidth"
 	"github.com/spf13/cobra"
 	"golang.org/x/term"
 )
@@ -29,12 +28,20 @@ type IO struct {
 	// ErrSize is the size that Err has now, and nil when Err cannot be redrawn:
 	// it is no terminal, or TERM says that it is a dumb one.
 	ErrSize func() (width, height int, ok bool)
+	// Width is how many columns Out has now. Nil cuts nothing to fit.
+	Width func() (columns int, ok bool)
+	// Now is what a terminal's times are relative to. Nil shows them as they are.
+	Now func() time.Time
 }
 
 func System() IO {
 	io := IO{In: os.Stdin, Out: os.Stdout, Err: os.Stderr,
 		Interactive: term.IsTerminal(int(os.Stdin.Fd())), Terminal: term.IsTerminal(int(os.Stdout.Fd())),
-		ErrTerminal: term.IsTerminal(int(os.Stderr.Fd()))}
+		ErrTerminal: term.IsTerminal(int(os.Stderr.Fd())),
+		Width: func() (int, bool) {
+			columns, _, err := term.GetSize(int(os.Stdout.Fd()))
+			return columns, err == nil && columns > 0
+		}}
 	if name := os.Getenv("TERM"); io.ErrTerminal && name != "" && name != "dumb" {
 		io.ErrSize = func() (width, height int, ok bool) {
 			width, height, err := term.GetSize(int(os.Stderr.Fd()))
@@ -50,6 +57,8 @@ type Field[T any] struct {
 	Name  string
 	Get   func(T) any
 	Table bool
+	// Spare columns are the first to go when the terminal is too narrow.
+	Spare bool
 }
 
 // format is what List and Object share: the fields, and the --json and --jq
@@ -101,10 +110,14 @@ func (f *format[T]) write(w io.Writer, b []byte) error {
 
 // List prints rows of T as a table, or with --json as a JSON array of the
 // selected fields, filtered by --jq.
-type List[T any] struct{ format[T] }
+type List[T any] struct {
+	format[T]
+	// Empty is what a terminal shows when there are no rows.
+	Empty string
+}
 
 func BindList[T any](cmd *cobra.Command, fields []Field[T]) *List[T] {
-	l := &List[T]{format[T]{fields: fields}}
+	l := &List[T]{format: format[T]{fields: fields}}
 	l.bind(cmd)
 	l.json.list = true
 	return l
@@ -112,7 +125,7 @@ func BindList[T any](cmd *cobra.Command, fields []Field[T]) *List[T] {
 
 func (l *List[T]) Print(io IO, rows []T) error {
 	if !l.json.set {
-		return Table(io, l.fields, rows)
+		return Table(io, l.fields, rows, l.Empty)
 	}
 	b := []byte{'['}
 	for i, row := range rows {
@@ -201,60 +214,6 @@ func PrintFields[T any](w io.Writer, fields []Field[T], v T) {
 			fmt.Fprintf(w, "%s:\t%s\n", f.Name, text(f.Get(v)))
 		}
 	}
-}
-
-// Table prints the table fields of rows as aligned columns under a header.
-func Table[T any](io IO, fields []Field[T], rows []T) error {
-	var lines [][]string
-	var header []string
-	for _, f := range fields {
-		if f.Table {
-			header = append(header, strings.ToUpper(f.Name))
-		}
-	}
-	lines = append(lines, header)
-	for _, row := range rows {
-		var cells []string
-		for _, f := range fields {
-			if f.Table {
-				cells = append(cells, text(f.Get(row)))
-			}
-		}
-		lines = append(lines, cells)
-	}
-	if io.Terminal {
-		return alignColumns(io.Out, lines)
-	}
-	tw := tabwriter.NewWriter(io.Out, 0, 0, 2, ' ', 0)
-	for _, cells := range lines {
-		fmt.Fprintln(tw, strings.Join(cells, "\t"))
-	}
-	return tw.Flush()
-}
-
-// alignColumns is tabwriter for a terminal, where a Japanese character or an
-// emoji takes two columns. tabwriter counts it as one, and scripts may rely on
-// the spaces that gives, so only a terminal gets this.
-func alignColumns(w io.Writer, lines [][]string) error {
-	widths := make([]int, len(lines[0]))
-	for _, cells := range lines {
-		for i, cell := range cells {
-			widths[i] = max(widths[i], runewidth.StringWidth(cell))
-		}
-	}
-	var b strings.Builder
-	for _, cells := range lines {
-		for i, cell := range cells {
-			if i == len(cells)-1 {
-				b.WriteString(cell)
-				break
-			}
-			b.WriteString(runewidth.FillRight(cell, widths[i]+2))
-		}
-		b.WriteByte('\n')
-	}
-	_, err := io.WriteString(w, b.String())
-	return err
 }
 
 // text is v for a person to read: a nil pointer is empty, a pointer shows

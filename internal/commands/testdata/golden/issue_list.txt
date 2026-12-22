@@ -1,3 +1,19 @@
+=== TestAListShowsHowLongAgoAtATerminalOnly
+$ ghm issue list
+exit 0
+1| NUMBER  TITLE  STATE  LABELS  UPDATEDAT
+1| 1       A      OPEN           2025-12-29T00:00:00Z
+
+=== TestAnEmptyListSaysSoAtATerminalOnly/issue_list
+$ ghm issue list
+exit 0
+1| NUMBER  TITLE  STATE  LABELS  UPDATEDAT
+
+=== TestAnEmptyListSaysSoAtATerminalOnly/issue_list_--state_all_--label_bug
+$ ghm issue list --state all --label bug
+exit 0
+1| NUMBER  TITLE  STATE  LABELS  UPDATEDAT
+
 === TestIssueListJSONHasGHShapes
 $ ghm issue list --json number,state,stateReason,closedAt,author,assignees,milestone
 exit 0

@@ -154,6 +154,7 @@ func newPRList(a *app) *cobra.Command {
 		if err != nil {
 			return err
 		}
+		out.Empty = f.none("pull requests", base)
 		return out.Print(a.io, prs)
 	}
 	return cmd
