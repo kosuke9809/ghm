@@ -552,7 +552,7 @@ func newSearchIssues(a *app) *cobra.Command {
 		}
 		issues.report(a.io, s.limit, what)
 		if includePRs && !out.JSON() {
-			return output.Table(a.io.Out, append([]output.Field[*github.Issue]{kindColumn}, columns...), issues.items)
+			return output.Table(a.io, append([]output.Field[*github.Issue]{kindColumn}, columns...), issues.items)
 		}
 		return out.Print(a.io, issues.items)
 	}

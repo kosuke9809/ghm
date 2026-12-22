@@ -151,7 +151,7 @@ func newSearchCode(a *app) *cobra.Command {
 		if out.JSON() {
 			return out.Print(a.io, code.items)
 		}
-		return output.Table(a.io.Out, codeLineColumns, codeLines(code.items))
+		return output.Table(a.io, codeLineColumns, codeLines(code.items))
 	}
 	return cmd
 }
