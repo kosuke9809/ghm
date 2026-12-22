@@ -1,3 +1,13 @@
+=== TestAnEmptyListSaysSoAtATerminalOnly/search_issues_x
+$ ghm search issues x
+exit 0
+1| REPOSITORY  NUMBER  STATE  TITLE  LABELS  UPDATEDAT
+
+=== TestAnEmptyListSaysSoAtATerminalOnly/search_issues_x_--include-prs
+$ ghm search issues x --include-prs
+exit 0
+1| KIND  REPOSITORY  NUMBER  STATE  TITLE  LABELS  UPDATEDAT
+
 === TestSearchBuildsGHsQuery/a_phrase
 $ ghm search issues --json broken feature
 exit 0

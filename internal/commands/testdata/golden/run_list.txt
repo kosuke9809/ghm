@@ -1,3 +1,13 @@
+=== TestAnEmptyListSaysSoAtATerminalOnly/run_list
+$ ghm run list
+exit 0
+1| DATABASEID  STATUS  CONCLUSION  WORKFLOWNAME  DISPLAYTITLE  HEADBRANCH  EVENT
+
+=== TestAnEmptyListSaysSoAtATerminalOnly/run_list_--branch_b
+$ ghm run list --branch b
+exit 0
+1| DATABASEID  STATUS  CONCLUSION  WORKFLOWNAME  DISPLAYTITLE  HEADBRANCH  EVENT
+
 === TestRunListLimitsAndSelects/#00
 $ ghm run list
 exit 0

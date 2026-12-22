@@ -1,3 +1,13 @@
+=== TestAnEmptyListSaysSoAtATerminalOnly/pr_list
+$ ghm pr list
+exit 0
+1| NUMBER  TITLE  HEADREFNAME  STATE
+
+=== TestAnEmptyListSaysSoAtATerminalOnly/pr_list_--state_merged_--base_main
+$ ghm pr list --state merged --base main
+exit 0
+1| NUMBER  TITLE  HEADREFNAME  STATE
+
 === TestPRListFiltersStateBaseAndHeadInTheRepository
 $ ghm pr list --state closed --base main --head feat
 exit 0
