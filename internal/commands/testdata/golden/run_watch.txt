@@ -1,0 +1,39 @@
+=== TestCIWatchGoesOnUntilEveryCheckHasFinished/run_watch
+$ ghm run watch
+exit 8
+1| NAME  BUCKET  WORKFLOW  LINK
+1| fast  fail    CI        https://ci.example/fast
+1| slow  pass    CI        https://ci.example/slow
+2| 2222222 pending CI / fast
+2| 2222222 pending CI / slow
+2| 2222222 fail CI / fast
+2| 2222222 pass CI / slow
+2| 1 of 2 checks failed
+
+=== TestRunWatchFollowsOneRun/it_fails
+$ ghm run watch 1 --exit-status --json name,bucket
+exit 8
+1| [{"name":"test","bucket":"fail"}]
+2| {"error":{"code":8,"kind":"ci_failed","message":"1 of 1 checks failed","hint":""}}
+
+=== TestRunWatchFollowsOneRun/it_may_fail
+$ ghm run watch 1 --exit-status --json name,bucket
+exit 0
+1| [{"name":"test","bucket":"fail"}]
+
+=== TestRunWatchFollowsOneRun/it_passes
+$ ghm run watch 1 --exit-status --json name,bucket
+exit 0
+1| [{"name":"test","bucket":"pass"}]
+
+=== TestRunWatchFollowsOneRun/its_file_is_invalid
+$ ghm run watch 1 --exit-status --json name,bucket
+exit 8
+1| [{"name":"CI","bucket":"fail"}]
+2| {"error":{"code":8,"kind":"ci_failed","message":"1 of 1 checks failed","hint":""}}
+
+=== TestWatchRejectsFlagsThatMakeNoSense
+$ ghm run watch x
+exit 2
+2| "x" is not a run ID
+2| hint: find one with `ghm run list`

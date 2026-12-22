@@ -120,6 +120,17 @@ func (w *ciWait) state() ciState {
 	return state
 }
 
+func (w *ciWait) view() waitView {
+	state := summary(w.seen.checks)
+	switch {
+	case len(w.seen.checks) == 0:
+		state = "none yet"
+	case w.state() == ciPending && countBuckets(w.seen.checks)["pending"] == 0:
+		state += ", and more may still appear"
+	}
+	return w.headWatch.view("the checks", state)
+}
+
 func (w *ciWait) result() waitCIResult {
 	return waitCIResult{number: w.target.number, head: w.head, state: w.state(), checks: w.seen.checks, noChecks: w.trusted && w.state() == ciNone, elapsed: w.elapsed()}
 }

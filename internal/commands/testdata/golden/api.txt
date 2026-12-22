@@ -1,0 +1,296 @@
+=== TestAPIAcceptsAFullURLOnTheAPIHost
+$ ghm api http://127.0.0.1:0/repos/o/r --jq .full_name
+exit 0
+1| o/r
+
+=== TestAPIAnythingButAPlainGetNeedsYes/graphql
+$ ghm api graphql -f query={viewer{login}}
+exit 2
+2| `ghm api` cannot be undone, and stdin is not a terminal to confirm it
+2| hint: pass --yes to run it, or --dry-run to see what it would do
+
+=== TestAPIAnythingButAPlainGetNeedsYes/input
+$ ghm api repos/o/r/issues --input -
+exit 2
+2| `ghm api` cannot be undone, and stdin is not a terminal to confirm it
+2| hint: pass --yes to run it, or --dry-run to see what it would do
+
+=== TestAPIAnythingButAPlainGetNeedsYes/method
+$ ghm api -X DELETE repos/o/r/labels/x
+exit 2
+2| `ghm api` cannot be undone, and stdin is not a terminal to confirm it
+2| hint: pass --yes to run it, or --dry-run to see what it would do
+
+=== TestAPIAnythingButAPlainGetNeedsYes/method_GET
+$ ghm api --method GET repos/o/r
+exit 2
+2| `ghm api` cannot be undone, and stdin is not a terminal to confirm it
+2| hint: pass --yes to run it, or --dry-run to see what it would do
+
+=== TestAPIAnythingButAPlainGetNeedsYes/raw_field
+$ ghm api repos/o/r/issues -f title=x
+exit 2
+2| `ghm api` cannot be undone, and stdin is not a terminal to confirm it
+2| hint: pass --yes to run it, or --dry-run to see what it would do
+
+=== TestAPIAnythingButAPlainGetNeedsYes/typed_field
+$ ghm api repos/o/r/issues -F title=x
+exit 2
+2| `ghm api` cannot be undone, and stdin is not a terminal to confirm it
+2| hint: pass --yes to run it, or --dry-run to see what it would do
+
+=== TestAPIBranchPlaceholderInTheEndpoint
+$ ghm api repos/{owner}/{repo}/branches/{branch}
+exit 0
+1| {"name":"feat"}
+1| \ no newline
+
+=== TestAPIDryRunSendsNothing
+$ ghm api -X POST repos/o/r/issues -f title=x --dry-run
+exit 0
+1| POST /repos/o/r/issues
+1| {
+1|   "title": "x"
+1| }
+
+$ ghm api repos/o/r --dry-run
+exit 0
+1| GET /repos/o/r
+
+=== TestAPIErrorStatusPrintsTheBodyAndExitsWithItsCode
+$ ghm api --yes repos/o/r/issues -f title=
+exit 2
+1| {"message":"Validation Failed"}
+1| \ no newline
+2| POST http://127.0.0.1:0/repos/o/r/issues: 422 Validation Failed []
+2| hint: GitHub rejected a value in the request; the message says which
+
+$ ghm api repos/o/r
+exit 5
+1| {"message":"Not Found"}
+1| \ no newline
+2| GET http://127.0.0.1:0/repos/o/r: 404 Not Found []
+2| hint: check the name; a private repository also looks missing when the credential cannot read it
+
+=== TestAPIFieldsGoInTheQueryForGet
+$ ghm api --yes -X GET search/issues -f q=is:open bug -F per_page=5
+exit 0
+1| {"total_count":0,"items":[]}
+1| \ no newline
+
+=== TestAPIGetNeedsNoYes
+$ ghm api repos/{owner}/{repo} --jq .full_name
+exit 0
+1| o/r
+
+=== TestAPIGraphQLErrorsExitWithTheirCode
+$ ghm api graphql -f query={repository(owner:"o",name:"x"){id}} --yes
+exit 5
+1| {"data":null,"errors":[{"type":"NOT_FOUND","message":"GraphQL said NOT_FOUND"}]}
+1| \ no newline
+2| GraphQL said NOT_FOUND
+2| hint: check the number or name; a private repository also looks missing when the credential cannot read it
+
+=== TestAPIGraphQLFieldsAreVariables
+$ ghm api graphql -f query=query($n:Int!){viewer{login}} -F n=1 --yes --jq .data.viewer.login
+exit 0
+1| me
+
+=== TestAPIInputIsTheBody
+$ ghm api --yes repos/o/r/issues --input - -f note=q
+exit 0
+1| {"number":9,"html_url":"https://github.com/o/r/issues/9"}
+1| \ no newline
+
+=== TestAPIPaginateFollowsTheNextLink
+$ ghm api repos/o/r/pulls --paginate --jq .[].number
+exit 0
+1| 1
+1| 2
+
+=== TestAPIPostWithYesIsSentAndLogged
+$ ghm api repos/{owner}/{repo}/issues -f title=x -H X-Note: private --yes
+exit 0
+1| {"number":9,"html_url":"https://github.com/o/r/issues/9"}
+1| \ no newline
+
+=== TestAPIPrintsTheBodyAsItCameOrIndentedForATerminal
+$ ghm api repos/o/r
+exit 0
+1| {"full_name":"o/r","private":false}
+1| \ no newline
+
+=== TestAPIRedirectToAnotherHostIsNotAUsageErrorAndHidesItsQuery/body_that_cannot_be_sent_again
+$ ghm api repos/o/r/issues --input - --yes
+exit 1
+2| POST http://127.0.0.1:0/repos/o/r/issues: 307 location https://logs.example/x
+2| hint: ghm sends the credential to no other host; for the log of a failed CI job, use `ghm ci logs`
+
+=== TestAPIRedirectToAnotherHostIsNotAUsageErrorAndHidesItsQuery/log_of_a_job
+$ ghm api repos/o/r/actions/jobs/1/logs
+exit 1
+2| Get "https://logs.example/job-logs.txt": GitHub redirected to another host: refusing to send credentials to a host other than the GitHub API: logs.example
+2| hint: ghm sends the credential to no other host; for the log of a failed CI job, use `ghm ci logs`
+
+=== TestAPIRedirectToAnotherHostIsNotAUsageErrorAndHidesItsQuery/unparsable_URL
+$ ghm api repos/o/r
+exit 1
+2| Get "http://127.0.0.1:0/repos/o/r": failed to parse Location header "https://logs.example/%zz a": parse "https://logs.example/%zz a": invalid URL escape "%zz"
+
+=== TestAPIRedirectToAnotherHostIsNotAUsageErrorAndHidesItsQuery/unparsable_path
+$ ghm api repos/o/r
+exit 1
+2| Get "http://127.0.0.1:0/repos/o/r": failed to parse Location header "/%zz": parse "/%zz": invalid URL escape "%zz"
+
+=== TestAPIRedirectToAnotherHostIsNotAUsageErrorAndHidesItsQuery/write
+$ ghm api -X DELETE repos/o/r/labels/x --yes
+exit 1
+2| Delete "https://logs.example/x": GitHub redirected to another host: refusing to send credentials to a host other than the GitHub API: logs.example
+2| hint: ghm sends the credential to no other host; for the log of a failed CI job, use `ghm ci logs`
+
+=== TestAPIRefusesBeforeSending/Authorization_header
+$ ghm api repos/o/r -H authorization: token x
+exit 2
+2| --header cannot set Authorization
+2| hint: ghm sends the credential from git itself
+
+=== TestAPIRefusesBeforeSending/another_host
+$ ghm api https://example.com/repos/o/r
+exit 2
+2| ghm sends git's credential only to the GitHub API, not to example.com
+2| hint: pass a path such as repos/OWNER/REPO, or a URL on api.github.com or uploads.github.com
+
+=== TestAPIRefusesBeforeSending/bad_header
+$ ghm api repos/o/r -H nocolon
+exit 2
+2| invalid --header "nocolon"
+2| hint: use key:value
+
+=== TestAPIRefusesBeforeSending/field_without_a_value
+$ ghm api --yes repos/o/r/issues -f title
+exit 2
+2| field "title" needs a value after =
+2| hint: use key=value
+
+=== TestAPITypedFieldsAndPlaceholders
+$ ghm api --yes repos/{owner}/{repo}/issues -F n=5 -F yes=true -F no=false -F none=null -F name={repo} -F on={branch} -F body=@body.md -f raw=5 -f kept={owner} -F labels[]=a -F labels[]=b -F meta[k]=v
+exit 0
+1| {"number":9,"html_url":"https://github.com/o/r/issues/9"}
+1| \ no newline
+
+=== TestAPIWorksWithoutABaseRepositoryUntilAPlaceholderNeedsOne
+$ ghm api repos/o/r --jq .full_name
+exit 0
+1| o/r
+
+$ ghm api repos/{owner}/{repo}
+exit 2
+2| no github.com remote found; pass -R owner/repo
+
+=== TestPRContextNamesOnlyCommandsThatWork
+$ ghm api repos/o/r/pulls/7 -H Accept: application/vnd.github.diff
+exit 0
+1| {"base":{"ref":"main","sha":"0000000000000000000000000000000000000000"},"body":"éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé","changed_files":150,"head":{"ref":"feat/x","sha":"4444444444444444444444444444444444444444"},"html_url":"https://github.com/o/r/pull/7","mergeable_state":"clean","number":7,"state":"open","title":"Fix the thing"}
+
+$ ghm api repos/o/r/pulls/7/files --paginate --jq .[] | "\(.status) +\(.additions) -\(.deletions) \(.filename)"
+exit 0
+1| modified +2 -1 f0.go
+1| modified +2 -1 f1.go
+1| modified +2 -1 f2.go
+1| modified +2 -1 f3.go
+1| modified +2 -1 f4.go
+1| modified +2 -1 f5.go
+1| modified +2 -1 f6.go
+1| modified +2 -1 f7.go
+1| modified +2 -1 f8.go
+1| modified +2 -1 f9.go
+1| modified +2 -1 f10.go
+1| modified +2 -1 f11.go
+1| modified +2 -1 f12.go
+1| modified +2 -1 f13.go
+1| modified +2 -1 f14.go
+1| modified +2 -1 f15.go
+1| modified +2 -1 f16.go
+1| modified +2 -1 f17.go
+1| modified +2 -1 f18.go
+1| modified +2 -1 f19.go
+1| modified +2 -1 f20.go
+1| modified +2 -1 f21.go
+1| modified +2 -1 f22.go
+1| modified +2 -1 f23.go
+1| modified +2 -1 f24.go
+1| modified +2 -1 f25.go
+1| modified +2 -1 f26.go
+1| modified +2 -1 f27.go
+1| modified +2 -1 f28.go
+1| modified +2 -1 f29.go
+1| modified +2 -1 f30.go
+1| modified +2 -1 f31.go
+1| modified +2 -1 f32.go
+1| modified +2 -1 f33.go
+1| modified +2 -1 f34.go
+1| modified +2 -1 f35.go
+1| modified +2 -1 f36.go
+1| modified +2 -1 f37.go
+1| modified +2 -1 f38.go
+1| modified +2 -1 f39.go
+1| modified +2 -1 f40.go
+1| modified +2 -1 f41.go
+1| modified +2 -1 f42.go
+1| modified +2 -1 f43.go
+1| modified +2 -1 f44.go
+1| modified +2 -1 f45.go
+1| modified +2 -1 f46.go
+1| modified +2 -1 f47.go
+1| modified +2 -1 f48.go
+1| modified +2 -1 f49.go
+1| modified +2 -1 f50.go
+1| modified +2 -1 f51.go
+1| modified +2 -1 f52.go
+1| modified +2 -1 f53.go
+1| modified +2 -1 f54.go
+1| modified +2 -1 f55.go
+1| modified +2 -1 f56.go
+1| modified +2 -1 f57.go
+1| modified +2 -1 f58.go
+1| modified +2 -1 f59.go
+1| modified +2 -1 f60.go
+1| modified +2 -1 f61.go
+1| modified +2 -1 f62.go
+1| modified +2 -1 f63.go
+1| modified +2 -1 f64.go
+1| modified +2 -1 f65.go
+1| modified +2 -1 f66.go
+1| modified +2 -1 f67.go
+1| modified +2 -1 f68.go
+1| modified +2 -1 f69.go
+1| modified +2 -1 f70.go
+1| modified +2 -1 f71.go
+1| modified +2 -1 f72.go
+1| modified +2 -1 f73.go
+1| modified +2 -1 f74.go
+1| modified +2 -1 f75.go
+1| modified +2 -1 f76.go
+1| modified +2 -1 f77.go
+1| modified +2 -1 f78.go
+1| modified +2 -1 f79.go
+1| modified +2 -1 f80.go
+1| modified +2 -1 f81.go
+1| modified +2 -1 f82.go
+1| modified +2 -1 f83.go
+1| modified +2 -1 f84.go
+1| modified +2 -1 f85.go
+1| modified +2 -1 f86.go
+1| modified +2 -1 f87.go
+1| modified +2 -1 f88.go
+1| modified +2 -1 f89.go
+1| modified +2 -1 f90.go
+1| modified +2 -1 f91.go
+1| modified +2 -1 f92.go
+1| modified +2 -1 f93.go
+1| modified +2 -1 f94.go
+1| modified +2 -1 f95.go
+1| modified +2 -1 f96.go
+1| modified +2 -1 f97.go
+1| modified +2 -1 f98.go
+1| modified +2 -1 f99.go

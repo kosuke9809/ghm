@@ -1,0 +1,554 @@
+=== TestWaitReviewChangesRequestedIsUnmet
+$ ghm wait review 7 --json --from alice --timeout 10m
+exit 9
+1| {"state":"changes_requested","reviewers":[{"reviewer":"alice","state":"changes_requested","url":"https://github.com/o/r/pull/7#pullrequestreview-100","submitted_at":"2026-01-01T00:00:00Z"}],"number":7,"skipped_teams":[],"elapsed_seconds":10,"since":"2026-01-01T00:00:00Z"}
+2| {"error":{"code":9,"kind":"changes_requested","message":"alice requested changes on pull request #7","hint":"see what they ask for with `ghm review comments 7` and at the review's url"}}
+
+=== TestWaitReviewCountsADraftOnceSubmitted
+$ ghm wait review 7 --json --from alice --timeout 10m
+exit 0
+1| {"state":"reviewed","reviewers":[{"reviewer":"alice","state":"commented","url":"https://github.com/o/r/pull/7#pullrequestreview-5","submitted_at":"2026-01-01T00:00:00Z"}],"number":7,"skipped_teams":[],"elapsed_seconds":30,"since":"2026-01-01T00:00:00Z"}
+
+=== TestWaitReviewEndsWhenTheReviewArrives/APPROVED
+$ ghm wait review 7 --json --from alice --timeout 10m
+exit 0
+1| {"state":"reviewed","reviewers":[{"reviewer":"alice","state":"approved","url":"https://github.com/o/r/pull/7#pullrequestreview-100","submitted_at":"2026-01-01T00:00:00Z"}],"number":7,"skipped_teams":[],"elapsed_seconds":30,"since":"2026-01-01T00:00:00Z"}
+
+=== TestWaitReviewEndsWhenTheReviewArrives/COMMENTED
+$ ghm wait review 7 --json --from alice --timeout 10m
+exit 0
+1| {"state":"reviewed","reviewers":[{"reviewer":"alice","state":"commented","url":"https://github.com/o/r/pull/7#pullrequestreview-100","submitted_at":"2026-01-01T00:00:00Z"}],"number":7,"skipped_teams":[],"elapsed_seconds":30,"since":"2026-01-01T00:00:00Z"}
+
+=== TestWaitReviewEndsWhenTheReviewArrives/DISMISSED
+$ ghm wait review 7 --json --from alice --timeout 10m
+exit 0
+1| {"state":"reviewed","reviewers":[{"reviewer":"alice","state":"dismissed","url":"https://github.com/o/r/pull/7#pullrequestreview-100","submitted_at":"2026-01-01T00:00:00Z"}],"number":7,"skipped_teams":[],"elapsed_seconds":30,"since":"2026-01-01T00:00:00Z"}
+
+=== TestWaitReviewFromAConfiguredAlias/Copilot_itself,_with_a_login_added
+$ ghm wait review 7 --json --from copilot --timeout 10m
+exit 0
+1| {"state":"reviewed","reviewers":[{"reviewer":"copilot","state":"commented","url":"https://github.com/o/r/pull/7#pullrequestreview-100","submitted_at":"2026-01-01T00:00:00Z"}],"number":7,"skipped_teams":[],"elapsed_seconds":10,"since":"2026-01-01T00:00:00Z"}
+
+=== TestWaitReviewFromAConfiguredAlias/a_login_added_to_copilot
+$ ghm wait review 7 --json --from copilot --timeout 10m
+exit 0
+1| {"state":"reviewed","reviewers":[{"reviewer":"copilot","state":"commented","url":"https://github.com/o/r/pull/7#pullrequestreview-100","submitted_at":"2026-01-01T00:00:00Z"}],"number":7,"skipped_teams":[],"elapsed_seconds":10,"since":"2026-01-01T00:00:00Z"}
+
+=== TestWaitReviewFromAConfiguredAlias/an_alias
+$ ghm wait review 7 --json --from robot --timeout 10m
+exit 0
+1| {"state":"reviewed","reviewers":[{"reviewer":"robot","state":"commented","url":"https://github.com/o/r/pull/7#pullrequestreview-100","submitted_at":"2026-01-01T00:00:00Z"}],"number":7,"skipped_teams":[],"elapsed_seconds":10,"since":"2026-01-01T00:00:00Z"}
+
+=== TestWaitReviewFromAConfiguredAlias/any_login_of_an_alias
+$ ghm wait review 7 --json --from robot --timeout 10m
+exit 0
+1| {"state":"reviewed","reviewers":[{"reviewer":"robot","state":"commented","url":"https://github.com/o/r/pull/7#pullrequestreview-100","submitted_at":"2026-01-01T00:00:00Z"}],"number":7,"skipped_teams":[],"elapsed_seconds":10,"since":"2026-01-01T00:00:00Z"}
+
+=== TestWaitReviewGoesByTheLatestVerdict/a_comment_replaces_neither
+$ ghm wait review 7 --json --from alice --timeout 1m
+exit 9
+1| {"state":"changes_requested","reviewers":[{"reviewer":"alice","state":"changes_requested","url":"https://github.com/o/r/pull/7#pullrequestreview-100","submitted_at":"2026-01-01T00:00:00Z"}],"number":7,"skipped_teams":[],"elapsed_seconds":10,"since":"2026-01-01T00:00:00Z"}
+2| {"error":{"code":9,"kind":"changes_requested","message":"alice requested changes on pull request #7","hint":"see what they ask for with `ghm review comments 7` and at the review's url"}}
+
+=== TestWaitReviewGoesByTheLatestVerdict/a_request_for_changes_replaces_an_approval
+$ ghm wait review 7 --json --from alice --timeout 1m
+exit 9
+1| {"state":"changes_requested","reviewers":[{"reviewer":"alice","state":"changes_requested","url":"https://github.com/o/r/pull/7#pullrequestreview-101","submitted_at":"2026-01-01T00:00:00Z"}],"number":7,"skipped_teams":[],"elapsed_seconds":10,"since":"2026-01-01T00:00:00Z"}
+2| {"error":{"code":9,"kind":"changes_requested","message":"alice requested changes on pull request #7","hint":"see what they ask for with `ghm review comments 7` and at the review's url"}}
+
+=== TestWaitReviewGoesByTheLatestVerdict/an_approval_replaces_a_request_for_changes
+$ ghm wait review 7 --json --from alice --timeout 1m
+exit 0
+1| {"state":"reviewed","reviewers":[{"reviewer":"alice","state":"approved","url":"https://github.com/o/r/pull/7#pullrequestreview-101","submitted_at":"2026-01-01T00:00:00Z"}],"number":7,"skipped_teams":[],"elapsed_seconds":10,"since":"2026-01-01T00:00:00Z"}
+
+=== TestWaitReviewIgnoresWhatIsNotAReviewByThem/a_comment_of_blanks
+$ ghm wait review 7 --json --from alice --timeout 1m
+exit 124
+1| {"state":"waiting","reviewers":[{"reviewer":"alice","state":"waiting","url":null,"submitted_at":null}],"number":7,"skipped_teams":[],"elapsed_seconds":60,"since":"2026-01-01T00:00:00Z"}
+2| {"error":{"code":124,"kind":"timeout","message":"timed out after 1m0s","hint":"run the same command again with --since 2026-01-01T00:00:00Z to keep waiting"}}
+
+=== TestWaitReviewIgnoresWhatIsNotAReviewByThem/a_new_user_of_their_former_login
+$ ghm wait review 7 --json --from alice --timeout 1m
+exit 124
+1| {"state":"waiting","reviewers":[{"reviewer":"alice","state":"waiting","url":null,"submitted_at":null}],"number":7,"skipped_teams":[],"elapsed_seconds":60,"since":"2026-01-01T00:00:00Z"}
+2| {"error":{"code":124,"kind":"timeout","message":"timed out after 1m0s","hint":"run the same command again with --since 2026-01-01T00:00:00Z to keep waiting"}}
+
+=== TestWaitReviewIgnoresWhatIsNotAReviewByThem/a_reply_to_a_thread
+$ ghm wait review 7 --json --from alice --timeout 1m
+exit 124
+1| {"state":"waiting","reviewers":[{"reviewer":"alice","state":"waiting","url":null,"submitted_at":null}],"number":7,"skipped_teams":[],"elapsed_seconds":60,"since":"2026-01-01T00:00:00Z"}
+2| {"error":{"code":124,"kind":"timeout","message":"timed out after 1m0s","hint":"run the same command again with --since 2026-01-01T00:00:00Z to keep waiting"}}
+
+=== TestWaitReviewIgnoresWhatIsNotAReviewByThem/someone_else's_review
+$ ghm wait review 7 --json --from alice --timeout 1m
+exit 124
+1| {"state":"waiting","reviewers":[{"reviewer":"alice","state":"waiting","url":null,"submitted_at":null}],"number":7,"skipped_teams":[],"elapsed_seconds":60,"since":"2026-01-01T00:00:00Z"}
+2| {"error":{"code":124,"kind":"timeout","message":"timed out after 1m0s","hint":"run the same command again with --since 2026-01-01T00:00:00Z to keep waiting"}}
+
+=== TestWaitReviewKnowsCopilot/Copilot
+$ ghm wait review 7 --json --from Copilot --timeout 10m
+exit 0
+1| {"state":"reviewed","reviewers":[{"reviewer":"Copilot","state":"commented","url":"https://github.com/o/r/pull/7#pullrequestreview-100","submitted_at":"2026-01-01T00:00:00Z"}],"number":7,"skipped_teams":[],"elapsed_seconds":30,"since":"2026-01-01T00:00:00Z"}
+
+=== TestWaitReviewKnowsCopilot/copilot
+$ ghm wait review 7 --json --from copilot --timeout 10m
+exit 0
+1| {"state":"reviewed","reviewers":[{"reviewer":"copilot","state":"commented","url":"https://github.com/o/r/pull/7#pullrequestreview-100","submitted_at":"2026-01-01T00:00:00Z"}],"number":7,"skipped_teams":[],"elapsed_seconds":30,"since":"2026-01-01T00:00:00Z"}
+
+=== TestWaitReviewKnowsCopilot/copilot-pull-request-reviewer[bot]
+$ ghm wait review 7 --json --from copilot-pull-request-reviewer[bot] --timeout 10m
+exit 0
+1| {"state":"reviewed","reviewers":[{"reviewer":"copilot-pull-request-reviewer[bot]","state":"commented","url":"https://github.com/o/r/pull/7#pullrequestreview-100","submitted_at":"2026-01-01T00:00:00Z"}],"number":7,"skipped_teams":[],"elapsed_seconds":30,"since":"2026-01-01T00:00:00Z"}
+
+=== TestWaitReviewKnowsWhenItBegan/0s
+$ ghm wait review 7 --json --from alice --timeout 1m
+exit 124
+1| {"state":"waiting","reviewers":[{"reviewer":"alice","state":"waiting","url":null,"submitted_at":null}],"number":7,"skipped_teams":[],"elapsed_seconds":60,"since":"2026-01-01T01:00:00Z"}
+2| {"error":{"code":124,"kind":"timeout","message":"timed out after 1m0s","hint":"run the same command again with --since 2026-01-01T01:00:00Z to keep waiting"}}
+
+$ ghm wait review 7 --json --from alice --timeout 1m --since 2026-01-01T01:00:00Z
+exit 0
+1| {"state":"reviewed","reviewers":[{"reviewer":"alice","state":"approved","url":"https://github.com/o/r/pull/7#pullrequestreview-100","submitted_at":"2026-01-01T01:00:00Z"}],"number":7,"skipped_teams":[],"elapsed_seconds":0,"since":"2026-01-01T01:00:00Z"}
+
+=== TestWaitReviewKnowsWhenItBegan/10s
+$ ghm wait review 7 --json --from alice --timeout 1m
+exit 124
+1| {"state":"waiting","reviewers":[{"reviewer":"alice","state":"waiting","url":null,"submitted_at":null}],"number":7,"skipped_teams":[],"elapsed_seconds":60,"since":"2026-01-01T01:00:00Z"}
+2| {"error":{"code":124,"kind":"timeout","message":"timed out after 1m0s","hint":"run the same command again with --since 2026-01-01T01:00:00Z to keep waiting"}}
+
+$ ghm wait review 7 --json --from alice --timeout 1m --since 2026-01-01T01:00:00Z
+exit 0
+1| {"state":"reviewed","reviewers":[{"reviewer":"alice","state":"approved","url":"https://github.com/o/r/pull/7#pullrequestreview-100","submitted_at":"2026-01-01T01:00:02Z"}],"number":7,"skipped_teams":[],"elapsed_seconds":0,"since":"2026-01-01T01:00:00Z"}
+
+=== TestWaitReviewKnowsWhenItBegan/1m5s
+$ ghm wait review 7 --json --from alice --timeout 1m
+exit 124
+1| {"state":"waiting","reviewers":[],"number":7,"skipped_teams":[],"elapsed_seconds":60,"since":"2026-01-01T01:00:00Z"}
+2| {"error":{"code":124,"kind":"timeout","message":"timed out after 1m0s: GET http://127.0.0.1:0/repos/o/r/pulls/7/reviews: 502  []","hint":"run the same command again with --since 2026-01-01T01:00:00Z to keep waiting"}}
+
+$ ghm wait review 7 --json --from alice --timeout 1m --since 2026-01-01T01:00:00Z
+exit 0
+1| {"state":"reviewed","reviewers":[{"reviewer":"alice","state":"approved","url":"https://github.com/o/r/pull/7#pullrequestreview-100","submitted_at":"2026-01-01T01:00:02Z"}],"number":7,"skipped_teams":[],"elapsed_seconds":10,"since":"2026-01-01T01:00:00Z"}
+
+=== TestWaitReviewMissesNothingWhileItRetries/alice
+$ ghm wait review 7 --json --from alice --timeout 10m
+exit 9
+1| {"state":"changes_requested","reviewers":[{"reviewer":"alice","state":"changes_requested","url":"https://github.com/o/r/pull/7#pullrequestreview-100","submitted_at":"2026-01-01T00:00:00Z"}],"number":7,"skipped_teams":[],"elapsed_seconds":10,"since":"2026-01-01T00:00:00Z"}
+2| {"error":{"code":9,"kind":"changes_requested","message":"alice requested changes on pull request #7","hint":"see what they ask for with `ghm review comments 7` and at the review's url"}}
+
+=== TestWaitReviewMissesNothingWhileItRetries/requested
+$ ghm wait review 7 --json --from requested --timeout 10m
+exit 9
+1| {"state":"changes_requested","reviewers":[{"reviewer":"bob","state":"waiting","url":null,"submitted_at":null},{"reviewer":"alice","state":"changes_requested","url":"https://github.com/o/r/pull/7#pullrequestreview-100","submitted_at":"2026-01-01T00:00:00Z"}],"number":7,"skipped_teams":[],"elapsed_seconds":10,"since":"2026-01-01T00:00:00Z"}
+2| {"error":{"code":9,"kind":"changes_requested","message":"alice requested changes on pull request #7","hint":"see what they ask for with `ghm review comments 7` and at the review's url"}}
+
+=== TestWaitReviewNeedsFromAndAUsableTimeout
+$ ghm wait review 7 --from  --timeout 1m
+exit 2
+2| --from is empty
+2| hint: use a login, copilot, a review_bots alias, or requested
+
+$ ghm wait review 7 --from alice
+exit 2
+2| required flag(s) "timeout" not set
+2| hint: see `ghm wait review --help`
+
+$ ghm wait review 7 --from alice --timeout 0
+exit 2
+2| invalid --timeout 0s
+2| hint: use a duration of more than 0, such as 9m
+
+$ ghm wait review 7 --timeout 1m
+exit 2
+2| required flag(s) "from" not set
+2| hint: see `ghm wait review --help`
+
+=== TestWaitReviewPollsWithConditionalRequests
+$ ghm wait review 7 --json --from requested --timeout 45s
+exit 124
+1| {"state":"waiting","reviewers":[{"reviewer":"alice","state":"waiting","url":null,"submitted_at":null}],"number":7,"skipped_teams":[],"elapsed_seconds":45,"since":"2026-01-01T00:00:00Z"}
+2| {"error":{"code":124,"kind":"timeout","message":"timed out after 45s","hint":"run the same command again with --since 2026-01-01T00:00:00Z to keep waiting"}}
+
+=== TestWaitReviewReadsEveryPage/100
+$ ghm wait review 7 --json --from alice --timeout 10m
+exit 0
+1| {"state":"reviewed","reviewers":[{"reviewer":"alice","state":"approved","url":"https://github.com/o/r/pull/7#pullrequestreview-200","submitted_at":"2026-01-01T00:00:00Z"}],"number":7,"skipped_teams":[],"elapsed_seconds":30,"since":"2026-01-01T00:00:00Z"}
+
+=== TestWaitReviewReadsEveryPage/150
+$ ghm wait review 7 --json --from alice --timeout 10m
+exit 0
+1| {"state":"reviewed","reviewers":[{"reviewer":"alice","state":"approved","url":"https://github.com/o/r/pull/7#pullrequestreview-250","submitted_at":"2026-01-01T00:00:00Z"}],"number":7,"skipped_teams":[],"elapsed_seconds":30,"since":"2026-01-01T00:00:00Z"}
+
+=== TestWaitReviewReadsEveryPage/250
+$ ghm wait review 7 --json --from alice --timeout 10m
+exit 0
+1| {"state":"reviewed","reviewers":[{"reviewer":"alice","state":"approved","url":"https://github.com/o/r/pull/7#pullrequestreview-350","submitted_at":"2026-01-01T00:00:00Z"}],"number":7,"skipped_teams":[],"elapsed_seconds":30,"since":"2026-01-01T00:00:00Z"}
+
+=== TestWaitReviewReadsTheUsersConfigToo
+$ ghm wait review 7 --from alice --timeout 1m
+exit 2
+2| invalid config: /tmp/test/ghm/config.yml: yaml: construct errors: line 1: cannot construct !!int `3` into map[string][]string
+
+=== TestWaitReviewReportsProgressOnlyToATerminal/false
+$ ghm wait review 7 --from requested --timeout 10m
+exit 0
+1| state:	reviewed
+1| reviewers:	alice approved, bob approved
+
+=== TestWaitReviewRequestedDoesNotTakeAReplyForAWithdrawal
+$ ghm wait review 7 --json --from requested --timeout 10m
+exit 0
+1| {"state":"reviewed","reviewers":[{"reviewer":"alice","state":"approved","url":"https://github.com/o/r/pull/7#pullrequestreview-101","submitted_at":"2026-01-01T00:00:00Z"}],"number":7,"skipped_teams":[],"elapsed_seconds":60,"since":"2026-01-01T00:00:00Z"}
+
+=== TestWaitReviewRequestedDropsTheWithdrawn/and_ends_when_the_rest_are_done
+$ ghm wait review 7 --json --from requested --timeout 10m
+exit 0
+1| {"state":"reviewed","reviewers":[{"reviewer":"alice","state":"withdrawn","url":null,"submitted_at":null},{"reviewer":"bob","state":"approved","url":"https://github.com/o/r/pull/7#pullrequestreview-100","submitted_at":"2026-01-01T00:00:00Z"}],"number":7,"skipped_teams":[],"elapsed_seconds":30,"since":"2026-01-01T00:00:00Z"}
+
+=== TestWaitReviewRequestedDropsTheWithdrawn/and_no_longer_minds_what_they_say
+$ ghm wait review 7 --json --from requested --timeout 10m
+exit 0
+1| {"state":"reviewed","reviewers":[{"reviewer":"alice","state":"withdrawn","url":null,"submitted_at":null},{"reviewer":"bob","state":"approved","url":"https://github.com/o/r/pull/7#pullrequestreview-101","submitted_at":"2026-01-01T00:00:00Z"}],"number":7,"skipped_teams":[],"elapsed_seconds":30,"since":"2026-01-01T00:00:00Z"}
+
+=== TestWaitReviewRequestedDropsTheWithdrawn/and_waits_for_the_rest
+$ ghm wait review 7 --json --from requested --timeout 10m
+exit 0
+1| {"state":"reviewed","reviewers":[{"reviewer":"alice","state":"withdrawn","url":null,"submitted_at":null},{"reviewer":"bob","state":"approved","url":"https://github.com/o/r/pull/7#pullrequestreview-100","submitted_at":"2026-01-01T00:00:00Z"}],"number":7,"skipped_teams":[],"elapsed_seconds":30,"since":"2026-01-01T00:00:00Z"}
+
+=== TestWaitReviewRequestedDropsTheWithdrawn/but_not_who_reviewed_before_that
+$ ghm wait review 7 --json --from requested --timeout 10m
+exit 0
+1| {"state":"reviewed","reviewers":[{"reviewer":"alice","state":"approved","url":"https://github.com/o/r/pull/7#pullrequestreview-100","submitted_at":"2026-01-01T00:00:00Z"},{"reviewer":"bob","state":"approved","url":"https://github.com/o/r/pull/7#pullrequestreview-101","submitted_at":"2026-01-01T00:00:00Z"}],"number":7,"skipped_teams":[],"elapsed_seconds":30,"since":"2026-01-01T00:00:00Z"}
+
+=== TestWaitReviewRequestedDropsTheWithdrawn/even_when_asked_again
+$ ghm wait review 7 --json --from requested --timeout 10m
+exit 0
+1| {"state":"reviewed","reviewers":[{"reviewer":"alice","state":"withdrawn","url":null,"submitted_at":null},{"reviewer":"bob","state":"approved","url":"https://github.com/o/r/pull/7#pullrequestreview-100","submitted_at":"2026-01-01T00:00:00Z"}],"number":7,"skipped_teams":[],"elapsed_seconds":30,"since":"2026-01-01T00:00:00Z"}
+
+=== TestWaitReviewRequestedSince/Copilot,_by_its_two_names
+$ ghm wait review 7 --json --from requested --timeout 20s --since 2025-12-31T23:00:00Z
+exit 124
+1| {"state":"waiting","reviewers":[{"reviewer":"bob","state":"waiting","url":null,"submitted_at":null},{"reviewer":"Copilot","state":"commented","url":"https://github.com/o/r/pull/7#pullrequestreview-100","submitted_at":"2025-12-31T23:30:00Z"}],"number":7,"skipped_teams":[],"elapsed_seconds":20,"since":"2025-12-31T23:00:00Z"}
+2| {"error":{"code":124,"kind":"timeout","message":"timed out after 20s","hint":"run the same command again with --since 2025-12-31T23:00:00Z to keep waiting"}}
+
+=== TestWaitReviewRequestedSince/a_request_for_changes_since_then
+$ ghm wait review 7 --json --from requested --timeout 20s --since 2025-12-31T23:00:00Z
+exit 9
+1| {"state":"changes_requested","reviewers":[{"reviewer":"bob","state":"waiting","url":null,"submitted_at":null},{"reviewer":"alice","state":"changes_requested","url":"https://github.com/o/r/pull/7#pullrequestreview-100","submitted_at":"2025-12-31T23:30:00Z"}],"number":7,"skipped_teams":[],"elapsed_seconds":0,"since":"2025-12-31T23:00:00Z"}
+2| {"error":{"code":9,"kind":"changes_requested","message":"alice requested changes on pull request #7","hint":"see what they ask for with `ghm review comments 7` and at the review's url"}}
+
+=== TestWaitReviewRequestedSince/a_review_since_then
+$ ghm wait review 7 --json --from requested --timeout 20s --since 2025-12-31T23:00:00Z
+exit 124
+1| {"state":"waiting","reviewers":[{"reviewer":"bob","state":"waiting","url":null,"submitted_at":null},{"reviewer":"alice","state":"approved","url":"https://github.com/o/r/pull/7#pullrequestreview-100","submitted_at":"2025-12-31T23:30:00Z"}],"number":7,"skipped_teams":[],"elapsed_seconds":20,"since":"2025-12-31T23:00:00Z"}
+2| {"error":{"code":124,"kind":"timeout","message":"timed out after 20s","hint":"run the same command again with --since 2025-12-31T23:00:00Z to keep waiting"}}
+
+=== TestWaitReviewRequestedSince/asked_again_and_reviewed_since_then
+$ ghm wait review 7 --json --from requested --timeout 20s --since 2025-12-31T23:00:00Z
+exit 124
+1| {"state":"waiting","reviewers":[{"reviewer":"bob","state":"waiting","url":null,"submitted_at":null},{"reviewer":"alice","state":"approved","url":"https://github.com/o/r/pull/7#pullrequestreview-101","submitted_at":"2025-12-31T23:30:00Z"}],"number":7,"skipped_teams":[],"elapsed_seconds":20,"since":"2025-12-31T23:00:00Z"}
+2| {"error":{"code":124,"kind":"timeout","message":"timed out after 20s","hint":"run the same command again with --since 2025-12-31T23:00:00Z to keep waiting"}}
+
+=== TestWaitReviewRequestedSince/asked_and_reviewed_in_the_second_of_--since
+$ ghm wait review 7 --json --from requested --timeout 20s --since 2025-12-31T23:00:00Z
+exit 9
+1| {"state":"changes_requested","reviewers":[{"reviewer":"bob","state":"waiting","url":null,"submitted_at":null},{"reviewer":"alice","state":"changes_requested","url":"https://github.com/o/r/pull/7#pullrequestreview-100","submitted_at":"2025-12-31T23:00:00Z"}],"number":7,"skipped_teams":[],"elapsed_seconds":0,"since":"2025-12-31T23:00:00Z"}
+2| {"error":{"code":9,"kind":"changes_requested","message":"alice requested changes on pull request #7","hint":"see what they ask for with `ghm review comments 7` and at the review's url"}}
+
+=== TestWaitReviewRequestedSince/asked_and_reviewed_since_then
+$ ghm wait review 7 --json --from requested --timeout 20s --since 2025-12-31T23:00:00Z
+exit 9
+1| {"state":"changes_requested","reviewers":[{"reviewer":"bob","state":"waiting","url":null,"submitted_at":null},{"reviewer":"alice","state":"changes_requested","url":"https://github.com/o/r/pull/7#pullrequestreview-100","submitted_at":"2025-12-31T23:30:00Z"}],"number":7,"skipped_teams":[],"elapsed_seconds":0,"since":"2025-12-31T23:00:00Z"}
+2| {"error":{"code":9,"kind":"changes_requested","message":"alice requested changes on pull request #7","hint":"see what they ask for with `ghm review comments 7` and at the review's url"}}
+
+=== TestWaitReviewRequestedSince/never_asked
+$ ghm wait review 7 --json --from requested --timeout 20s --since 2025-12-31T23:00:00Z
+exit 124
+1| {"state":"waiting","reviewers":[{"reviewer":"bob","state":"waiting","url":null,"submitted_at":null}],"number":7,"skipped_teams":[],"elapsed_seconds":20,"since":"2025-12-31T23:00:00Z"}
+2| {"error":{"code":124,"kind":"timeout","message":"timed out after 20s","hint":"run the same command again with --since 2025-12-31T23:00:00Z to keep waiting"}}
+
+=== TestWaitReviewRequestedSince/no_longer_asked_by_then,_after_a_review
+$ ghm wait review 7 --json --from requested --timeout 20s --since 2025-12-31T23:00:00Z
+exit 124
+1| {"state":"waiting","reviewers":[{"reviewer":"bob","state":"waiting","url":null,"submitted_at":null}],"number":7,"skipped_teams":[],"elapsed_seconds":20,"since":"2025-12-31T23:00:00Z"}
+2| {"error":{"code":124,"kind":"timeout","message":"timed out after 20s","hint":"run the same command again with --since 2025-12-31T23:00:00Z to keep waiting"}}
+
+=== TestWaitReviewRequestedSince/no_longer_asked_by_then,_after_a_withdrawal
+$ ghm wait review 7 --json --from requested --timeout 20s --since 2025-12-31T23:00:00Z
+exit 124
+1| {"state":"waiting","reviewers":[{"reviewer":"bob","state":"waiting","url":null,"submitted_at":null}],"number":7,"skipped_teams":[],"elapsed_seconds":20,"since":"2025-12-31T23:00:00Z"}
+2| {"error":{"code":124,"kind":"timeout","message":"timed out after 20s","hint":"run the same command again with --since 2025-12-31T23:00:00Z to keep waiting"}}
+
+=== TestWaitReviewRequestedSince/only_a_reply_since_then
+$ ghm wait review 7 --json --from requested --timeout 20s --since 2025-12-31T23:00:00Z
+exit 124
+1| {"state":"waiting","reviewers":[{"reviewer":"bob","state":"waiting","url":null,"submitted_at":null},{"reviewer":"alice","state":"waiting","url":null,"submitted_at":null}],"number":7,"skipped_teams":[],"elapsed_seconds":20,"since":"2025-12-31T23:00:00Z"}
+2| {"error":{"code":124,"kind":"timeout","message":"timed out after 20s","hint":"run the same command again with --since 2025-12-31T23:00:00Z to keep waiting"}}
+
+=== TestWaitReviewRequestedSince/reviewed_since_then,_and_withdrawn_after_another_request
+$ ghm wait review 7 --json --from requested --timeout 20s --since 2025-12-31T23:00:00Z
+exit 9
+1| {"state":"changes_requested","reviewers":[{"reviewer":"bob","state":"waiting","url":null,"submitted_at":null},{"reviewer":"alice","state":"changes_requested","url":"https://github.com/o/r/pull/7#pullrequestreview-100","submitted_at":"2025-12-31T23:30:00Z"}],"number":7,"skipped_teams":[],"elapsed_seconds":0,"since":"2025-12-31T23:00:00Z"}
+2| {"error":{"code":9,"kind":"changes_requested","message":"alice requested changes on pull request #7","hint":"see what they ask for with `ghm review comments 7` and at the review's url"}}
+
+=== TestWaitReviewRequestedSince/withdrawn_since_then
+$ ghm wait review 7 --json --from requested --timeout 20s --since 2025-12-31T23:00:00Z
+exit 124
+1| {"state":"waiting","reviewers":[{"reviewer":"bob","state":"waiting","url":null,"submitted_at":null},{"reviewer":"alice","state":"withdrawn","url":null,"submitted_at":null}],"number":7,"skipped_teams":[],"elapsed_seconds":20,"since":"2025-12-31T23:00:00Z"}
+2| {"error":{"code":124,"kind":"timeout","message":"timed out after 20s","hint":"run the same command again with --since 2025-12-31T23:00:00Z to keep waiting"}}
+
+=== TestWaitReviewRequestedSince/withdrawn_since_then,_and_asked_again
+$ ghm wait review 7 --json --from requested --timeout 20s --since 2025-12-31T23:00:00Z
+exit 124
+1| {"state":"waiting","reviewers":[{"reviewer":"bob","state":"waiting","url":null,"submitted_at":null},{"reviewer":"alice","state":"withdrawn","url":null,"submitted_at":null}],"number":7,"skipped_teams":[],"elapsed_seconds":20,"since":"2025-12-31T23:00:00Z"}
+2| {"error":{"code":124,"kind":"timeout","message":"timed out after 20s","hint":"run the same command again with --since 2025-12-31T23:00:00Z to keep waiting"}}
+
+=== TestWaitReviewRequestedSince/withdrawn_since_then,_and_reviewed_anyway
+$ ghm wait review 7 --json --from requested --timeout 20s --since 2025-12-31T23:00:00Z
+exit 124
+1| {"state":"waiting","reviewers":[{"reviewer":"bob","state":"waiting","url":null,"submitted_at":null},{"reviewer":"alice","state":"withdrawn","url":null,"submitted_at":null}],"number":7,"skipped_teams":[],"elapsed_seconds":20,"since":"2025-12-31T23:00:00Z"}
+2| {"error":{"code":124,"kind":"timeout","message":"timed out after 20s","hint":"run the same command again with --since 2025-12-31T23:00:00Z to keep waiting"}}
+
+=== TestWaitReviewRequestedSinceEndsWhenAllHaveReviewed
+$ ghm wait review 7 --json --from requested --timeout 10m --since 2025-12-31T23:00:00Z
+exit 0
+1| {"state":"reviewed","reviewers":[{"reviewer":"bob","state":"commented","url":"https://github.com/o/r/pull/7#pullrequestreview-101","submitted_at":"2026-01-01T00:00:25Z"},{"reviewer":"carol","state":"withdrawn","url":null,"submitted_at":null},{"reviewer":"alice","state":"approved","url":"https://github.com/o/r/pull/7#pullrequestreview-100","submitted_at":"2025-12-31T23:30:00Z"}],"number":7,"skipped_teams":[],"elapsed_seconds":30,"since":"2025-12-31T23:00:00Z"}
+
+=== TestWaitReviewRequestedSinceWithNoOneToWaitFor
+$ ghm wait review 7 --json --from requested --timeout 10m --since 2025-12-31T23:00:00Z
+exit 2
+2| {"error":{"code":2,"kind":"no_reviewers","message":"no one is asked to review pull request #7","hint":"pass --from <login> to wait for one person"}}
+
+=== TestWaitReviewRequestedSkipsTeamsWithAWarning
+$ ghm wait review 7 --json --from requested --timeout 10m
+exit 0
+1| {"state":"reviewed","reviewers":[{"reviewer":"alice","state":"approved","url":"https://github.com/o/r/pull/7#pullrequestreview-100","submitted_at":"2026-01-01T00:00:00Z"}],"number":7,"skipped_teams":["o/backend"],"elapsed_seconds":30,"since":"2026-01-01T00:00:00Z"}
+2| warning: not waiting for o/backend, because which member's review to wait for is unknown
+
+=== TestWaitReviewRequestedStopsAtTheFirstRequestForChanges
+$ ghm wait review 7 --json --from requested --timeout 10m
+exit 9
+1| {"state":"changes_requested","reviewers":[{"reviewer":"alice","state":"changes_requested","url":"https://github.com/o/r/pull/7#pullrequestreview-101","submitted_at":"2026-01-01T00:00:00Z"},{"reviewer":"bob","state":"waiting","url":null,"submitted_at":null}],"number":7,"skipped_teams":[],"elapsed_seconds":30,"since":"2026-01-01T00:00:00Z"}
+2| {"error":{"code":9,"kind":"changes_requested","message":"alice requested changes on pull request #7","hint":"see what they ask for with `ghm review comments 7` and at the review's url"}}
+
+=== TestWaitReviewRequestedWaitsForEveryoneAskedAtTheStart
+$ ghm wait review 7 --json --from requested --timeout 10m
+exit 0
+1| {"state":"reviewed","reviewers":[{"reviewer":"alice","state":"approved","url":"https://github.com/o/r/pull/7#pullrequestreview-101","submitted_at":"2026-01-01T00:00:00Z"},{"reviewer":"Copilot","state":"commented","url":"https://github.com/o/r/pull/7#pullrequestreview-103","submitted_at":"2026-01-01T00:00:00Z"}],"number":7,"skipped_teams":[],"elapsed_seconds":100,"since":"2026-01-01T00:00:00Z"}
+
+=== TestWaitReviewRequestedWithNoOneLeft
+$ ghm wait review 7 --json --from requested --timeout 10m
+exit 2
+1| {"state":"withdrawn","reviewers":[{"reviewer":"alice","state":"withdrawn","url":null,"submitted_at":null}],"number":7,"skipped_teams":[],"elapsed_seconds":10,"since":"2026-01-01T00:00:00Z"}
+2| {"error":{"code":2,"kind":"no_reviewers","message":"every request to review pull request #7 was withdrawn","hint":"pass --from <login> to wait for one person"}}
+
+=== TestWaitReviewRequestedWithNoOneToWaitFor/a_team
+$ ghm wait review 7 --json --from requested --timeout 10m
+exit 2
+2| {"error":{"code":2,"kind":"no_reviewers","message":"only teams are asked to review pull request #7 (o/backend), and which member's review to wait for is unknown","hint":"pass --from <login> to wait for one person"}}
+
+=== TestWaitReviewRequestedWithNoOneToWaitFor/all_have_reviewed
+$ ghm wait review 7 --json --from requested --timeout 10m
+exit 2
+2| {"error":{"code":2,"kind":"no_reviewers","message":"no one is asked to review pull request #7","hint":"pass --from <login> to wait for one person"}}
+
+=== TestWaitReviewRequestedWithNoOneToWaitFor/no_request
+$ ghm wait review 7 --json --from requested --timeout 10m
+exit 2
+2| {"error":{"code":2,"kind":"no_reviewers","message":"no one is asked to review pull request #7","hint":"pass --from <login> to wait for one person"}}
+
+=== TestWaitReviewRerunsLoseNoReview/alice-1h30m0s
+$ ghm wait review 7 --json --from alice --timeout 1m
+exit 124
+1| {"state":"waiting","reviewers":[{"reviewer":"alice","state":"waiting","url":null,"submitted_at":null}],"number":7,"skipped_teams":[],"elapsed_seconds":60,"since":"2025-12-31T22:30:00Z"}
+2| {"error":{"code":124,"kind":"timeout","message":"timed out after 1m0s","hint":"run the same command again with --since 2025-12-31T22:30:00Z to keep waiting"}}
+
+$ ghm wait review 7 --json --from alice --timeout 1m --since 2025-12-31T22:30:00Z
+exit 9
+1| {"state":"changes_requested","reviewers":[{"reviewer":"alice","state":"changes_requested","url":"https://github.com/o/r/pull/7#pullrequestreview-101","submitted_at":"2025-12-31T22:31:05Z"}],"number":7,"skipped_teams":[],"elapsed_seconds":0,"since":"2025-12-31T22:30:00Z"}
+2| {"error":{"code":9,"kind":"changes_requested","message":"alice requested changes on pull request #7","hint":"see what they ask for with `ghm review comments 7` and at the review's url"}}
+
+=== TestWaitReviewRerunsLoseNoReview/alice0s
+$ ghm wait review 7 --json --from alice --timeout 1m
+exit 124
+1| {"state":"waiting","reviewers":[{"reviewer":"alice","state":"waiting","url":null,"submitted_at":null}],"number":7,"skipped_teams":[],"elapsed_seconds":60,"since":"2026-01-01T00:00:00Z"}
+2| {"error":{"code":124,"kind":"timeout","message":"timed out after 1m0s","hint":"run the same command again with --since 2026-01-01T00:00:00Z to keep waiting"}}
+
+$ ghm wait review 7 --json --from alice --timeout 1m --since 2026-01-01T00:00:00Z
+exit 9
+1| {"state":"changes_requested","reviewers":[{"reviewer":"alice","state":"changes_requested","url":"https://github.com/o/r/pull/7#pullrequestreview-101","submitted_at":"2026-01-01T00:01:05Z"}],"number":7,"skipped_teams":[],"elapsed_seconds":0,"since":"2026-01-01T00:00:00Z"}
+2| {"error":{"code":9,"kind":"changes_requested","message":"alice requested changes on pull request #7","hint":"see what they ask for with `ghm review comments 7` and at the review's url"}}
+
+=== TestWaitReviewRerunsLoseNoReview/alice1h30m0s
+$ ghm wait review 7 --json --from alice --timeout 1m
+exit 124
+1| {"state":"waiting","reviewers":[{"reviewer":"alice","state":"waiting","url":null,"submitted_at":null}],"number":7,"skipped_teams":[],"elapsed_seconds":60,"since":"2026-01-01T01:30:00Z"}
+2| {"error":{"code":124,"kind":"timeout","message":"timed out after 1m0s","hint":"run the same command again with --since 2026-01-01T01:30:00Z to keep waiting"}}
+
+$ ghm wait review 7 --json --from alice --timeout 1m --since 2026-01-01T01:30:00Z
+exit 9
+1| {"state":"changes_requested","reviewers":[{"reviewer":"alice","state":"changes_requested","url":"https://github.com/o/r/pull/7#pullrequestreview-101","submitted_at":"2026-01-01T01:31:05Z"}],"number":7,"skipped_teams":[],"elapsed_seconds":0,"since":"2026-01-01T01:30:00Z"}
+2| {"error":{"code":9,"kind":"changes_requested","message":"alice requested changes on pull request #7","hint":"see what they ask for with `ghm review comments 7` and at the review's url"}}
+
+=== TestWaitReviewRerunsLoseNoReview/requested-1h30m0s
+$ ghm wait review 7 --json --from requested --timeout 1m
+exit 124
+1| {"state":"waiting","reviewers":[{"reviewer":"bob","state":"waiting","url":null,"submitted_at":null},{"reviewer":"alice","state":"waiting","url":null,"submitted_at":null}],"number":7,"skipped_teams":[],"elapsed_seconds":60,"since":"2025-12-31T22:30:00Z"}
+2| {"error":{"code":124,"kind":"timeout","message":"timed out after 1m0s","hint":"run the same command again with --since 2025-12-31T22:30:00Z to keep waiting"}}
+
+$ ghm wait review 7 --json --from requested --timeout 1m --since 2025-12-31T22:30:00Z
+exit 9
+1| {"state":"changes_requested","reviewers":[{"reviewer":"bob","state":"waiting","url":null,"submitted_at":null},{"reviewer":"alice","state":"changes_requested","url":"https://github.com/o/r/pull/7#pullrequestreview-101","submitted_at":"2025-12-31T22:31:05Z"}],"number":7,"skipped_teams":[],"elapsed_seconds":0,"since":"2025-12-31T22:30:00Z"}
+2| {"error":{"code":9,"kind":"changes_requested","message":"alice requested changes on pull request #7","hint":"see what they ask for with `ghm review comments 7` and at the review's url"}}
+
+=== TestWaitReviewRerunsLoseNoReview/requested0s
+$ ghm wait review 7 --json --from requested --timeout 1m
+exit 124
+1| {"state":"waiting","reviewers":[{"reviewer":"bob","state":"waiting","url":null,"submitted_at":null},{"reviewer":"alice","state":"waiting","url":null,"submitted_at":null}],"number":7,"skipped_teams":[],"elapsed_seconds":60,"since":"2026-01-01T00:00:00Z"}
+2| {"error":{"code":124,"kind":"timeout","message":"timed out after 1m0s","hint":"run the same command again with --since 2026-01-01T00:00:00Z to keep waiting"}}
+
+$ ghm wait review 7 --json --from requested --timeout 1m --since 2026-01-01T00:00:00Z
+exit 9
+1| {"state":"changes_requested","reviewers":[{"reviewer":"bob","state":"waiting","url":null,"submitted_at":null},{"reviewer":"alice","state":"changes_requested","url":"https://github.com/o/r/pull/7#pullrequestreview-101","submitted_at":"2026-01-01T00:01:05Z"}],"number":7,"skipped_teams":[],"elapsed_seconds":0,"since":"2026-01-01T00:00:00Z"}
+2| {"error":{"code":9,"kind":"changes_requested","message":"alice requested changes on pull request #7","hint":"see what they ask for with `ghm review comments 7` and at the review's url"}}
+
+=== TestWaitReviewRerunsLoseNoReview/requested1h30m0s
+$ ghm wait review 7 --json --from requested --timeout 1m
+exit 124
+1| {"state":"waiting","reviewers":[{"reviewer":"bob","state":"waiting","url":null,"submitted_at":null},{"reviewer":"alice","state":"waiting","url":null,"submitted_at":null}],"number":7,"skipped_teams":[],"elapsed_seconds":60,"since":"2026-01-01T01:30:00Z"}
+2| {"error":{"code":124,"kind":"timeout","message":"timed out after 1m0s","hint":"run the same command again with --since 2026-01-01T01:30:00Z to keep waiting"}}
+
+$ ghm wait review 7 --json --from requested --timeout 1m --since 2026-01-01T01:30:00Z
+exit 9
+1| {"state":"changes_requested","reviewers":[{"reviewer":"bob","state":"waiting","url":null,"submitted_at":null},{"reviewer":"alice","state":"changes_requested","url":"https://github.com/o/r/pull/7#pullrequestreview-101","submitted_at":"2026-01-01T01:31:05Z"}],"number":7,"skipped_teams":[],"elapsed_seconds":0,"since":"2026-01-01T01:30:00Z"}
+2| {"error":{"code":9,"kind":"changes_requested","message":"alice requested changes on pull request #7","hint":"see what they ask for with `ghm review comments 7` and at the review's url"}}
+
+=== TestWaitReviewShowsThatAnApprovalWasDismissed
+$ ghm wait review 7 --json --from requested --timeout 10m
+exit 0
+1| {"state":"reviewed","reviewers":[{"reviewer":"alice","state":"dismissed","url":"https://github.com/o/r/pull/7#pullrequestreview-100","submitted_at":"2026-01-01T00:00:00Z"},{"reviewer":"bob","state":"approved","url":"https://github.com/o/r/pull/7#pullrequestreview-101","submitted_at":"2026-01-01T00:00:00Z"}],"number":7,"skipped_teams":[],"elapsed_seconds":30,"since":"2026-01-01T00:00:00Z"}
+
+=== TestWaitReviewSinceIncludesItsSecond/2025-12-31T23:59:29Z
+$ ghm wait review 7 --json --from alice --timeout 20s --since 2025-12-31T23:59:29Z
+exit 0
+1| {"state":"reviewed","reviewers":[{"reviewer":"alice","state":"approved","url":"https://github.com/o/r/pull/7#pullrequestreview-100","submitted_at":"2025-12-31T23:59:30Z"}],"number":7,"skipped_teams":[],"elapsed_seconds":0,"since":"2025-12-31T23:59:29Z"}
+
+=== TestWaitReviewSinceIncludesItsSecond/2025-12-31T23:59:30.9Z
+$ ghm wait review 7 --json --from alice --timeout 20s --since 2025-12-31T23:59:30.9Z
+exit 0
+1| {"state":"reviewed","reviewers":[{"reviewer":"alice","state":"approved","url":"https://github.com/o/r/pull/7#pullrequestreview-100","submitted_at":"2025-12-31T23:59:30Z"}],"number":7,"skipped_teams":[],"elapsed_seconds":0,"since":"2025-12-31T23:59:30Z"}
+
+=== TestWaitReviewSinceIncludesItsSecond/2025-12-31T23:59:30Z
+$ ghm wait review 7 --json --from alice --timeout 20s --since 2025-12-31T23:59:30Z
+exit 0
+1| {"state":"reviewed","reviewers":[{"reviewer":"alice","state":"approved","url":"https://github.com/o/r/pull/7#pullrequestreview-100","submitted_at":"2025-12-31T23:59:30Z"}],"number":7,"skipped_teams":[],"elapsed_seconds":0,"since":"2025-12-31T23:59:30Z"}
+
+=== TestWaitReviewSinceIncludesItsSecond/2025-12-31T23:59:31Z
+$ ghm wait review 7 --json --from alice --timeout 20s --since 2025-12-31T23:59:31Z
+exit 124
+1| {"state":"waiting","reviewers":[{"reviewer":"alice","state":"waiting","url":null,"submitted_at":null}],"number":7,"skipped_teams":[],"elapsed_seconds":20,"since":"2025-12-31T23:59:31Z"}
+2| {"error":{"code":124,"kind":"timeout","message":"timed out after 20s","hint":"run the same command again with --since 2025-12-31T23:59:31Z to keep waiting"}}
+
+=== TestWaitReviewSinceIncludesItsSecond/2026-01-01T08:59:30+09:00
+$ ghm wait review 7 --json --from alice --timeout 20s --since 2026-01-01T08:59:30+09:00
+exit 0
+1| {"state":"reviewed","reviewers":[{"reviewer":"alice","state":"approved","url":"https://github.com/o/r/pull/7#pullrequestreview-100","submitted_at":"2025-12-31T23:59:30Z"}],"number":7,"skipped_teams":[],"elapsed_seconds":0,"since":"2026-01-01T08:59:30+09:00"}
+
+=== TestWaitReviewSinceIsRepeatedAsGiven
+$ ghm wait review 7 --json --from alice --timeout 30s --since 2025-12-31T23:00:00Z
+exit 124
+1| {"state":"waiting","reviewers":[{"reviewer":"alice","state":"waiting","url":null,"submitted_at":null}],"number":7,"skipped_teams":[],"elapsed_seconds":30,"since":"2025-12-31T23:00:00Z"}
+2| {"error":{"code":124,"kind":"timeout","message":"timed out after 30s","hint":"run the same command again with --since 2025-12-31T23:00:00Z to keep waiting"}}
+
+$ ghm wait review 7 --json --from alice --timeout 30s --since 2026-01-01T08:00:00+09:00
+exit 124
+1| {"state":"waiting","reviewers":[{"reviewer":"alice","state":"waiting","url":null,"submitted_at":null}],"number":7,"skipped_teams":[],"elapsed_seconds":30,"since":"2026-01-01T08:00:00+09:00"}
+2| {"error":{"code":124,"kind":"timeout","message":"timed out after 30s","hint":"run the same command again with --since 2026-01-01T08:00:00+09:00 to keep waiting"}}
+
+=== TestWaitReviewSinceMustBeATimeInThePast/0s
+$ ghm wait review 7 --json --from alice --timeout 1m --since 
+exit 2
+2| {"error":{"code":2,"kind":"usage","message":"invalid argument \"\" for \"--since\" flag: invalid time format `` must be one of: `2006-01-02T15:04:05Z07:00`","hint":"see `ghm wait review --help`"}}
+
+=== TestWaitReviewSinceMustBeATimeInThePast/2025-12-310s
+$ ghm wait review 7 --json --from alice --timeout 1m --since 2025-12-31
+exit 2
+2| {"error":{"code":2,"kind":"usage","message":"invalid argument \"2025-12-31\" for \"--since\" flag: invalid time format `2025-12-31` must be one of: `2006-01-02T15:04:05Z07:00`","hint":"see `ghm wait review --help`"}}
+
+=== TestWaitReviewSinceMustBeATimeInThePast/2025-12-31T10:00:000s
+$ ghm wait review 7 --json --from alice --timeout 1m --since 2025-12-31T10:00:00
+exit 2
+2| {"error":{"code":2,"kind":"usage","message":"invalid argument \"2025-12-31T10:00:00\" for \"--since\" flag: invalid time format `2025-12-31T10:00:00` must be one of: `2006-01-02T15:04:05Z07:00`","hint":"see `ghm wait review --help`"}}
+
+=== TestWaitReviewSinceMustBeATimeInThePast/2025-12-31T23:30:00Z-1h0m0s
+$ ghm wait review 7 --json --from alice --timeout 1m --since 2025-12-31T23:30:00Z
+exit 2
+2| {"error":{"code":2,"kind":"usage","message":"--since 2025-12-31T23:30:00Z is in the future","hint":"use a time up to 2025-12-31T23:00:00Z, which it is now on GitHub's clock"}}
+
+=== TestWaitReviewSinceMustBeATimeInThePast/2026-01-01T00:00:00Z0s
+$ ghm wait review 7 --json --from alice --timeout 1m --since 2026-01-01T00:00:00Z
+exit 0
+1| {"state":"reviewed","reviewers":[{"reviewer":"alice","state":"approved","url":"https://github.com/o/r/pull/7#pullrequestreview-100","submitted_at":"2026-01-01T00:00:00Z"}],"number":7,"skipped_teams":[],"elapsed_seconds":0,"since":"2026-01-01T00:00:00Z"}
+
+=== TestWaitReviewSinceMustBeATimeInThePast/2026-01-01T00:00:01Z0s
+$ ghm wait review 7 --json --from alice --timeout 1m --since 2026-01-01T00:00:01Z
+exit 2
+2| {"error":{"code":2,"kind":"usage","message":"--since 2026-01-01T00:00:01Z is in the future","hint":"use a time up to 2026-01-01T00:00:00Z, which it is now on GitHub's clock"}}
+
+=== TestWaitReviewSinceMustBeATimeInThePast/2026-01-01T00:30:00Z1h0m0s
+$ ghm wait review 7 --json --from alice --timeout 1m --since 2026-01-01T00:30:00Z
+exit 0
+1| {"state":"reviewed","reviewers":[{"reviewer":"alice","state":"approved","url":"https://github.com/o/r/pull/7#pullrequestreview-100","submitted_at":"2026-01-01T01:00:00Z"}],"number":7,"skipped_teams":[],"elapsed_seconds":0,"since":"2026-01-01T00:30:00Z"}
+
+=== TestWaitReviewSinceMustBeATimeInThePast/yesterday0s
+$ ghm wait review 7 --json --from alice --timeout 1m --since yesterday
+exit 2
+2| {"error":{"code":2,"kind":"usage","message":"invalid argument \"yesterday\" for \"--since\" flag: invalid time format `yesterday` must be one of: `2006-01-02T15:04:05Z07:00`","hint":"see `ghm wait review --help`"}}
+
+=== TestWaitReviewStopsAtOnceWhenNobodyHasTheName/a_team
+$ ghm wait review 7 --json --from o/backend --timeout 10m
+exit 5
+2| {"error":{"code":5,"kind":"not_found","message":"GitHub has no user or bot named o/backend","hint":"use a login, such as octocat or dependabot[bot], copilot, an alias from review_bots in the config, or requested"}}
+
+=== TestWaitReviewStopsAtOnceWhenNobodyHasTheName/an_alias_of_no_one
+$ ghm wait review 7 --json --from robot --timeout 10m
+exit 5
+2| {"error":{"code":5,"kind":"not_found","message":"GitHub has no user or bot named nobody","hint":"use a login, such as octocat or dependabot[bot], copilot, an alias from review_bots in the config, or requested"}}
+
+=== TestWaitReviewStopsAtOnceWhenNobodyHasTheName/an_organization
+$ ghm wait review 7 --json --from acme --timeout 10m
+exit 5
+2| {"error":{"code":5,"kind":"not_found","message":"GitHub has no user or bot named acme","hint":"use a login, such as octocat or dependabot[bot], copilot, an alias from review_bots in the config, or requested"}}
+
+=== TestWaitReviewStopsAtOnceWhenNobodyHasTheName/no_such_user
+$ ghm wait review 7 --json --from nobody --timeout 10m
+exit 5
+2| {"error":{"code":5,"kind":"not_found","message":"GitHub has no user or bot named nobody","hint":"use a login, such as octocat or dependabot[bot], copilot, an alias from review_bots in the config, or requested"}}
+
+=== TestWaitReviewTakesSinceWhenGitHubDoesNotTellTheTime
+$ ghm wait review 7 --json --from alice --timeout 1m --since 2025-12-31T23:00:00Z
+exit 0
+1| {"state":"reviewed","reviewers":[{"reviewer":"alice","state":"approved","url":null,"submitted_at":"2025-12-31T23:30:00Z"}],"number":7,"skipped_teams":[],"elapsed_seconds":0,"since":"2025-12-31T23:00:00Z"}
+
+=== TestWaitReviewTellsNewReviewsWithoutAClock
+$ ghm wait review 7 --json --from alice --timeout 10m
+exit 0
+1| {"state":"reviewed","reviewers":[{"reviewer":"alice","state":"approved","url":"https://github.com/o/r/pull/7#pullrequestreview-6","submitted_at":"2020-01-01T00:00:00Z"}],"number":7,"skipped_teams":[],"elapsed_seconds":30,"since":"2026-01-01T00:00:00Z"}
+
+=== TestWaitReviewTimeoutBeforeGitHubAnswers
+$ ghm wait review 7 --json --from requested --timeout 20s
+exit 124
+1| {"state":"waiting","reviewers":[],"number":7,"skipped_teams":[],"elapsed_seconds":20,"since":"<now>"}
+2| {"error":{"code":124,"kind":"timeout","message":"timed out after 20s: GET http://127.0.0.1:0/repos/o/r/pulls/7/reviews: 503  []","hint":"run the same command again with --since <now> to keep waiting"}}
+
+=== TestWaitReviewWarnsOfAnUnknownLoginInAnAlias
+$ ghm wait review 7 --json --from robot --timeout 10m
+exit 0
+1| {"state":"reviewed","reviewers":[{"reviewer":"robot","state":"commented","url":"https://github.com/o/r/pull/7#pullrequestreview-100","submitted_at":"2026-01-01T00:00:00Z"}],"number":7,"skipped_teams":[],"elapsed_seconds":10,"since":"2026-01-01T00:00:00Z"}
+2| warning: GitHub has no user or bot named Robot, which review_bots lists for robot
+
+=== TestWaitReviewWithNoAnswerHasNoSince
+$ ghm wait review 7 --json --from alice --timeout 20s
+exit 124
+1| {"state":"waiting","reviewers":[],"number":7,"skipped_teams":[],"elapsed_seconds":20,"since":null}
+2| {"error":{"code":124,"kind":"timeout","message":"timed out after 20s: Get \"http://127.0.0.1:0/repos/o/r/pulls/7/reviews\": EOF","hint":"run the same command again to keep waiting"}}

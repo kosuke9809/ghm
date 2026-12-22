@@ -259,10 +259,11 @@ func (w *headWatch) branchMoved(ctx context.Context) (bool, error) {
 	return ref.GetObject().GetSHA() != w.head, nil
 }
 
-// progress tells a person at a terminal that the state changed.
+// progress tells a person at a terminal without a waitScreen that the state
+// changed.
 func (w *headWatch) progress(state string) {
 	now := fmt.Sprintf("%.7s %s", w.head, state)
-	if !w.io.ErrTerminal || now == w.shown {
+	if !w.io.ErrTerminal || w.io.ErrSize != nil || now == w.shown {
 		return
 	}
 	w.shown = now

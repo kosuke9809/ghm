@@ -70,7 +70,7 @@ func Run(ctx context.Context, io output.IO, args []string, cfg Config) output.Ex
 		cfg.Clock = systemClock{}
 	}
 	io.Now = cfg.Clock.Now
-	a := &app{io: io, cfg: cfg}
+	a := &app{io: io.Guard(), cfg: cfg}
 	return a.execute(ctx, newRoot(a), args)
 }
 

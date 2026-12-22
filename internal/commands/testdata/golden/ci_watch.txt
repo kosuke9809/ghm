@@ -1,0 +1,147 @@
+=== TestCIWatchAwayFromATerminalWritesOnlyChanges
+$ ghm ci watch 7
+exit 8
+1| NAME  BUCKET  WORKFLOW  LINK
+1| fast  fail    CI        https://ci.example/fast
+1| slow  pass    CI        https://ci.example/slow
+2| 2222222 pending CI / fast
+2| 2222222 pending CI / slow
+2| 2222222 fail CI / fast
+2| 2222222 pass CI / slow
+2| 1 of 2 checks failed
+
+$ ghm ci watch 7 --json name,bucket
+exit 8
+1| [{"name":"fast","bucket":"fail"},{"name":"slow","bucket":"pass"}]
+2| {"error":{"code":8,"kind":"ci_failed","message":"1 of 2 checks failed","hint":""}}
+
+=== TestCIWatchEndsOnlyWhenNoMoreChecksAreDue/a_check_appears_after_the_first_has_failed
+$ ghm ci watch 7
+exit 8
+1| NAME  BUCKET  WORKFLOW  LINK
+1| fast  fail    CI        https://ci.example/fast
+1| slow  pass    CI        https://ci.example/slow
+2| 2222222 fail CI / fast
+2| 2222222 pending CI / slow
+2| 2222222 pass CI / slow
+2| 1 of 2 checks failed
+
+=== TestCIWatchEndsOnlyWhenNoMoreChecksAreDue/a_check_appears_after_the_first_has_passed
+$ ghm ci watch 7
+exit 8
+1| NAME  BUCKET  WORKFLOW  LINK
+1| fast  pass    CI        https://ci.example/fast
+1| slow  fail    CI        https://ci.example/slow
+2| 2222222 pass CI / fast
+2| 2222222 pending CI / slow
+2| 2222222 fail CI / slow
+2| 1 of 2 checks failed
+
+=== TestCIWatchEndsOnlyWhenNoMoreChecksAreDue/a_conflict
+$ ghm ci watch 7
+exit 9
+1| NAME  BUCKET  WORKFLOW  LINK
+2| pull request #7 has conflicts with main, and GitHub starts no CI until they are resolved
+2| hint: merge main into the branch, resolve the conflicts and push, then run the same command again
+
+=== TestCIWatchEndsOnlyWhenNoMoreChecksAreDue/a_job_waits_for_another
+$ ghm ci watch 7
+exit 0
+1| NAME    BUCKET  WORKFLOW  LINK
+1| build   pass    CI        https://ci.example/build
+1| deploy  pass    CI        https://ci.example/deploy
+2| 2222222 pass CI / build
+2| 2222222 pass CI / deploy
+
+=== TestCIWatchEndsOnlyWhenNoMoreChecksAreDue/a_push_while_watching
+$ ghm ci watch 7
+exit 0
+1| NAME  BUCKET  WORKFLOW  LINK
+1| a     pass    CI        https://ci.example/a
+2| 1111111 pending CI / a
+2| 2222222 pending CI / a
+2| 2222222 pass CI / a
+
+=== TestCIWatchEndsOnlyWhenNoMoreChecksAreDue/an_old_pull_request
+$ ghm ci watch 7
+exit 0
+1| NAME  BUCKET  WORKFLOW  LINK
+1| a     pass    CI        https://ci.example/a
+2| 2222222 pass CI / a
+
+=== TestCIWatchEndsOnlyWhenNoMoreChecksAreDue/there_are_none
+$ ghm ci watch 7
+exit 0
+1| NAME  BUCKET  WORKFLOW  LINK
+
+=== TestCIWatchFailFastDoesNotJudgeTheCommitBeforeAPush
+$ ghm ci watch 7 --fail-fast --interval 3
+exit 0
+1| NAME  BUCKET  WORKFLOW  LINK
+1| a     pass    CI        https://ci.example/a
+2| 1111111 fail CI / a
+2| 2222222 pass CI / a
+
+=== TestCIWatchGoesOnUntilEveryCheckHasFinished/ci_watch_7
+$ ghm ci watch 7
+exit 8
+1| NAME  BUCKET  WORKFLOW  LINK
+1| fast  fail    CI        https://ci.example/fast
+1| slow  pass    CI        https://ci.example/slow
+2| 2222222 pending CI / fast
+2| 2222222 pending CI / slow
+2| 2222222 fail CI / fast
+2| 2222222 pass CI / slow
+2| 1 of 2 checks failed
+
+=== TestCIWatchGoesOnUntilEveryCheckHasFinished/ci_watch_7_--fail-fast
+$ ghm ci watch 7 --fail-fast
+exit 8
+1| NAME  BUCKET   WORKFLOW  LINK
+1| fast  fail     CI        https://ci.example/fast
+1| slow  pending  CI        https://ci.example/slow
+2| 2222222 pending CI / fast
+2| 2222222 pending CI / slow
+2| 2222222 fail CI / fast
+2| 1 of 2 checks failed
+
+=== TestCIWatchNamesACheckOnceThoughItsRunComesLate
+$ ghm ci watch 7
+exit 0
+1| NAME  BUCKET  WORKFLOW  LINK
+1| a     pass    CI        https://ci.example/a
+2| 2222222 pending a
+2| 2222222 pass CI / a
+
+=== TestCIWatchPutsUpWithAnOutage/a_long_one
+$ ghm ci watch 7
+exit 1
+2| 2222222 pending CI / a
+2| GET http://127.0.0.1:0/repos/o/r/pulls/7: 502  []; trying again
+2| GET http://127.0.0.1:0/repos/o/r/pulls/7: 502  []
+
+=== TestCIWatchPutsUpWithAnOutage/a_short_one
+$ ghm ci watch 7
+exit 0
+1| NAME  BUCKET  WORKFLOW  LINK
+1| a     pass    CI        https://ci.example/a
+2| 2222222 pending CI / a
+2| GET http://127.0.0.1:0/repos/o/r/pulls/7: 502  []; trying again
+2| 2222222 pass CI / a
+
+=== TestCIWatchRequiredShowsOnlyRequiredChecks
+$ ghm ci watch 7 --required --json name
+exit 8
+1| [{"name":"fast"}]
+2| {"error":{"code":8,"kind":"ci_failed","message":"1 of 1 checks failed","hint":""}}
+
+=== TestWatchFieldsAreThoseOfCIStatus
+$ ghm ci watch 7 --json --jq .[0]|keys
+exit 0
+1| ["bucket","completedAt","description","event","link","name","startedAt","state","workflow"]
+
+=== TestWatchRejectsFlagsThatMakeNoSense
+$ ghm ci watch 7 --interval 0
+exit 2
+2| invalid --interval 0
+2| hint: use a number of seconds of 1 or more
