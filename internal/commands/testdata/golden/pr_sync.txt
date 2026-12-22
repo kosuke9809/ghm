@@ -1,0 +1,488 @@
+=== TestPRSyncDryRunInTheMiddleOfAMerge
+$ ghm pr sync --dry-run --json
+exit 7
+2| {"error":{"code":7,"kind":"conflict","message":"merging main into feat/x stopped; resolve the conflicts in a.txt","hint":"edit the files, `git add` them, and run the same command again, with --push to push; or undo it with `git merge --abort`","baseRefName":"main","branch":"feat/x","files":["a.txt"],"number":7,"operation":"merge"}}
+
+$ ghm pr sync --json
+exit 7
+2| {"error":{"code":7,"kind":"conflict","message":"merging main into feat/x stopped; resolve the conflicts in a.txt","hint":"edit the files, `git add` them, and run the same command again, with --push to push; or undo it with `git merge --abort`","baseRefName":"main","branch":"feat/x","files":["a.txt"],"number":7,"operation":"merge"}}
+
+$ ghm pr sync --push --dry-run
+exit 0
+1| git fetch --quiet --no-tags origin +refs/heads/main:refs/remotes/origin/main
+1| git commit --no-edit --cleanup=strip
+1| git push --quiet origin refs/heads/feat/x:refs/heads/feat/x
+
+=== TestPRSyncDryRunIsWhatRuns/merge
+$ ghm pr sync --dry-run
+exit 0
+1| git fetch --quiet --no-tags origin +refs/heads/main:refs/remotes/origin/main
+1| git merge --ff --commit --no-squash --no-autostash -m 'Merge branch '\''main'\'' into feat/x' 5ac020a56ed504994c53bf3b9eaf451a5c20ac06
+
+$ ghm pr sync --dry-run --json
+exit 0
+1| {"operations":[{"command":["git","fetch","--quiet","--no-tags","origin","+refs/heads/main:refs/remotes/origin/main"]},{"command":["git","merge","--ff","--commit","--no-squash","--no-autostash","-m","Merge branch 'main' into feat/x","5ac020a56ed504994c53bf3b9eaf451a5c20ac06"]}]}
+
+$ ghm pr sync --json
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/pull/7","branch":"feat/x","action":"unchanged","baseRefName":"main","baseRefOid":"5ac020a56ed504994c53bf3b9eaf451a5c20ac06","headRefOid":"0920a2c33c4c6bf5a71571352ce66df0a7ee59c3","previousOid":"","pushed":false}
+
+=== TestPRSyncDryRunIsWhatRuns/merge_and_push
+$ ghm pr sync --push --dry-run
+exit 0
+1| git fetch --quiet --no-tags origin +refs/heads/main:refs/remotes/origin/main
+1| git merge --ff --commit --no-squash --no-autostash -m 'Merge branch '\''main'\'' into feat/x' 5ac020a56ed504994c53bf3b9eaf451a5c20ac06
+1| git push --quiet origin refs/heads/feat/x:refs/heads/feat/x
+
+$ ghm pr sync --push --dry-run --json
+exit 0
+1| {"operations":[{"command":["git","fetch","--quiet","--no-tags","origin","+refs/heads/main:refs/remotes/origin/main"]},{"command":["git","merge","--ff","--commit","--no-squash","--no-autostash","-m","Merge branch 'main' into feat/x","5ac020a56ed504994c53bf3b9eaf451a5c20ac06"]},{"command":["git","push","--quiet","origin","refs/heads/feat/x:refs/heads/feat/x"]}]}
+
+$ ghm pr sync --push --json
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/pull/7","branch":"feat/x","action":"unchanged","baseRefName":"main","baseRefOid":"5ac020a56ed504994c53bf3b9eaf451a5c20ac06","headRefOid":"0920a2c33c4c6bf5a71571352ce66df0a7ee59c3","previousOid":"","pushed":false}
+
+=== TestPRSyncDryRunIsWhatRuns/rebase_and_push
+$ ghm pr sync --rebase --push --dry-run
+exit 0
+1| git fetch --quiet --no-tags origin +refs/heads/main:refs/remotes/origin/main
+1| git -c rebase.updateRefs=false rebase --merge --no-autostash 5ac020a56ed504994c53bf3b9eaf451a5c20ac06
+1| git push --quiet --force-with-lease=refs/heads/feat/x:f345f17b174164bdc991b112e2443211a35c4993 origin refs/heads/feat/x:refs/heads/feat/x
+
+$ ghm pr sync --rebase --push --dry-run --json
+exit 0
+1| {"operations":[{"command":["git","fetch","--quiet","--no-tags","origin","+refs/heads/main:refs/remotes/origin/main"]},{"command":["git","-c","rebase.updateRefs=false","rebase","--merge","--no-autostash","5ac020a56ed504994c53bf3b9eaf451a5c20ac06"]},{"command":["git","push","--quiet","--force-with-lease=refs/heads/feat/x:f345f17b174164bdc991b112e2443211a35c4993","origin","refs/heads/feat/x:refs/heads/feat/x"]}]}
+
+$ ghm pr sync --rebase --push --json
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/pull/7","branch":"feat/x","action":"unchanged","baseRefName":"main","baseRefOid":"5ac020a56ed504994c53bf3b9eaf451a5c20ac06","headRefOid":"0aa5745273f09cc3470362df68562364bb0db9cc","previousOid":"","pushed":false}
+
+=== TestPRSyncForcesOnlyOverTheCommitItSaw
+$ ghm pr sync --rebase --push --json
+exit 9
+2| {"error":{"code":9,"kind":"push_failed","message":"To github.com:o/r.git\n ! [rejected]        feat/x -> feat/x (stale info)\nerror: failed to push some refs to 'github.com:o/r.git'","hint":"feat/x has all of main locally, but is not pushed; run the same command again once that is solved"}}
+
+=== TestPRSyncKeepsUncommittedChangesThatAreNotInTheWay
+$ ghm pr sync --push --json
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/pull/7","branch":"feat/x","action":"merged","baseRefName":"main","baseRefOid":"5ac020a56ed504994c53bf3b9eaf451a5c20ac06","headRefOid":"0920a2c33c4c6bf5a71571352ce66df0a7ee59c3","previousOid":"f345f17b174164bdc991b112e2443211a35c4993","pushed":true}
+
+=== TestPRSyncLeavesOtherBranchesAlone
+$ ghm pr sync --rebase --json
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/pull/7","branch":"feat/x","action":"rebased","baseRefName":"main","baseRefOid":"5ac020a56ed504994c53bf3b9eaf451a5c20ac06","headRefOid":"0aa5745273f09cc3470362df68562364bb0db9cc","previousOid":"f345f17b174164bdc991b112e2443211a35c4993","pushed":false}
+
+=== TestPRSyncOfAForkPullsFromTheBaseAndPushesToTheFork/origin_is_alice
+$ ghm pr sync --push --json
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/pull/7","branch":"feat/x","action":"merged","baseRefName":"main","baseRefOid":"5ac020a56ed504994c53bf3b9eaf451a5c20ac06","headRefOid":"0920a2c33c4c6bf5a71571352ce66df0a7ee59c3","previousOid":"f345f17b174164bdc991b112e2443211a35c4993","pushed":true}
+
+=== TestPRSyncOfAForkPullsFromTheBaseAndPushesToTheFork/origin_is_o
+$ ghm pr sync --push --json
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/pull/7","branch":"feat/x","action":"merged","baseRefName":"main","baseRefOid":"5ac020a56ed504994c53bf3b9eaf451a5c20ac06","headRefOid":"0920a2c33c4c6bf5a71571352ce66df0a7ee59c3","previousOid":"f345f17b174164bdc991b112e2443211a35c4993","pushed":true}
+
+=== TestPRSyncOnNoBranch
+$ ghm pr sync --json
+exit 2
+2| {"error":{"code":2,"kind":"detached_head","message":"HEAD is detached, so there is no current branch","hint":"check out the pull request's branch, such as with `ghm pr checkout <number>`"}}
+
+=== TestPRSyncPushesAfterSeveralRebases
+$ ghm pr sync --rebase --json
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/pull/7","branch":"feat/x","action":"rebased","baseRefName":"main","baseRefOid":"1ab3e04e45ef1ee4c1b56b3ad0eb139a9e9856e6","headRefOid":"5c20fe728ae38666ad86b14dae0147f05653e5fa","previousOid":"cb4490307d051bfac2083ba02eb7dba1b97fc145","pushed":false}
+
+$ ghm pr sync --rebase --json
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/pull/7","branch":"feat/x","action":"rebased","baseRefName":"main","baseRefOid":"53097b65418ae72b973e590d38b3f45220a52762","headRefOid":"cb4490307d051bfac2083ba02eb7dba1b97fc145","previousOid":"f345f17b174164bdc991b112e2443211a35c4993","pushed":false}
+
+$ ghm pr sync --rebase --push --json
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/pull/7","branch":"feat/x","action":"unchanged","baseRefName":"main","baseRefOid":"1ab3e04e45ef1ee4c1b56b3ad0eb139a9e9856e6","headRefOid":"5c20fe728ae38666ad86b14dae0147f05653e5fa","previousOid":"","pushed":true}
+
+=== TestPRSyncPushesTwiceInARow/--rebase
+$ ghm pr sync --rebase --push --json
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/pull/7","branch":"feat/x","action":"rebased","baseRefName":"main","baseRefOid":"1ab3e04e45ef1ee4c1b56b3ad0eb139a9e9856e6","headRefOid":"5c20fe728ae38666ad86b14dae0147f05653e5fa","previousOid":"cb4490307d051bfac2083ba02eb7dba1b97fc145","pushed":true}
+
+$ ghm pr sync --rebase --push --json
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/pull/7","branch":"feat/x","action":"rebased","baseRefName":"main","baseRefOid":"53097b65418ae72b973e590d38b3f45220a52762","headRefOid":"cb4490307d051bfac2083ba02eb7dba1b97fc145","previousOid":"f345f17b174164bdc991b112e2443211a35c4993","pushed":true}
+
+=== TestPRSyncPushesTwiceInARow/--rebase=false
+$ ghm pr sync --rebase=false --push --json
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/pull/7","branch":"feat/x","action":"merged","baseRefName":"main","baseRefOid":"1ab3e04e45ef1ee4c1b56b3ad0eb139a9e9856e6","headRefOid":"246b3fe58d1ce89fb2eaa0f270ea096bb3403a57","previousOid":"bdcd481cabb1114935d26949f0961228d92bfbda","pushed":true}
+
+$ ghm pr sync --rebase=false --push --json
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/pull/7","branch":"feat/x","action":"merged","baseRefName":"main","baseRefOid":"53097b65418ae72b973e590d38b3f45220a52762","headRefOid":"bdcd481cabb1114935d26949f0961228d92bfbda","previousOid":"f345f17b174164bdc991b112e2443211a35c4993","pushed":true}
+
+=== TestPRSyncRefusesAndChangesNothing/branch_in_two_worktrees[--rebase]
+$ ghm pr sync --rebase --json
+exit 9
+2| {"error":{"code":9,"kind":"checked_out_elsewhere","message":"branch \"feat/x\" is checked out in more than one worktree, so moving it would change the files of another","hint":"switch the other worktree to another branch; `git worktree list` shows them","branch":"feat/x"}}
+
+=== TestPRSyncRefusesAndChangesNothing/branch_in_two_worktrees[]
+$ ghm pr sync --json
+exit 9
+2| {"error":{"code":9,"kind":"checked_out_elsewhere","message":"branch \"feat/x\" is checked out in more than one worktree, so moving it would change the files of another","hint":"switch the other worktree to another branch; `git worktree list` shows them","branch":"feat/x"}}
+
+=== TestPRSyncRefusesAndChangesNothing/change_to_another_file,_for_a_rebase[--rebase]
+$ ghm pr sync --rebase --json
+exit 9
+2| {"error":{"code":9,"kind":"sync_refused","message":"error: cannot rebase: You have unstaged changes.\nerror: Please commit or stash them.","hint":"commit or stash what is in the way, and run the same command again"}}
+
+=== TestPRSyncRefusesAndChangesNothing/cherry-pick_in_progress,_between_two_commits[--rebase]
+$ ghm pr sync --rebase --json
+exit 9
+2| {"error":{"code":9,"kind":"operation_in_progress","message":"a cherry-pick that pr sync did not start is in progress here","hint":"finish it, or undo it with `git cherry-pick --abort`, and run the same command again","operation":"cherry-pick"}}
+
+=== TestPRSyncRefusesAndChangesNothing/cherry-pick_in_progress,_between_two_commits[]
+$ ghm pr sync --json
+exit 9
+2| {"error":{"code":9,"kind":"operation_in_progress","message":"a cherry-pick that pr sync did not start is in progress here","hint":"finish it, or undo it with `git cherry-pick --abort`, and run the same command again","operation":"cherry-pick"}}
+
+=== TestPRSyncRefusesAndChangesNothing/cherry-pick_in_progress[--rebase]
+$ ghm pr sync --rebase --json
+exit 9
+2| {"error":{"code":9,"kind":"operation_in_progress","message":"a cherry-pick that pr sync did not start is in progress here","hint":"finish it, or undo it with `git cherry-pick --abort`, and run the same command again","operation":"cherry-pick"}}
+
+=== TestPRSyncRefusesAndChangesNothing/cherry-pick_in_progress[]
+$ ghm pr sync --json
+exit 9
+2| {"error":{"code":9,"kind":"operation_in_progress","message":"a cherry-pick that pr sync did not start is in progress here","hint":"finish it, or undo it with `git cherry-pick --abort`, and run the same command again","operation":"cherry-pick"}}
+
+=== TestPRSyncRefusesAndChangesNothing/closed_pull_request[--rebase]
+$ ghm pr sync --rebase --json
+exit 9
+2| {"error":{"code":9,"kind":"not_open","message":"pull request #7 for feat/x is merged","hint":"open a new pull request for the branch, or take the base branch in with git","number":7,"state":"MERGED"}}
+
+=== TestPRSyncRefusesAndChangesNothing/closed_pull_request[]
+$ ghm pr sync --json
+exit 9
+2| {"error":{"code":9,"kind":"not_open","message":"pull request #7 for feat/x is merged","hint":"open a new pull request for the branch, or take the base branch in with git","number":7,"state":"MERGED"}}
+
+=== TestPRSyncRefusesAndChangesNothing/commits_amended,_then_a_plain_push[--push]
+$ ghm pr sync --push --json
+exit 9
+2| {"error":{"code":9,"kind":"rewritten","message":"your branch feat/x no longer has the commits that pull request #7 has, so only a forced push can send it","hint":"if you rebased or amended them, pass --rebase to push with --force-with-lease","branch":"feat/x","headRefOid":"f345f17b174164bdc991b112e2443211a35c4993","number":7}}
+
+=== TestPRSyncRefusesAndChangesNothing/ignored_file_in_a_directory_where_main_has_a_file[--rebase]
+$ ghm pr sync --rebase --json
+exit 9
+2| {"error":{"code":9,"kind":"files_in_the_way","message":"git does not track these files here, and main would overwrite them: dir/.env","hint":"nothing was changed; move them away, and run the same command again","files":["dir/.env"]}}
+
+=== TestPRSyncRefusesAndChangesNothing/ignored_file_in_a_directory_where_main_has_a_file[]
+$ ghm pr sync --json
+exit 9
+2| {"error":{"code":9,"kind":"files_in_the_way","message":"git does not track these files here, and main would overwrite them: dir/.env","hint":"nothing was changed; move them away, and run the same command again","files":["dir/.env"]}}
+
+=== TestPRSyncRefusesAndChangesNothing/ignored_file_that_an_earlier_commit_of_the_branch_had[--rebase]
+$ ghm pr sync --rebase --json
+exit 9
+2| {"error":{"code":9,"kind":"files_in_the_way","message":"git does not track these files here, and main would overwrite them: .env","hint":"nothing was changed; move them away, and run the same command again","files":[".env"]}}
+
+=== TestPRSyncRefusesAndChangesNothing/ignored_file_that_main_adds[--rebase]
+$ ghm pr sync --rebase --json
+exit 9
+2| {"error":{"code":9,"kind":"files_in_the_way","message":"git does not track these files here, and main would overwrite them: .env","hint":"nothing was changed; move them away, and run the same command again","files":[".env"]}}
+
+=== TestPRSyncRefusesAndChangesNothing/ignored_file_that_main_adds[]
+$ ghm pr sync --json
+exit 9
+2| {"error":{"code":9,"kind":"files_in_the_way","message":"git does not track these files here, and main would overwrite them: .env","hint":"nothing was changed; move them away, and run the same command again","files":[".env"]}}
+
+=== TestPRSyncRefusesAndChangesNothing/ignored_file_that_the_branch_stopped_tracking_and_main_has[--rebase]
+$ ghm pr sync --rebase --json
+exit 9
+2| {"error":{"code":9,"kind":"files_in_the_way","message":"git does not track these files here, and main would overwrite them: .env","hint":"nothing was changed; move them away, and run the same command again","files":[".env"]}}
+
+=== TestPRSyncRefusesAndChangesNothing/ignored_file_where_main_has_a_directory[--rebase]
+$ ghm pr sync --rebase --json
+exit 9
+2| {"error":{"code":9,"kind":"files_in_the_way","message":"git does not track these files here, and main would overwrite them: .env","hint":"nothing was changed; move them away, and run the same command again","files":[".env"]}}
+
+=== TestPRSyncRefusesAndChangesNothing/ignored_file_where_main_has_a_directory[]
+$ ghm pr sync --json
+exit 9
+2| {"error":{"code":9,"kind":"files_in_the_way","message":"git does not track these files here, and main would overwrite them: .env","hint":"nothing was changed; move them away, and run the same command again","files":[".env"]}}
+
+=== TestPRSyncRefusesAndChangesNothing/merge_of_another_branch,_resolved[--rebase]
+$ ghm pr sync --rebase --json
+exit 9
+2| {"error":{"code":9,"kind":"operation_in_progress","message":"a merge of something other than main is in progress here","hint":"finish it, or undo it with `git merge --abort`, and run the same command again","operation":"merge"}}
+
+=== TestPRSyncRefusesAndChangesNothing/merge_of_another_branch,_resolved[]
+$ ghm pr sync --json
+exit 9
+2| {"error":{"code":9,"kind":"operation_in_progress","message":"a merge of something other than main is in progress here","hint":"finish it, or undo it with `git merge --abort`, and run the same command again","operation":"merge"}}
+
+=== TestPRSyncRefusesAndChangesNothing/pull_request_in_a_stack[--rebase]
+$ ghm pr sync --rebase --json
+exit 9
+2| {"error":{"code":9,"kind":"in_stack","message":"pull request #7 is in GitHub stack #3, whose branches have to move together","hint":"ghm cannot sync a stack yet. On the stack's top branch, run `git fetch origin` and `git rebase --update-refs origin/main`, then push each of its branches with --force-with-lease; or use `gh stack sync`","number":7,"stack":3}}
+
+=== TestPRSyncRefusesAndChangesNothing/pull_request_in_a_stack[]
+$ ghm pr sync --json
+exit 9
+2| {"error":{"code":9,"kind":"in_stack","message":"pull request #7 is in GitHub stack #3, whose branches have to move together","hint":"ghm cannot sync a stack yet. On the stack's top branch, run `git fetch origin` and `git rebase --update-refs origin/main`, then push each of its branches with --force-with-lease; or use `gh stack sync`","number":7,"stack":3}}
+
+=== TestPRSyncRefusesAndChangesNothing/pull_request_with_commits_from_someone_else,_which_git_fetched[--rebase]
+$ ghm pr sync --rebase --json
+exit 9
+2| {"error":{"code":9,"kind":"behind","message":"pull request #7, from o:feat/x, has commits that your branch feat/x lacks","hint":"run `git pull origin feat/x` first, unless that is another branch of the same name","branch":"feat/x","headRefOid":"a79bdd730e2e7588dfca205717b1d5dfb2d9dbf3","number":7}}
+
+=== TestPRSyncRefusesAndChangesNothing/pull_request_with_commits_from_someone_else,_which_git_fetched[]
+$ ghm pr sync --json
+exit 9
+2| {"error":{"code":9,"kind":"behind","message":"pull request #7, from o:feat/x, has commits that your branch feat/x lacks","hint":"run `git pull origin feat/x` first, unless that is another branch of the same name","branch":"feat/x","headRefOid":"a79bdd730e2e7588dfca205717b1d5dfb2d9dbf3","number":7}}
+
+=== TestPRSyncRefusesAndChangesNothing/pull_request_with_commits_from_someone_else[--rebase]
+$ ghm pr sync --rebase --json
+exit 9
+2| {"error":{"code":9,"kind":"behind","message":"pull request #7, from o:feat/x, has commits that your branch feat/x lacks","hint":"run `git pull origin feat/x` first, unless that is another branch of the same name","branch":"feat/x","headRefOid":"a79bdd730e2e7588dfca205717b1d5dfb2d9dbf3","number":7}}
+
+=== TestPRSyncRefusesAndChangesNothing/pull_request_with_commits_from_someone_else[]
+$ ghm pr sync --json
+exit 9
+2| {"error":{"code":9,"kind":"behind","message":"pull request #7, from o:feat/x, has commits that your branch feat/x lacks","hint":"run `git pull origin feat/x` first, unless that is another branch of the same name","branch":"feat/x","headRefOid":"a79bdd730e2e7588dfca205717b1d5dfb2d9dbf3","number":7}}
+
+=== TestPRSyncRefusesAndChangesNothing/rebase_that_the_user_stopped_for_an_edit[--rebase]
+$ ghm pr sync --rebase --json
+exit 9
+2| {"error":{"code":9,"kind":"operation_in_progress","message":"a rebase that pr sync did not start is in progress here","hint":"finish it, or undo it with `git rebase --abort`, and run the same command again","operation":"rebase"}}
+
+=== TestPRSyncRefusesAndChangesNothing/rebase_that_the_user_stopped_for_an_edit[]
+$ ghm pr sync --json
+exit 9
+2| {"error":{"code":9,"kind":"operation_in_progress","message":"a rebase that pr sync did not start is in progress here","hint":"finish it, or undo it with `git rebase --abort`, and run the same command again","operation":"rebase"}}
+
+=== TestPRSyncRefusesAndChangesNothing/staged_change_to_a_file_that_main_changed[--rebase]
+$ ghm pr sync --rebase --json
+exit 9
+2| {"error":{"code":9,"kind":"sync_refused","message":"error: cannot rebase: Your index contains uncommitted changes.\nerror: Please commit or stash them.","hint":"commit or stash what is in the way, and run the same command again"}}
+
+=== TestPRSyncRefusesAndChangesNothing/staged_change_to_a_file_that_main_changed[]
+$ ghm pr sync --json
+exit 9
+2| {"error":{"code":9,"kind":"sync_refused","message":"error: Your local changes to the following files would be overwritten by merge:\n  b.txt\nMerge with strategy ort failed.","hint":"commit or stash what is in the way, and run the same command again"}}
+
+=== TestPRSyncRefusesAndChangesNothing/unstaged_change_to_a_file_that_main_changed,_with_autostash[--rebase]
+$ ghm pr sync --rebase --json
+exit 9
+2| {"error":{"code":9,"kind":"sync_refused","message":"error: cannot rebase: You have unstaged changes.\nerror: Please commit or stash them.","hint":"commit or stash what is in the way, and run the same command again"}}
+
+=== TestPRSyncRefusesAndChangesNothing/unstaged_change_to_a_file_that_main_changed,_with_autostash[]
+$ ghm pr sync --json
+exit 9
+2| {"error":{"code":9,"kind":"sync_refused","message":"error: Your local changes to the following files would be overwritten by merge:\n\tb.txt\nPlease commit your changes or stash them before you merge.\nAborting\nMerge with strategy ort failed.","hint":"commit or stash what is in the way, and run the same command again"}}
+
+=== TestPRSyncRefusesAndChangesNothing/unstaged_change_to_a_file_that_main_changed[--rebase]
+$ ghm pr sync --rebase --json
+exit 9
+2| {"error":{"code":9,"kind":"sync_refused","message":"error: cannot rebase: You have unstaged changes.\nerror: Please commit or stash them.","hint":"commit or stash what is in the way, and run the same command again"}}
+
+=== TestPRSyncRefusesAndChangesNothing/unstaged_change_to_a_file_that_main_changed[]
+$ ghm pr sync --json
+exit 9
+2| {"error":{"code":9,"kind":"sync_refused","message":"error: Your local changes to the following files would be overwritten by merge:\n\tb.txt\nPlease commit your changes or stash them before you merge.\nAborting\nMerge with strategy ort failed.","hint":"commit or stash what is in the way, and run the same command again"}}
+
+=== TestPRSyncRefusesAndChangesNothing/untracked_file_that_main_adds[--rebase]
+$ ghm pr sync --rebase --json
+exit 9
+2| {"error":{"code":9,"kind":"files_in_the_way","message":"git does not track these files here, and main would overwrite them: new.txt","hint":"nothing was changed; move them away, and run the same command again","files":["new.txt"]}}
+
+=== TestPRSyncRefusesAndChangesNothing/untracked_file_that_main_adds[]
+$ ghm pr sync --json
+exit 9
+2| {"error":{"code":9,"kind":"files_in_the_way","message":"git does not track these files here, and main would overwrite them: new.txt","hint":"nothing was changed; move them away, and run the same command again","files":["new.txt"]}}
+
+=== TestPRSyncStopsAtEachCommitOfARebase
+$ ghm pr sync --json
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/pull/7","branch":"feat/x","action":"rebased","baseRefName":"main","baseRefOid":"1b8add539e556cfd863d027823c7b69a6c272511","headRefOid":"9d495d533020c0a9b3d71f45a7bc6255c5fb197b","previousOid":"01e262eee0f43d4554df50de7902336215e684bd","pushed":false}
+
+$ ghm pr sync --rebase --json
+exit 7
+2| {"error":{"code":7,"kind":"conflict","message":"rebasing feat/x on main stopped; resolve the conflicts in a.txt","hint":"edit the files, `git add` them, and run the same command again, with --push to push; or undo it with `git rebase --abort`","baseRefName":"main","branch":"feat/x","files":["a.txt"],"number":7,"operation":"rebase"}}
+
+$ ghm pr sync --rebase --json
+exit 7
+2| {"error":{"code":7,"kind":"conflict","message":"rebasing feat/x on main stopped; resolve the conflicts in b.txt","hint":"edit the files, `git add` them, and run the same command again, with --push to push; or undo it with `git rebase --abort`","baseRefName":"main","branch":"feat/x","files":["b.txt"],"number":7,"operation":"rebase"}}
+
+=== TestPRSyncStopsOnAConflictAndGoesOn/merge,_finished_by_hand_false
+$ ghm pr sync --push --json
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/pull/7","branch":"feat/x","action":"merged","baseRefName":"main","baseRefOid":"5e2928c3584edc21a20155154e5eefcb9ace4fde","headRefOid":"3c82647b3651395d13aec81b7400341234073f1e","previousOid":"f345f17b174164bdc991b112e2443211a35c4993","pushed":true}
+
+$ ghm pr sync --push --json
+exit 7
+2| {"error":{"code":7,"kind":"conflict","message":"merging main into feat/x stopped, and there are still conflict markers in a.txt","hint":"resolve them, `git add` the files, and run the same command again; if the lines belong there, run `git commit` yourself first","baseRefName":"main","branch":"feat/x","files":["a.txt"],"number":7,"operation":"merge"}}
+
+$ ghm pr sync --push --json
+exit 7
+2| {"error":{"code":7,"kind":"conflict","message":"merging main into feat/x stopped; resolve the conflicts in a.txt","hint":"edit the files, `git add` them, and run the same command again, with --push to push; or undo it with `git merge --abort`","baseRefName":"main","branch":"feat/x","files":["a.txt"],"number":7,"operation":"merge"}}
+
+$ ghm pr sync --push --json
+exit 7
+2| {"error":{"code":7,"kind":"conflict","message":"merging main into feat/x stopped; resolve the conflicts in a.txt","hint":"edit the files, `git add` them, and run the same command again, with --push to push; or undo it with `git merge --abort`","baseRefName":"main","branch":"feat/x","files":["a.txt"],"number":7,"operation":"merge"}}
+
+=== TestPRSyncStopsOnAConflictAndGoesOn/merge,_finished_by_hand_true
+$ ghm pr sync --push --json
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/pull/7","branch":"feat/x","action":"unchanged","baseRefName":"main","baseRefOid":"5e2928c3584edc21a20155154e5eefcb9ace4fde","headRefOid":"e002b8779d55b691d6b08d5309307daa2b0d9337","previousOid":"","pushed":true}
+
+$ ghm pr sync --push --json
+exit 7
+2| {"error":{"code":7,"kind":"conflict","message":"merging main into feat/x stopped, and there are still conflict markers in a.txt","hint":"resolve them, `git add` the files, and run the same command again; if the lines belong there, run `git commit` yourself first","baseRefName":"main","branch":"feat/x","files":["a.txt"],"number":7,"operation":"merge"}}
+
+$ ghm pr sync --push --json
+exit 7
+2| {"error":{"code":7,"kind":"conflict","message":"merging main into feat/x stopped; resolve the conflicts in a.txt","hint":"edit the files, `git add` them, and run the same command again, with --push to push; or undo it with `git merge --abort`","baseRefName":"main","branch":"feat/x","files":["a.txt"],"number":7,"operation":"merge"}}
+
+$ ghm pr sync --push --json
+exit 7
+2| {"error":{"code":7,"kind":"conflict","message":"merging main into feat/x stopped; resolve the conflicts in a.txt","hint":"edit the files, `git add` them, and run the same command again, with --push to push; or undo it with `git merge --abort`","baseRefName":"main","branch":"feat/x","files":["a.txt"],"number":7,"operation":"merge"}}
+
+=== TestPRSyncStopsOnAConflictAndGoesOn/rebase,_finished_by_hand_false
+$ ghm pr sync --push --json
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/pull/7","branch":"feat/x","action":"rebased","baseRefName":"main","baseRefOid":"5e2928c3584edc21a20155154e5eefcb9ace4fde","headRefOid":"38ad211e8ef972863e98429fe849762239764abc","previousOid":"f345f17b174164bdc991b112e2443211a35c4993","pushed":true}
+
+$ ghm pr sync --push --json
+exit 7
+2| {"error":{"code":7,"kind":"conflict","message":"rebasing feat/x on main stopped, and there are still conflict markers in a.txt","hint":"resolve them, `git add` the files, and run the same command again; if the lines belong there, run `git rebase --continue` yourself first","baseRefName":"main","branch":"feat/x","files":["a.txt"],"number":7,"operation":"rebase"}}
+
+$ ghm pr sync --push --json
+exit 7
+2| {"error":{"code":7,"kind":"conflict","message":"rebasing feat/x on main stopped; resolve the conflicts in a.txt","hint":"edit the files, `git add` them, and run the same command again, with --push to push; or undo it with `git rebase --abort`","baseRefName":"main","branch":"feat/x","files":["a.txt"],"number":7,"operation":"rebase"}}
+
+$ ghm pr sync --rebase --push --json
+exit 7
+2| {"error":{"code":7,"kind":"conflict","message":"rebasing feat/x on main stopped; resolve the conflicts in a.txt","hint":"edit the files, `git add` them, and run the same command again, with --push to push; or undo it with `git rebase --abort`","baseRefName":"main","branch":"feat/x","files":["a.txt"],"number":7,"operation":"rebase"}}
+
+=== TestPRSyncStopsOnAConflictAndGoesOn/rebase,_finished_by_hand_true
+$ ghm pr sync --push --json
+exit 7
+2| {"error":{"code":7,"kind":"conflict","message":"rebasing feat/x on main stopped, and there are still conflict markers in a.txt","hint":"resolve them, `git add` the files, and run the same command again; if the lines belong there, run `git rebase --continue` yourself first","baseRefName":"main","branch":"feat/x","files":["a.txt"],"number":7,"operation":"rebase"}}
+
+$ ghm pr sync --push --json
+exit 7
+2| {"error":{"code":7,"kind":"conflict","message":"rebasing feat/x on main stopped; resolve the conflicts in a.txt","hint":"edit the files, `git add` them, and run the same command again, with --push to push; or undo it with `git rebase --abort`","baseRefName":"main","branch":"feat/x","files":["a.txt"],"number":7,"operation":"rebase"}}
+
+$ ghm pr sync --rebase --push --json
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/pull/7","branch":"feat/x","action":"unchanged","baseRefName":"main","baseRefOid":"5e2928c3584edc21a20155154e5eefcb9ace4fde","headRefOid":"38ad211e8ef972863e98429fe849762239764abc","previousOid":"","pushed":true}
+
+$ ghm pr sync --rebase --push --json
+exit 7
+2| {"error":{"code":7,"kind":"conflict","message":"rebasing feat/x on main stopped; resolve the conflicts in a.txt","hint":"edit the files, `git add` them, and run the same command again, with --push to push; or undo it with `git rebase --abort`","baseRefName":"main","branch":"feat/x","files":["a.txt"],"number":7,"operation":"rebase"}}
+
+=== TestPRSyncTakesInABaseThatMovedOn
+$ ghm pr sync --json
+exit 7
+2| {"error":{"code":7,"kind":"conflict","message":"merging main into feat/x stopped; resolve the conflicts in a.txt","hint":"edit the files, `git add` them, and run the same command again, with --push to push; or undo it with `git merge --abort`","baseRefName":"main","branch":"feat/x","files":["a.txt"],"number":7,"operation":"merge"}}
+
+$ ghm pr sync --push --json
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/pull/7","branch":"feat/x","action":"merged","baseRefName":"main","baseRefOid":"9976687c1b937dc0104a6110c7f585e037799836","headRefOid":"10d9fb845bade1e2fe6360ad2b5afdc6fc7c2690","previousOid":"f345f17b174164bdc991b112e2443211a35c4993","pushed":true}
+
+=== TestPRSyncTakesInTheBase/--rebase,_push_false
+$ ghm pr sync --rebase --json
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/pull/7","branch":"feat/x","action":"rebased","baseRefName":"main","baseRefOid":"5ac020a56ed504994c53bf3b9eaf451a5c20ac06","headRefOid":"0aa5745273f09cc3470362df68562364bb0db9cc","previousOid":"f345f17b174164bdc991b112e2443211a35c4993","pushed":false}
+
+=== TestPRSyncTakesInTheBase/--rebase,_push_true
+$ ghm pr sync --rebase --push --json
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/pull/7","branch":"feat/x","action":"rebased","baseRefName":"main","baseRefOid":"5ac020a56ed504994c53bf3b9eaf451a5c20ac06","headRefOid":"0aa5745273f09cc3470362df68562364bb0db9cc","previousOid":"f345f17b174164bdc991b112e2443211a35c4993","pushed":true}
+
+$ ghm pr sync --rebase --push --json
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/pull/7","branch":"feat/x","action":"unchanged","baseRefName":"main","baseRefOid":"5ac020a56ed504994c53bf3b9eaf451a5c20ac06","headRefOid":"0aa5745273f09cc3470362df68562364bb0db9cc","previousOid":"","pushed":false}
+
+=== TestPRSyncTakesInTheBase/--rebase=false_over_the_config,_push_false
+$ ghm pr sync --rebase=false --json
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/pull/7","branch":"feat/x","action":"merged","baseRefName":"main","baseRefOid":"5ac020a56ed504994c53bf3b9eaf451a5c20ac06","headRefOid":"0920a2c33c4c6bf5a71571352ce66df0a7ee59c3","previousOid":"f345f17b174164bdc991b112e2443211a35c4993","pushed":false}
+
+=== TestPRSyncTakesInTheBase/--rebase=false_over_the_config,_push_true
+$ ghm pr sync --rebase=false --push --json
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/pull/7","branch":"feat/x","action":"merged","baseRefName":"main","baseRefOid":"5ac020a56ed504994c53bf3b9eaf451a5c20ac06","headRefOid":"0920a2c33c4c6bf5a71571352ce66df0a7ee59c3","previousOid":"f345f17b174164bdc991b112e2443211a35c4993","pushed":true}
+
+$ ghm pr sync --rebase=false --push --json
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/pull/7","branch":"feat/x","action":"unchanged","baseRefName":"main","baseRefOid":"5ac020a56ed504994c53bf3b9eaf451a5c20ac06","headRefOid":"0920a2c33c4c6bf5a71571352ce66df0a7ee59c3","previousOid":"","pushed":false}
+
+=== TestPRSyncTakesInTheBase/config_of_the_repository,_push_false
+$ ghm pr sync --json
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/pull/7","branch":"feat/x","action":"rebased","baseRefName":"main","baseRefOid":"5ac020a56ed504994c53bf3b9eaf451a5c20ac06","headRefOid":"0aa5745273f09cc3470362df68562364bb0db9cc","previousOid":"f345f17b174164bdc991b112e2443211a35c4993","pushed":false}
+
+=== TestPRSyncTakesInTheBase/config_of_the_repository,_push_true
+$ ghm pr sync --push --json
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/pull/7","branch":"feat/x","action":"rebased","baseRefName":"main","baseRefOid":"5ac020a56ed504994c53bf3b9eaf451a5c20ac06","headRefOid":"0aa5745273f09cc3470362df68562364bb0db9cc","previousOid":"f345f17b174164bdc991b112e2443211a35c4993","pushed":true}
+
+$ ghm pr sync --push --json
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/pull/7","branch":"feat/x","action":"unchanged","baseRefName":"main","baseRefOid":"5ac020a56ed504994c53bf3b9eaf451a5c20ac06","headRefOid":"0aa5745273f09cc3470362df68562364bb0db9cc","previousOid":"","pushed":false}
+
+=== TestPRSyncTakesInTheBase/config_of_the_user,_push_false
+$ ghm pr sync --json
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/pull/7","branch":"feat/x","action":"rebased","baseRefName":"main","baseRefOid":"5ac020a56ed504994c53bf3b9eaf451a5c20ac06","headRefOid":"0aa5745273f09cc3470362df68562364bb0db9cc","previousOid":"f345f17b174164bdc991b112e2443211a35c4993","pushed":false}
+
+=== TestPRSyncTakesInTheBase/config_of_the_user,_push_true
+$ ghm pr sync --push --json
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/pull/7","branch":"feat/x","action":"rebased","baseRefName":"main","baseRefOid":"5ac020a56ed504994c53bf3b9eaf451a5c20ac06","headRefOid":"0aa5745273f09cc3470362df68562364bb0db9cc","previousOid":"f345f17b174164bdc991b112e2443211a35c4993","pushed":true}
+
+$ ghm pr sync --push --json
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/pull/7","branch":"feat/x","action":"unchanged","baseRefName":"main","baseRefOid":"5ac020a56ed504994c53bf3b9eaf451a5c20ac06","headRefOid":"0aa5745273f09cc3470362df68562364bb0db9cc","previousOid":"","pushed":false}
+
+=== TestPRSyncTakesInTheBase/merges_by_default,_push_false
+$ ghm pr sync --json
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/pull/7","branch":"feat/x","action":"merged","baseRefName":"main","baseRefOid":"5ac020a56ed504994c53bf3b9eaf451a5c20ac06","headRefOid":"0920a2c33c4c6bf5a71571352ce66df0a7ee59c3","previousOid":"f345f17b174164bdc991b112e2443211a35c4993","pushed":false}
+
+=== TestPRSyncTakesInTheBase/merges_by_default,_push_true
+$ ghm pr sync --push --json
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/pull/7","branch":"feat/x","action":"merged","baseRefName":"main","baseRefOid":"5ac020a56ed504994c53bf3b9eaf451a5c20ac06","headRefOid":"0920a2c33c4c6bf5a71571352ce66df0a7ee59c3","previousOid":"f345f17b174164bdc991b112e2443211a35c4993","pushed":true}
+
+$ ghm pr sync --push --json
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/pull/7","branch":"feat/x","action":"unchanged","baseRefName":"main","baseRefOid":"5ac020a56ed504994c53bf3b9eaf451a5c20ac06","headRefOid":"0920a2c33c4c6bf5a71571352ce66df0a7ee59c3","previousOid":"","pushed":false}
+
+=== TestPRSyncText
+$ ghm pr sync
+exit 0
+1| feat/x has all of main already
+
+$ ghm pr sync --rebase
+exit 0
+1| rebased feat/x on main, now at 0aa5745
+1| it was at f345f17b174164bdc991b112e2443211a35c4993; `git branch <name> f345f17b174164bdc991b112e2443211a35c4993` gets those commits back
+1| not pushed; `ghm pr sync --push` does that
+
+$ ghm pr sync --rebase
+exit 7
+2| rebasing feat/x on main stopped; resolve the conflicts in a.txt
+2| hint: edit the files, `git add` them, and run the same command again, with --push to push; or undo it with `git rebase --abort`
+
+=== TestPRSyncWhenAHookRefusesTheCommit
+$ ghm pr sync --push --json
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/pull/7","branch":"feat/x","action":"merged","baseRefName":"main","baseRefOid":"5ac020a56ed504994c53bf3b9eaf451a5c20ac06","headRefOid":"0920a2c33c4c6bf5a71571352ce66df0a7ee59c3","previousOid":"f345f17b174164bdc991b112e2443211a35c4993","pushed":true}
+
+$ ghm pr sync --push --json
+exit 9
+2| {"error":{"code":9,"kind":"not_committed","message":"no ticket","hint":"no conflict is left; check what git says and the staged files, and run the same command again, or undo it with `git merge --abort`","operation":"merge"}}
+
+$ ghm pr sync --push --json
+exit 9
+2| {"error":{"code":9,"kind":"not_committed","message":"no ticket\nNot committing merge; use 'git commit' to complete the merge.","hint":"no conflict is left; check what git says and the staged files, and run the same command again, or undo it with `git merge --abort`","operation":"merge"}}

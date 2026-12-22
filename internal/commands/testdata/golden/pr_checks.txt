@@ -1,0 +1,39 @@
+=== TestCIStatusJSONHasGHPRChecksShapes
+$ ghm pr checks 7 --json
+exit 0
+1| [{"name":"test","bucket":"pass","workflow":"CI","link":"https://ci.example/test","state":"SUCCESS","description":"","startedAt":"2026-01-01T00:00:00Z","completedAt":"2026-01-01T00:01:00Z","event":"pull_request"},{"name":"cla","bucket":"pass","workflow":"","link":"https://status.example/cla","state":"SUCCESS","description":"from cla","startedAt":"0001-01-01T00:00:00Z","completedAt":"0001-01-01T00:00:00Z","event":""}]
+
+=== TestCIWatchGoesOnUntilEveryCheckHasFinished/pr_checks_7_--watch
+$ ghm pr checks 7 --watch
+exit 8
+1| NAME  BUCKET  WORKFLOW  LINK
+1| fast  fail    CI        https://ci.example/fast
+1| slow  pass    CI        https://ci.example/slow
+2| 2222222 pending CI / fast
+2| 2222222 pending CI / slow
+2| 2222222 fail CI / fast
+2| 2222222 pass CI / slow
+2| 1 of 2 checks failed
+
+=== TestCIWatchGoesOnUntilEveryCheckHasFinished/pr_checks_7_--watch_--fail-fast_-i_15
+$ ghm pr checks 7 --watch --fail-fast -i 15
+exit 8
+1| NAME  BUCKET   WORKFLOW  LINK
+1| fast  fail     CI        https://ci.example/fast
+1| slow  pending  CI        https://ci.example/slow
+2| 2222222 pending CI / fast
+2| 2222222 pending CI / slow
+2| 2222222 fail CI / fast
+2| 1 of 2 checks failed
+
+=== TestPRChecksIsCIStatusForTheCurrentBranch
+$ ghm pr checks
+exit 0
+1| NAME  BUCKET  WORKFLOW  LINK
+1| test  pass    CI        https://ci.example/test
+
+=== TestWatchRejectsFlagsThatMakeNoSense
+$ ghm pr checks 7 --interval 5
+exit 2
+2| --interval requires --watch
+2| hint: add --watch

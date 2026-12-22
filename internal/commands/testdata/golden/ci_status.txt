@@ -1,0 +1,91 @@
+=== TestCIStatusExitCodes/a_cancellation
+$ ghm ci status 7 --json name,bucket
+exit 8
+1| [{"name":"test","bucket":"cancel"}]
+2| {"error":{"code":8,"kind":"ci_failed","message":"1 of 1 checks failed","hint":""}}
+
+=== TestCIStatusExitCodes/a_failed_status
+$ ghm ci status 7 --json name,bucket
+exit 8
+1| [{"name":"test","bucket":"pass"},{"name":"cla","bucket":"fail"}]
+2| {"error":{"code":8,"kind":"ci_failed","message":"1 of 2 checks failed","hint":""}}
+
+=== TestCIStatusExitCodes/a_failure
+$ ghm ci status 7 --json name,bucket
+exit 8
+1| [{"name":"test","bucket":"fail"},{"name":"lint","bucket":"pending"}]
+2| {"error":{"code":8,"kind":"ci_failed","message":"1 of 2 checks failed","hint":""}}
+
+=== TestCIStatusExitCodes/all_passed_or_skipped
+$ ghm ci status 7 --json name,bucket
+exit 0
+1| [{"name":"test","bucket":"pass"},{"name":"docs","bucket":"skipping"},{"name":"cla","bucket":"pass"}]
+
+=== TestCIStatusExitCodes/no_checks
+$ ghm ci status 7 --json name,bucket
+exit 0
+1| []
+
+=== TestCIStatusExitCodes/still_pending
+$ ghm ci status 7 --json name,bucket
+exit 10
+1| [{"name":"test","bucket":"pass"},{"name":"lint","bucket":"pending"},{"name":"cla","bucket":"pending"}]
+2| {"error":{"code":10,"kind":"pending","message":"2 of 3 checks are still pending","hint":"use `ghm wait ci` to wait"}}
+
+=== TestCIStatusKeepsTheLatestRunOfEachCheck
+$ ghm ci status 7 --json name,state
+exit 0
+1| [{"name":"test","state":"SUCCESS"}]
+
+=== TestCIStatusPaginatesChecks
+$ ghm ci status 7 --json name
+exit 0
+1| [{"name":"job-0"},{"name":"job-1"},{"name":"job-2"},{"name":"job-3"},{"name":"job-4"},{"name":"job-5"},{"name":"job-6"},{"name":"job-7"},{"name":"job-8"},{"name":"job-9"},{"name":"job-10"},{"name":"job-11"},{"name":"job-12"},{"name":"job-13"},{"name":"job-14"},{"name":"job-15"},{"name":"job-16"},{"name":"job-17"},{"name":"job-18"},{"name":"job-19"},{"name":"job-20"},{"name":"job-21"},{"name":"job-22"},{"name":"job-23"},{"name":"job-24"},{"name":"job-25"},{"name":"job-26"},{"name":"job-27"},{"name":"job-28"},{"name":"job-29"},{"name":"job-30"},{"name":"job-31"},{"name":"job-32"},{"name":"job-33"},{"name":"job-34"},{"name":"job-35"},{"name":"job-36"},{"name":"job-37"},{"name":"job-38"},{"name":"job-39"},{"name":"job-40"},{"name":"job-41"},{"name":"job-42"},{"name":"job-43"},{"name":"job-44"},{"name":"job-45"},{"name":"job-46"},{"name":"job-47"},{"name":"job-48"},{"name":"job-49"},{"name":"job-50"},{"name":"job-51"},{"name":"job-52"},{"name":"job-53"},{"name":"job-54"},{"name":"job-55"},{"name":"job-56"},{"name":"job-57"},{"name":"job-58"},{"name":"job-59"},{"name":"job-60"},{"name":"job-61"},{"name":"job-62"},{"name":"job-63"},{"name":"job-64"},{"name":"job-65"},{"name":"job-66"},{"name":"job-67"},{"name":"job-68"},{"name":"job-69"},{"name":"job-70"},{"name":"job-71"},{"name":"job-72"},{"name":"job-73"},{"name":"job-74"},{"name":"job-75"},{"name":"job-76"},{"name":"job-77"},{"name":"job-78"},{"name":"job-79"},{"name":"job-80"},{"name":"job-81"},{"name":"job-82"},{"name":"job-83"},{"name":"job-84"},{"name":"job-85"},{"name":"job-86"},{"name":"job-87"},{"name":"job-88"},{"name":"job-89"},{"name":"job-90"},{"name":"job-91"},{"name":"job-92"},{"name":"job-93"},{"name":"job-94"},{"name":"job-95"},{"name":"job-96"},{"name":"job-97"},{"name":"job-98"},{"name":"job-99"},{"name":"job-100"},{"name":"job-101"},{"name":"job-102"},{"name":"job-103"},{"name":"job-104"},{"name":"job-105"},{"name":"job-106"},{"name":"job-107"},{"name":"job-108"},{"name":"job-109"},{"name":"job-110"},{"name":"job-111"},{"name":"job-112"},{"name":"job-113"},{"name":"job-114"},{"name":"job-115"},{"name":"job-116"},{"name":"job-117"},{"name":"job-118"},{"name":"job-119"},{"name":"job-120"},{"name":"job-121"},{"name":"job-122"},{"name":"job-123"},{"name":"job-124"},{"name":"job-125"},{"name":"job-126"},{"name":"job-127"},{"name":"job-128"},{"name":"job-129"},{"name":"job-130"},{"name":"job-131"},{"name":"job-132"},{"name":"job-133"},{"name":"job-134"},{"name":"job-135"},{"name":"job-136"},{"name":"job-137"},{"name":"job-138"},{"name":"job-139"},{"name":"job-140"},{"name":"job-141"},{"name":"job-142"},{"name":"job-143"},{"name":"job-144"},{"name":"job-145"},{"name":"job-146"},{"name":"job-147"},{"name":"job-148"},{"name":"job-149"}]
+
+=== TestCIStatusPendingHintsWaitCI
+$ ghm ci status 7
+exit 10
+1| NAME  BUCKET   WORKFLOW  LINK
+1| lint  pending  CI        https://ci.example/lint
+2| 1 of 1 checks are still pending
+2| hint: use `ghm wait ci` to wait
+
+=== TestCIStatusRequiredShowsAndJudgesOnlyRequiredChecks
+$ ghm ci status 7 --json name
+exit 8
+1| [{"name":"test"},{"name":"flaky"},{"name":"cla"}]
+2| {"error":{"code":8,"kind":"ci_failed","message":"1 of 3 checks failed","hint":""}}
+
+$ ghm ci status 7 --required --json name
+exit 0
+1| [{"name":"test"},{"name":"cla"}]
+
+=== TestCIWatchGoesOnUntilEveryCheckHasFinished/ci_status_7_--watch_--interval_7
+$ ghm ci status 7 --watch --interval 7
+exit 8
+1| NAME  BUCKET  WORKFLOW  LINK
+1| fast  fail    CI        https://ci.example/fast
+1| slow  pass    CI        https://ci.example/slow
+2| 2222222 pending CI / fast
+2| 2222222 pending CI / slow
+2| 2222222 fail CI / fast
+2| 2222222 pass CI / slow
+2| 1 of 2 checks failed
+
+=== TestPRChecksIsCIStatusForTheCurrentBranch
+$ ghm ci status
+exit 0
+1| NAME  BUCKET  WORKFLOW  LINK
+1| test  pass    CI        https://ci.example/test
+
+=== TestWatchFieldsAreThoseOfCIStatus
+$ ghm ci status 7 --json --jq .[0]|keys
+exit 10
+1| ["bucket","completedAt","description","event","link","name","startedAt","state","workflow"]
+2| {"error":{"code":10,"kind":"pending","message":"1 of 1 checks are still pending","hint":"use `ghm wait ci` to wait"}}
+
+=== TestWatchRejectsFlagsThatMakeNoSense
+$ ghm ci status 7 --fail-fast
+exit 2
+2| --fail-fast requires --watch
+2| hint: add --watch

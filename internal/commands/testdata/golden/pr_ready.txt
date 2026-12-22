@@ -1,0 +1,83 @@
+=== TestPRReadyChangesTheDraftState/--undo
+$ ghm pr ready 7 --json number,isDraft --undo
+exit 0
+1| {"number":7,"isDraft":true}
+
+$ ghm pr ready 7 --undo
+exit 0
+1| https://github.com/o/r/pull/7
+
+=== TestPRReadyChangesTheDraftState/ready
+$ ghm pr ready 7
+exit 0
+1| https://github.com/o/r/pull/7
+
+$ ghm pr ready 7 --json number,isDraft
+exit 0
+1| {"number":7,"isDraft":false}
+
+=== TestPRReadyDryRunSendsAndLogsNothing
+$ ghm pr ready 7 --dry-run --json
+exit 0
+1| {"operations":[{"method":"POST","path":"/graphql","body":{"query":"mutation($id:ID!){changed:markPullRequestReadyForReview(input:{pullRequestId:$id}){pullRequest{id number title state url body isDraft closed createdAt updatedAt closedAt mergedAt headRefName headRefOid baseRefName reviewDecision author{login ...on User{id name}} labels(first:100){nodes{id name description color}} assignees(first:100){nodes{id databaseId login name}} milestone{number title description dueOn}}}}","variables":{"id":"PR_7"}}}]}
+
+=== TestPRReadyInTheWantedStateSucceedsWithoutAWrite
+$ ghm pr ready 7 --dry-run
+exit 0
+1| nothing to send
+2| pull request #7 is already ready for review
+
+$ ghm pr ready 7 --dry-run --undo
+exit 0
+1| nothing to send
+2| pull request #7 is already a draft
+
+$ ghm pr ready 7 --json isDraft
+exit 0
+1| {"isDraft":false}
+2| pull request #7 is already ready for review
+
+$ ghm pr ready 7 --json isDraft --undo
+exit 0
+1| {"isDraft":true}
+2| pull request #7 is already a draft
+
+=== TestPRReadyRefusalIsClassifiedAndLogged/FORBIDDEN
+$ ghm pr ready 7 --json
+exit 4
+2| {"error":{"code":4,"kind":"missing_scope","message":"GraphQL said FORBIDDEN","hint":"the credential lacks a permission this request needs"}}
+
+=== TestPRReadyRefusalIsClassifiedAndLogged/UNPROCESSABLE
+$ ghm pr ready 7 --json
+exit 2
+2| {"error":{"code":2,"kind":"validation_failed","message":"GraphQL said UNPROCESSABLE","hint":"GitHub rejected a value in the request; the message says which"}}
+
+=== TestPRReadyStopsWhereTheStateCannotChange/--undo_--dry-run_on_a_plan_without_drafts
+$ ghm pr ready 7 --json --undo --dry-run
+exit 9
+2| {"error":{"code":9,"kind":"drafts_unavailable","message":"the GitHub plan of o/r has no draft pull requests","hint":""}}
+
+=== TestPRReadyStopsWhereTheStateCannotChange/--undo_on_a_plan_without_drafts
+$ ghm pr ready 7 --json --undo
+exit 9
+2| {"error":{"code":9,"kind":"drafts_unavailable","message":"the GitHub plan of o/r has no draft pull requests","hint":""}}
+
+=== TestPRReadyStopsWhereTheStateCannotChange/a_closed_draft
+$ ghm pr ready 7 --json
+exit 9
+2| {"error":{"code":9,"kind":"closed","message":"pull request #7 is closed, so its draft state cannot change","hint":""}}
+
+=== TestPRReadyStopsWhereTheStateCannotChange/a_merged_pull_request
+$ ghm pr ready 7 --json
+exit 9
+2| {"error":{"code":9,"kind":"merged","message":"pull request #7 is merged, so its draft state cannot change","hint":""}}
+
+=== TestPRReadyWhenSomeoneElseWasFirst
+$ ghm pr ready 7 --undo --json number,isDraft
+exit 0
+1| {"number":7,"isDraft":true}
+
+=== TestPRReadyWorksOnAPlanWithoutDrafts
+$ ghm pr ready 7
+exit 0
+1| https://github.com/o/r/pull/7

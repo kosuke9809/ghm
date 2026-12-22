@@ -1,0 +1,20 @@
+=== TestPROpenFailsWhenTheBrowserDoes
+$ ghm pr open 7
+exit 1
+2| Opening https://github.com/o/r/pull/7 in your browser.
+2| no browser here
+
+=== TestPROpenOpensTheBrowser/URL_of_another_repository
+$ ghm pr open https://github.com/up/other/pull/9/files
+exit 0
+2| Opening https://github.com/up/other/pull/9 in your browser.
+
+=== TestPROpenOpensTheBrowser/current_branch
+$ ghm pr open
+exit 0
+2| Opening https://github.com/o/r/pull/6 in your browser.
+
+=== TestPROpenOpensTheBrowser/number
+$ ghm pr open 7
+exit 0
+2| Opening https://github.com/o/r/pull/7 in your browser.
