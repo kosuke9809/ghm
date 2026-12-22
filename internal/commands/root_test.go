@@ -47,7 +47,9 @@ func run(t *testing.T, o opts, args ...string) result {
 		ctx = t.Context()
 	}
 	code := commands.Run(ctx, io, args, cfg)
-	return result{code, stdout.String(), stderr.String()}
+	got := result{code, stdout.String(), stderr.String()}
+	recordGolden(t, o, args, got)
+	return got
 }
 
 func jsonError(t *testing.T, stderr string) map[string]any {

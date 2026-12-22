@@ -1,0 +1,81 @@
+=== TestStackSyncDryRunPushesNoBranchThatItHasNotFetched
+$ ghm stack sync --dry-run
+exit 0
+1| git fetch --quiet --no-tags origin +refs/heads/main:refs/remotes/origin/main +refs/heads/a:refs/remotes/origin/a +refs/heads/b:refs/remotes/origin/b +refs/heads/c:refs/remotes/origin/c
+2| warning: origin has commits of b that are not fetched here, so this plan goes by the last fetch; run `git fetch origin` first for the exact one
+
+=== TestStackSyncFollowsABaseChange
+$ ghm stack sync --accept-base-change --json
+exit 0
+1| {"rebased":["a","b","c"],"pulled":[],"branch":"c","pushed":["a","b","c"],"pruned":[],"unstacked":false}
+
+$ ghm stack sync --json
+exit 9
+2| {"error":{"code":9,"kind":"base_changed","message":"GitHub moved stack #20 onto dev, and the old base has commits that dev lacks","hint":"pass --accept-base-change to rebase onto the new base, dropping those commits from the stack"}}
+
+=== TestStackSyncNeverOverwritesChangesOfTheRemote
+$ ghm stack sync --json
+exit 9
+2| {"error":{"code":9,"kind":"branch_diverged","message":"b and origin/b have each got changes that the other lacks","hint":"take in the remote's with `git pull --rebase origin b` on that branch, and run this again","branch":"b"}}
+
+=== TestStackSyncPrunesMergedBranches
+$ ghm stack sync --prune --json
+exit 0
+1| {"rebased":["b","c"],"pulled":[],"branch":"b","pushed":["b","c"],"pruned":["a"],"unstacked":false}
+
+=== TestStackSyncPutsEveryBranchBackOnAConflict
+$ ghm stack sync --json
+exit 7
+2| {"error":{"code":7,"kind":"conflict","message":"rebasing b stopped at conflicts in b.txt; every branch of the stack is back as it was, and nothing was pushed","hint":"run `ghm stack rebase`, which stops there for you to solve it, and then `ghm stack sync` again","branch":"b","files":["b.txt"],"operation":"rebase"}}
+
+=== TestStackSyncRebasesAndPushes
+$ ghm stack sync --dry-run
+exit 0
+1| git fetch --quiet --no-tags origin +refs/heads/main:refs/remotes/origin/main +refs/heads/a:refs/remotes/origin/a +refs/heads/b:refs/remotes/origin/b +refs/heads/c:refs/remotes/origin/c
+1| git update-ref -m 'ghm stack: fast-forward' refs/heads/main 38f888b8e7fd61c4f7e8a7097f0b2ed4264fbf90 a6d501f7826d00019e9006d1d8720c527bf87156
+1| git rebase --interactive --onto main (38f888b), with this todo list:
+1|   pick 7cf1ed8
+1|   update-ref refs/heads/a
+1|   pick 7a62d86
+1|   update-ref refs/heads/b
+1|   pick e670579
+1| git push --quiet --atomic --force-with-lease=refs/heads/a:7cf1ed8f80f56b206a709a0f24533d2ccd1b75eb --force-with-lease=refs/heads/b:7a62d86a68d6fc69bc8eac067d0c5ffa65c7ce58 --force-with-lease=refs/heads/c:e670579678054d7cab5b31b7766cd0eecb8abcab origin refs/heads/a:refs/heads/a refs/heads/b:refs/heads/b refs/heads/c:refs/heads/c
+
+$ ghm stack sync --json
+exit 0
+1| {"rebased":["a","b","c"],"pulled":[],"branch":"c","pushed":["a","b","c"],"pruned":[],"unstacked":false}
+
+$ ghm stack sync --json
+exit 0
+1| {"rebased":[],"pulled":[],"branch":"c","pushed":[],"pruned":[],"unstacked":false}
+
+=== TestStackSyncTakesTheBranchesThatGitHubRebased
+$ ghm stack sync --json
+exit 0
+1| {"rebased":[],"pulled":["b","c"],"branch":"c","pushed":[],"pruned":[],"unstacked":false}
+
+=== TestStackSyncTakesWhatGitHubHasOnTop
+$ ghm stack sync --json
+exit 0
+1| {"rebased":[],"pulled":["d"],"branch":"c","pushed":[],"pruned":[],"unstacked":false}
+
+=== TestStackSyncTakesWhatTheRemoteHas
+$ ghm stack sync --json
+exit 0
+1| {"rebased":["c"],"pulled":["b"],"branch":"c","pushed":["c"],"pruned":[],"unstacked":false}
+
+=== TestStackSyncWithADivergedStack/prefer_local
+$ ghm stack sync --prefer local --json
+exit 0
+1| {"rebased":[],"pulled":[],"branch":"c","pushed":[],"pruned":[],"unstacked":true}
+
+=== TestStackSyncWithADivergedStack/prefer_remote
+$ ghm stack sync --prefer remote --json
+exit 0
+1| {"rebased":[],"pulled":["x"],"branch":"c","pushed":[],"pruned":[],"unstacked":false}
+2| took GitHub's stack; b, c stay as branches, out of the stack
+
+=== TestStackSyncWithADivergedStack/without_a_terminal
+$ ghm stack sync --json
+exit 9
+2| {"error":{"code":9,"kind":"stack_diverged","message":"the local stack main ← a ← b ← c and stack #20 on GitHub, main ← a ← x, have each got branches that the other lacks","hint":"pass --prefer remote to take GitHub's stack, or --prefer local to unstack it on GitHub and keep the local one","local":["a","b","c"],"remote":["a","x"]}}

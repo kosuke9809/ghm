@@ -1,0 +1,278 @@
+=== TestBranchCleanAsksAboutManyBranchesAtOnce
+$ ghm branch clean --yes --json branch
+exit 0
+1| [{"branch":"b00"},{"branch":"b01"},{"branch":"b02"},{"branch":"b03"},{"branch":"b04"},{"branch":"b05"},{"branch":"b06"},{"branch":"b07"},{"branch":"b08"},{"branch":"b09"},{"branch":"b10"},{"branch":"b11"},{"branch":"b12"},{"branch":"b13"},{"branch":"b14"},{"branch":"b15"},{"branch":"b16"},{"branch":"b17"},{"branch":"b18"},{"branch":"b19"},{"branch":"b20"},{"branch":"b21"},{"branch":"b22"},{"branch":"b23"},{"branch":"b24"},{"branch":"b25"},{"branch":"b26"},{"branch":"b27"},{"branch":"b28"},{"branch":"b29"},{"branch":"b30"},{"branch":"b31"},{"branch":"b32"},{"branch":"b33"},{"branch":"b34"},{"branch":"b35"},{"branch":"b36"},{"branch":"b37"},{"branch":"b38"},{"branch":"b39"},{"branch":"b40"},{"branch":"b41"},{"branch":"b42"},{"branch":"b43"},{"branch":"b44"},{"branch":"b45"},{"branch":"b46"},{"branch":"b47"},{"branch":"b48"},{"branch":"b49"},{"branch":"b50"},{"branch":"b51"},{"branch":"b52"},{"branch":"b53"},{"branch":"b54"},{"branch":"b55"},{"branch":"b56"},{"branch":"b57"},{"branch":"b58"},{"branch":"b59"},{"branch":"b60"},{"branch":"b61"},{"branch":"b62"},{"branch":"b63"},{"branch":"b64"},{"branch":"b65"},{"branch":"b66"},{"branch":"b67"},{"branch":"b68"},{"branch":"b69"},{"branch":"b70"},{"branch":"b71"},{"branch":"b72"},{"branch":"b73"},{"branch":"b74"},{"branch":"b75"},{"branch":"b76"},{"branch":"b77"},{"branch":"b78"},{"branch":"b79"},{"branch":"b80"},{"branch":"b81"},{"branch":"b82"},{"branch":"b83"},{"branch":"b84"},{"branch":"b85"},{"branch":"b86"},{"branch":"b87"},{"branch":"b88"},{"branch":"b89"},{"branch":"b90"},{"branch":"b91"},{"branch":"b92"},{"branch":"b93"},{"branch":"b94"},{"branch":"b95"},{"branch":"b96"},{"branch":"b97"},{"branch":"b98"},{"branch":"squashed"}]
+
+=== TestBranchCleanDeletesOnlyWhatIsMerged/being_bisected_here
+$ ghm branch clean --dry-run
+exit 0
+1| no merged branches to delete
+2| kept feat/x (pull request #7 is merged): the worktree /tmp/test/work is using it
+
+$ ghm branch clean --yes --json
+exit 0
+1| [{"branch":"feat/x","oid":"734907afa82dfddc0f8fd6dc6e7066be8db23d6c","pullRequest":7,"action":"kept","reason":"in_worktree","worktree":"/tmp/test/work","restore":""}]
+
+=== TestBranchCleanDeletesOnlyWhatIsMerged/being_rebased_in_another_worktree
+$ ghm branch clean --dry-run
+exit 0
+1| no merged branches to delete
+2| kept feat/x (pull request #7 is merged): the worktree /tmp/test/other is using it
+
+$ ghm branch clean --yes --json
+exit 0
+1| [{"branch":"feat/x","oid":"e0c8c84fa764b06bbb73fc06ad4aae680d4e3369","pullRequest":7,"action":"kept","reason":"in_worktree","worktree":"/tmp/test/other","restore":""}]
+
+=== TestBranchCleanDeletesOnlyWhatIsMerged/current_branch
+$ ghm branch clean --dry-run
+exit 0
+1| no merged branches to delete
+2| kept feat/x (pull request #7 is merged): it is the current branch
+
+$ ghm branch clean --yes --json
+exit 0
+1| [{"branch":"feat/x","oid":"e0c8c84fa764b06bbb73fc06ad4aae680d4e3369","pullRequest":7,"action":"kept","reason":"current_branch","worktree":"","restore":""}]
+
+=== TestBranchCleanDeletesOnlyWhatIsMerged/current_branch,_in_the_default_branch
+$ ghm branch clean --dry-run
+exit 0
+1| no merged branches to delete
+2| kept feat/x (in main): it is the current branch
+
+$ ghm branch clean --yes --json
+exit 0
+1| [{"branch":"feat/x","oid":"96b7156b49991b071a5e6767fcf04af9ae03531b","pullRequest":null,"action":"kept","reason":"current_branch","worktree":"","restore":""}]
+
+=== TestBranchCleanDeletesOnlyWhatIsMerged/follows_main,_from_which_a_fork's_pull_request_came
+$ ghm branch clean --dry-run
+exit 0
+1| no merged branches to delete
+
+$ ghm branch clean --yes --json
+exit 0
+1| []
+
+=== TestBranchCleanDeletesOnlyWhatIsMerged/in_another_worktree
+$ ghm branch clean --dry-run
+exit 0
+1| no merged branches to delete
+2| kept feat/x (pull request #7 is merged): the worktree /tmp/test/other is using it
+
+$ ghm branch clean --yes --json
+exit 0
+1| [{"branch":"feat/x","oid":"e0c8c84fa764b06bbb73fc06ad4aae680d4e3369","pullRequest":7,"action":"kept","reason":"in_worktree","worktree":"/tmp/test/other","restore":""}]
+
+=== TestBranchCleanDeletesOnlyWhatIsMerged/in_the_default_branch
+$ ghm branch clean --dry-run
+exit 0
+1| git branch -D -- feat/x  # in main, at 96b7156b49991b071a5e6767fcf04af9ae03531b
+
+$ ghm branch clean --yes --json
+exit 0
+1| [{"branch":"feat/x","oid":"96b7156b49991b071a5e6767fcf04af9ae03531b","pullRequest":null,"action":"deleted","reason":"","worktree":"","restore":"git branch feat/x 96b7156b49991b071a5e6767fcf04af9ae03531b"}]
+
+=== TestBranchCleanDeletesOnlyWhatIsMerged/in_the_local_default_branch_only
+$ ghm branch clean --dry-run
+exit 0
+1| no merged branches to delete
+
+$ ghm branch clean --yes --json
+exit 0
+1| []
+
+=== TestBranchCleanDeletesOnlyWhatIsMerged/new_commits_after_the_merge
+$ ghm branch clean --dry-run
+exit 0
+1| no merged branches to delete
+2| kept feat/x (pull request #7 is merged): it has commits that the pull request lacks
+
+$ ghm branch clean --yes --json
+exit 0
+1| [{"branch":"feat/x","oid":"4910cf2ecce8e1090d63d60ce68e9aac9c0a5e99","pullRequest":7,"action":"kept","reason":"new_commits","worktree":"","restore":""}]
+
+=== TestBranchCleanDeletesOnlyWhatIsMerged/new_commits_that_are_pushed
+$ ghm branch clean --dry-run
+exit 0
+1| no merged branches to delete
+2| kept feat/x (pull request #7 is merged): it has commits that the pull request lacks
+
+$ ghm branch clean --yes --json
+exit 0
+1| [{"branch":"feat/x","oid":"4910cf2ecce8e1090d63d60ce68e9aac9c0a5e99","pullRequest":7,"action":"kept","reason":"new_commits","worktree":"","restore":""}]
+
+=== TestBranchCleanDeletesOnlyWhatIsMerged/not_merged
+$ ghm branch clean --dry-run
+exit 0
+1| no merged branches to delete
+
+$ ghm branch clean --yes --json
+exit 0
+1| []
+
+=== TestBranchCleanDeletesOnlyWhatIsMerged/not_merged,_but_in_the_current_branch
+$ ghm branch clean --dry-run
+exit 0
+1| no merged branches to delete
+
+$ ghm branch clean --yes --json
+exit 0
+1| []
+
+=== TestBranchCleanDeletesOnlyWhatIsMerged/not_merged,_but_pushed
+$ ghm branch clean --dry-run
+exit 0
+1| no merged branches to delete
+
+$ ghm branch clean --yes --json
+exit 0
+1| []
+
+=== TestBranchCleanDeletesOnlyWhatIsMerged/older_pull_request_of_the_name,_and_a_newer_one
+$ ghm branch clean --dry-run
+exit 0
+1| git branch -D -- feat/x  # pull request #8 is merged, at 4910cf2ecce8e1090d63d60ce68e9aac9c0a5e99
+
+$ ghm branch clean --yes --json
+exit 0
+1| [{"branch":"feat/x","oid":"4910cf2ecce8e1090d63d60ce68e9aac9c0a5e99","pullRequest":8,"action":"deleted","reason":"","worktree":"","restore":"git branch feat/x 4910cf2ecce8e1090d63d60ce68e9aac9c0a5e99"}]
+
+=== TestBranchCleanDeletesOnlyWhatIsMerged/other_name_for_main
+$ ghm branch clean --dry-run
+exit 0
+1| no merged branches to delete
+
+$ ghm branch clean --yes --json
+exit 0
+1| []
+
+=== TestBranchCleanDeletesOnlyWhatIsMerged/other_name_on_GitHub
+$ ghm branch clean --dry-run
+exit 0
+1| git branch -D -- feat/x  # pull request #7 is merged, at e0c8c84fa764b06bbb73fc06ad4aae680d4e3369
+
+$ ghm branch clean --yes --json
+exit 0
+1| [{"branch":"feat/x","oid":"e0c8c84fa764b06bbb73fc06ad4aae680d4e3369","pullRequest":7,"action":"deleted","reason":"","worktree":"","restore":"git branch feat/x e0c8c84fa764b06bbb73fc06ad4aae680d4e3369"}]
+
+=== TestBranchCleanDeletesOnlyWhatIsMerged/pull_request_that_went_on_after_the_branch
+$ ghm branch clean --dry-run
+exit 0
+1| git branch -D -- feat/x  # pull request #7 is merged, at e0c8c84fa764b06bbb73fc06ad4aae680d4e3369
+
+$ ghm branch clean --yes --json
+exit 0
+1| [{"branch":"feat/x","oid":"e0c8c84fa764b06bbb73fc06ad4aae680d4e3369","pullRequest":7,"action":"deleted","reason":"","worktree":"","restore":"git branch feat/x e0c8c84fa764b06bbb73fc06ad4aae680d4e3369"}]
+
+=== TestBranchCleanDeletesOnlyWhatIsMerged/pull_request_updated_on_GitHub_only
+$ ghm branch clean --dry-run
+exit 0
+1| git branch -D -- feat/x  # pull request #7 is merged, at e0c8c84fa764b06bbb73fc06ad4aae680d4e3369
+
+$ ghm branch clean --yes --json
+exit 0
+1| [{"branch":"feat/x","oid":"e0c8c84fa764b06bbb73fc06ad4aae680d4e3369","pullRequest":7,"action":"deleted","reason":"","worktree":"","restore":"git branch feat/x e0c8c84fa764b06bbb73fc06ad4aae680d4e3369"}]
+
+=== TestBranchCleanDeletesOnlyWhatIsMerged/pull_request_with_another_history
+$ ghm branch clean --dry-run
+exit 0
+1| no merged branches to delete
+2| kept feat/x (pull request #7 is merged): it has commits that the pull request lacks
+
+$ ghm branch clean --yes --json
+exit 0
+1| [{"branch":"feat/x","oid":"e0c8c84fa764b06bbb73fc06ad4aae680d4e3369","pullRequest":7,"action":"kept","reason":"new_commits","worktree":"","restore":""}]
+
+=== TestBranchCleanDeletesOnlyWhatIsMerged/somebody's_fork_has_a_branch_of_the_name
+$ ghm branch clean --dry-run
+exit 0
+1| no merged branches to delete
+
+$ ghm branch clean --yes --json
+exit 0
+1| []
+
+=== TestBranchCleanDeletesOnlyWhatIsMerged/squash-merged_pull_request
+$ ghm branch clean --dry-run
+exit 0
+1| git branch -D -- feat/x  # pull request #7 is merged, at 4910cf2ecce8e1090d63d60ce68e9aac9c0a5e99
+
+$ ghm branch clean --yes --json
+exit 0
+1| [{"branch":"feat/x","oid":"4910cf2ecce8e1090d63d60ce68e9aac9c0a5e99","pullRequest":7,"action":"deleted","reason":"","worktree":"","restore":"git branch feat/x 4910cf2ecce8e1090d63d60ce68e9aac9c0a5e99"}]
+
+=== TestBranchCleanDryRunIsWhatRuns
+$ ghm branch clean --dry-run
+exit 0
+1| git branch -D -- '$(touch${IFS}pwned);it'\''s'  # pull request #7 is merged, at 816eb9b46cf3233f8441783a2b5eeead57983a15
+1| git branch -D -- plain  # in main, at 96b7156b49991b071a5e6767fcf04af9ae03531b
+2| kept busy (pull request #8 is merged): it is the current branch
+
+$ ghm branch clean --dry-run
+exit 0
+1| no merged branches to delete
+2| kept busy (pull request #8 is merged): it is the current branch
+
+$ ghm branch clean --dry-run --json
+exit 0
+1| {"operations":[{"command":["git","branch","-D","--","$(touch${IFS}pwned);it's"],"note":"pull request #7 is merged, at 816eb9b46cf3233f8441783a2b5eeead57983a15"},{"command":["git","branch","-D","--","plain"],"note":"in main, at 96b7156b49991b071a5e6767fcf04af9ae03531b"}]}
+2| kept busy (pull request #8 is merged): it is the current branch
+
+=== TestBranchCleanKeepsABranchThatMovesMeanwhile
+$ ghm branch clean --yes --json branch,action,reason
+exit 0
+1| [{"branch":"also","action":"deleted","reason":""},{"branch":"x","action":"kept","reason":"git_refused"}]
+2| warning: could not delete x: it changed meanwhile
+
+=== TestBranchCleanLogsWhatItDeleted
+$ ghm branch clean --dry-run
+exit 0
+1| git branch -D -- x  # pull request #7 is merged, at 184056e6cf7e4fb401bfea34faa3e13269308fb7
+1| git branch -D -- y  # pull request #8 is merged, at eb836265f6abe0a346585e61c51f8d4ce77a8389
+
+$ ghm branch clean --yes
+exit 0
+1| deleted x (pull request #7 is merged); to get it back: git branch x 184056e6cf7e4fb401bfea34faa3e13269308fb7
+1| deleted y (pull request #8 is merged); to get it back: git branch y eb836265f6abe0a346585e61c51f8d4ce77a8389
+
+$ ghm branch clean --yes
+exit 0
+2| no merged branches to delete
+
+=== TestBranchCleanNeedsConsent
+$ ghm branch clean --json
+exit 2
+2| {"error":{"code":2,"kind":"confirmation_required","message":"`ghm branch clean` cannot be undone, and stdin is not a terminal to confirm it","hint":"pass --yes to run it, or --dry-run to see what it would do"}}
+
+=== TestBranchCleanOutsideAGitRepository
+$ ghm branch clean --yes -R o/r --json
+exit 2
+2| {"error":{"code":2,"kind":"not_git_repository","message":"not inside a git repository; run ghm in one or pass -R owner/repo","hint":""}}
+
+=== TestBranchCleanSaysHowToGetABranchBack/plain
+$ ghm branch clean --yes
+exit 0
+1| deleted feat/x (pull request #7 is merged); to get it back: git branch feat/x e0c8c84fa764b06bbb73fc06ad4aae680d4e3369
+
+=== TestBranchCleanSaysHowToGetABranchBack/shell_in_name
+$ ghm branch clean --yes
+exit 0
+1| deleted $(touch${IFS}pwned);it's (pull request #7 is merged); to get it back: git branch '$(touch${IFS}pwned);it'\''s' 816eb9b46cf3233f8441783a2b5eeead57983a15
+
+=== TestBranchCleanWithNothingToDelete
+$ ghm branch clean --dry-run --json
+exit 0
+1| {"operations":[]}
+
+$ ghm branch clean --yes
+exit 0
+2| no merged branches to delete
+
+$ ghm branch clean --yes --json
+exit 0
+1| []
+
+=== TestBranchCleanWithoutTheDefaultBranchOfARemote
+$ ghm branch clean --yes
+exit 0
+1| deleted x (pull request #7 is merged); to get it back: git branch x 184056e6cf7e4fb401bfea34faa3e13269308fb7
+2| note: git has not fetched the default branch of o/r from a remote here, so only merged pull requests count

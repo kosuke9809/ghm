@@ -1,0 +1,95 @@
+=== TestReviewCommentsOutputNamesTheThreadForReplyAndResolve/id
+$ ghm review reply T1 --body Done
+exit 0
+1| https://github.com/o/r/pull/7#discussion_r99
+
+=== TestReviewCommentsOutputNamesTheThreadForReplyAndResolve/url
+$ ghm review reply https://github.com/o/r/pull/7#discussion_r11 --body Done
+exit 0
+1| https://github.com/o/r/pull/7#discussion_r99
+
+=== TestReviewCommentsOutputNamesTheThreadForReplyAndResolve/url_in_the_changes
+$ ghm review reply https://github.com/o/r/pull/7/changes#r11 --body Done
+exit 0
+1| https://github.com/o/r/pull/7#discussion_r99
+
+=== TestReviewCommentsOutputNamesTheThreadForReplyAndResolve/url_in_the_diff
+$ ghm review reply https://github.com/o/r/pull/7/files#r12 --body Done
+exit 0
+1| https://github.com/o/r/pull/7#discussion_r99
+
+=== TestReviewCommentsOutputNamesTheThreadForReplyAndResolve/url_of_a_reply
+$ ghm review reply https://github.com/o/r/pull/7#discussion_r12 --body Done
+exit 0
+1| https://github.com/o/r/pull/7#discussion_r99
+
+=== TestReviewCommentsOutputNamesTheThreadForReplyAndResolve/url_with_a_wider_path
+$ ghm review reply https://github.com/o/r/pull/7/changes/abc123#r12 --body Done
+exit 0
+1| https://github.com/o/r/pull/7#discussion_r99
+
+=== TestReviewReplyJSONAndAuditLog
+$ ghm review reply T1 --body-file - --json
+exit 0
+1| {"threadId":"T1","url":"https://github.com/o/r/pull/7#discussion_r99","author":{"login":"me"},"body":"Done","createdAt":"2026-01-02T00:00:00Z"}
+
+=== TestReviewReplyNeedsABody
+$ ghm review reply T1
+exit 2
+2| --body is required when stdin is not a terminal
+2| hint: pass --body, or --body-file to read the text from a file, with - for stdin
+
+$ ghm review reply T1 --body 
+exit 2
+2| the comment body is empty
+2| hint: pass some text with --body or --body-file
+
+$ ghm review reply T1 --body x --body-file -
+exit 2
+2| if any flags in the group [body body-file] are set none of the others can be; [body body-file] were all set
+2| hint: see `ghm review reply --help`
+
+=== TestReviewWritesDryRunSendsAndLogsNothing/reply
+$ ghm review reply T1 --body Done --dry-run --json
+exit 0
+1| {"operations":[{"method":"POST","path":"/repos/o/r/pulls/7/comments/11/replies","body":{"body":"Done"}}]}
+
+=== TestReviewWritesRejectAnythingButAThread/a_comment_the_pull_request_lacks
+$ ghm review reply https://github.com/o/r/pull/7#discussion_r404 --body Done --json
+exit 5
+2| {"error":{"code":5,"kind":"not_found","message":"no review comment 404 on pull request #7 of o/r","hint":"list the threads with `ghm review comments --all`"}}
+
+=== TestReviewWritesRejectAnythingButAThread/a_number
+$ ghm review reply 7 --body Done --json
+exit 2
+2| {"error":{"code":2,"kind":"usage","message":"\"7\" names a pull request, not a review thread","hint":"pass an id from `ghm review comments --json id`, or a comment's URL such as https://github.com/OWNER/REPO/pull/123#discussion_r456"}}
+
+=== TestReviewWritesRejectAnythingButAThread/a_pull_request_URL
+$ ghm review reply https://github.com/o/r/pull/7 --body Done --json
+exit 2
+2| {"error":{"code":2,"kind":"usage","message":"\"https://github.com/o/r/pull/7\" names a pull request, not a review thread","hint":"pass an id from `ghm review comments --json id`, or a comment's URL such as https://github.com/OWNER/REPO/pull/123#discussion_r456"}}
+
+=== TestReviewWritesRejectAnythingButAThread/an_issue_comment_URL
+$ ghm review reply https://github.com/o/r/pull/7#issuecomment-1 --body Done --json
+exit 2
+2| {"error":{"code":2,"kind":"usage","message":"\"https://github.com/o/r/pull/7#issuecomment-1\" names a pull request, not a review thread","hint":"pass an id from `ghm review comments --json id`, or a comment's URL such as https://github.com/OWNER/REPO/pull/123#discussion_r456"}}
+
+=== TestReviewWritesRejectAnythingButAThread/another_host
+$ ghm review reply https://gitlab.com/o/r/pull/7#discussion_r11 --body Done --json
+exit 2
+2| {"error":{"code":2,"kind":"unsupported_host","message":"only github.com is supported: gitlab.com","hint":""}}
+
+=== TestReviewWritesRejectAnythingButAThread/the_id_of_something_else
+$ ghm review reply PRRC_1 --body Done --json
+exit 2
+2| {"error":{"code":2,"kind":"usage","message":"\"PRRC_1\" is the id of a PullRequestReviewComment, not of a review thread","hint":"pass an id from `ghm review comments --json id`, or a comment's URL such as https://github.com/OWNER/REPO/pull/123#discussion_r456"}}
+
+=== TestReviewWritesToAnotherRepositoryNeedItNamed
+$ ghm review reply T9 --body Done
+exit 2
+2| review thread T9 is in x/y, not in o/r
+2| hint: pass -R x/y to write there
+
+$ ghm review reply T9 --body Done -R X/y
+exit 0
+1| https://github.com/o/r/pull/7#discussion_r99

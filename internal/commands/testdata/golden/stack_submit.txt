@@ -1,0 +1,93 @@
+=== TestStackSubmitAgainChangesNothing
+$ ghm stack submit
+exit 0
+1| pushed a, b to origin
+1| #11 a  https://github.com/o/r/pull/11
+1| #12 b  https://github.com/o/r/pull/12
+1| stack #20 is up to date  https://github.com/o/r/stack/20
+
+$ ghm stack submit --json
+exit 0
+1| {"number":20,"url":"https://github.com/o/r/stack/20","pushed":["a","b"],"pull_requests":[{"branch":"a","number":11,"url":"https://github.com/o/r/pull/11","created":true},{"branch":"b","number":12,"url":"https://github.com/o/r/pull/12","created":true}]}
+
+=== TestStackSubmitDryRunChangesNothing
+$ ghm stack submit --dry-run
+exit 0
+1| git push --quiet --push-option=pull.stacked --atomic --force-with-lease=refs/heads/a: --force-with-lease=refs/heads/b: origin refs/heads/a:refs/heads/a refs/heads/b:refs/heads/b
+1| POST /repos/o/r/pulls
+1| {
+1|   "base": "main",
+1|   "body": "",
+1|   "draft": true,
+1|   "head": "a",
+1|   "title": "a"
+1| }
+1| POST /repos/o/r/pulls
+1| {
+1|   "base": "a",
+1|   "body": "",
+1|   "draft": true,
+1|   "head": "b",
+1|   "title": "b"
+1| }
+1| POST /repos/o/r/stacks
+1| {
+1|   "pull_requests": [
+1|     "<new pull request of a>",
+1|     "<new pull request of b>"
+1|   ]
+1| }
+1| write the stacks to /tmp/test/work/.git/ghm/stacks.json:
+1|   main ← a ← b
+
+=== TestStackSubmitFixesTheBaseOfAPullRequest
+$ ghm stack submit --json
+exit 0
+1| {"number":20,"url":"https://github.com/o/r/stack/20","pushed":["a","b"],"pull_requests":[{"branch":"a","number":11,"url":"https://github.com/o/r/pull/11","created":true},{"branch":"b","number":7,"url":"https://github.com/o/r/pull/7","created":false}]}
+
+=== TestStackSubmitMakesThePullRequestsAndTheStack
+$ ghm stack submit --json
+exit 0
+1| {"number":20,"url":"https://github.com/o/r/stack/20","pushed":["a","b"],"pull_requests":[{"branch":"a","number":11,"url":"https://github.com/o/r/pull/11","created":true},{"branch":"b","number":12,"url":"https://github.com/o/r/pull/12","created":true}]}
+
+=== TestStackSubmitPutsANewBranchOnTopOfTheStack
+$ ghm stack submit --json
+exit 0
+1| {"number":20,"url":"https://github.com/o/r/stack/20","pushed":["a","b"],"pull_requests":[{"branch":"a","number":11,"url":"https://github.com/o/r/pull/11","created":true},{"branch":"b","number":12,"url":"https://github.com/o/r/pull/12","created":true}]}
+
+$ ghm stack submit --open
+exit 0
+1| pushed a, b, c to origin
+1| #11 a  https://github.com/o/r/pull/11
+1| #12 b  https://github.com/o/r/pull/12
+1| #13 c (new)  https://github.com/o/r/pull/13
+1| added to stack #20  https://github.com/o/r/stack/20
+
+=== TestStackSubmitRefusesAStackThatGitHubHasOtherwise
+$ ghm stack submit --json
+exit 0
+1| {"number":20,"url":"https://github.com/o/r/stack/20","pushed":["a","b"],"pull_requests":[{"branch":"a","number":11,"url":"https://github.com/o/r/pull/11","created":true},{"branch":"b","number":12,"url":"https://github.com/o/r/pull/12","created":true}]}
+
+$ ghm stack submit --json
+exit 9
+2| {"error":{"code":9,"kind":"stack_diverged","message":"stack #20 on GitHub has the pull requests [11 99], and this stack would have [11 12]","hint":"make the local stack match GitHub's, or unstack GitHub's with `ghm stack unstack`","local":[11,12],"number":20,"remote":[11,99]}}
+
+=== TestStackSubmitRefusesBeforeItPushes/a_branch_without_commits
+$ ghm stack submit --json
+exit 9
+2| {"error":{"code":9,"kind":"no_commits","message":"branch c has no commits on top of b, so it can have no pull request","hint":"commit on it first, or take it out of the stack"}}
+
+=== TestStackSubmitRefusesBeforeItPushes/a_remote_of_another_repository
+$ ghm stack submit --remote fork --json
+exit 2
+2| {"error":{"code":2,"kind":"usage","message":"remote \"fork\" is not o/r, where the pull requests go","hint":"pass --remote with the remote of o/r"}}
+
+=== TestStackSubmitRefusesBeforeItPushes/no_stacks
+$ ghm stack submit --json
+exit 9
+2| {"error":{"code":9,"kind":"stacks_unavailable","message":"o/r has no stacks of pull requests","hint":"stacked pull requests are not available for this repository"}}
+
+=== TestStackSubmitTakesTheStackThatHasItsPullRequests
+$ ghm stack submit --json
+exit 0
+1| {"number":30,"url":"https://github.com/o/r/stack/30","pushed":["a","b"],"pull_requests":[{"branch":"a","number":11,"url":"https://github.com/o/r/pull/11","created":false},{"branch":"b","number":12,"url":"https://github.com/o/r/pull/12","created":false}]}

@@ -1,0 +1,152 @@
+=== TestPRCreateAcceptsALocalBranchBehindGitHub
+$ ghm pr create --title x
+exit 0
+1| https://github.com/o/r/pull/7
+
+=== TestPRCreateAddsReviewersLabelsAssigneesAndMilestone
+$ ghm pr create --title t --reviewer my-org/backend,copilot --label bug --assignee @me --milestone v1
+exit 0
+1| https://github.com/o/r/pull/7
+
+=== TestPRCreateBodyTemplate/body_over_template
+$ ghm pr create --title t --body given
+exit 0
+1| https://github.com/o/r/pull/7
+
+=== TestPRCreateBodyTemplate/closes_after_the_template
+$ ghm pr create --title t --closes 12 --closes 13
+exit 0
+1| https://github.com/o/r/pull/7
+
+=== TestPRCreateBodyTemplate/config
+$ ghm pr create --title t
+exit 0
+1| https://github.com/o/r/pull/7
+
+=== TestPRCreateBodyTemplate/default_file
+$ ghm pr create --title t
+exit 0
+1| https://github.com/o/r/pull/7
+
+=== TestPRCreateBodyTemplate/flag_over_config
+$ ghm pr create --title t --template named.md
+exit 0
+1| https://github.com/o/r/pull/7
+
+=== TestPRCreateDryRunSendsNoWriteAndLogsNothing
+$ ghm pr create --title Fix it --reviewer alice --dry-run --json
+exit 0
+1| {"operations":[{"method":"POST","path":"/repos/o/r/pulls","body":{"base":"main","body":"","draft":false,"head":"feat","title":"Fix it"}},{"method":"POST","path":"/repos/o/r/pulls/{number}/requested_reviewers","body":{"reviewers":["alice"]}}]}
+
+=== TestPRCreateFill/one_commit
+$ ghm pr create --fill
+exit 0
+1| https://github.com/o/r/pull/7
+
+=== TestPRCreateFill/several_commits
+$ ghm pr create --fill --title Kept title
+exit 0
+1| https://github.com/o/r/pull/7
+
+=== TestPRCreateFill/several_commits_name_the_branch
+$ ghm pr create --fill
+exit 0
+1| https://github.com/o/r/pull/7
+
+=== TestPRCreateFindsThePullRequestOfABranchThatFollowsAURL
+$ ghm pr create --title Old title --json existing
+exit 0
+1| {"existing":true}
+2| pull request #5 for alice:patch already exists: https://github.com/o/r/pull/5
+
+=== TestPRCreateHeadFlag/bob:fix
+$ ghm pr create --head bob:fix --title t
+exit 0
+1| https://github.com/o/r/pull/7
+
+=== TestPRCreateHeadFlag/fix
+$ ghm pr create --head fix --title t
+exit 0
+1| https://github.com/o/r/pull/7
+
+=== TestPRCreateNeedsATitle/no_terminal
+$ ghm pr create --body x
+exit 2
+2| --title is required when stdin is not a terminal
+2| hint: pass --title, or --fill to use the commits
+
+=== TestPRCreateOpensAPullRequest
+$ ghm pr create --title Fix it --body Details --json
+exit 0
+1| {"number":7,"title":"Fix the thing","state":"OPEN","author":{"id":"U_1","is_bot":false,"login":"alice","name":"Alice"},"url":"https://github.com/o/r/pull/7","baseRefName":"main","headRefName":"feat/x","headRefOid":"","isDraft":false,"labels":[{"id":"L1","name":"bug","description":"","color":"d73a4a"}],"assignees":[],"milestone":null,"reviewDecision":"REVIEW_REQUIRED","body":"First line\nsecond line","createdAt":"","updatedAt":"","closedAt":null,"mergedAt":null,"closed":false,"id":"","mergeable":"MERGEABLE","mergeStateStatus":"BLOCKED","additions":3,"deletions":1,"changedFiles":2,"statusCheckRollup":[{"__typename":"CheckRun","completedAt":"2026-01-01T00:01:00Z","conclusion":"SUCCESS","detailsUrl":"https://ci.example/test","name":"test","startedAt":"2026-01-01T00:00:00Z","status":"COMPLETED","workflowName":"CI"},{"__typename":"CheckRun","completedAt":"0001-01-01T00:00:00Z","conclusion":"","detailsUrl":"https://ci.example/lint","name":"lint","startedAt":"2026-01-01T00:00:00Z","status":"IN_PROGRESS","workflowName":"CI"},{"__typename":"StatusContext","context":"ci/external","startedAt":"2026-01-01T00:02:00Z","state":"FAILURE","targetUrl":"https://ci.example/ext"}],"comments":[{"id":"IC_1","author":{"login":"bob"},"authorAssociation":"MEMBER","body":"Looks good","createdAt":"2026-01-01T00:00:00Z","includesCreatedEdit":false,"isMinimized":false,"minimizedReason":"","reactionGroups":[{"content":"THUMBS_UP","users":{"totalCount":1}}],"url":"https://github.com/o/r/pull/7#issuecomment-1","viewerDidAuthor":false}],"existing":false,"mismatches":[],"warnings":[]}
+
+=== TestPRCreatePrintsTheURLForAPerson
+$ ghm pr create --title Fix it
+exit 0
+1| https://github.com/o/r/pull/7
+
+=== TestPRCreateRefusesAnExistingPullRequestWithAnotherBase
+$ ghm pr create --base release --label docs --json
+exit 9
+2| {"error":{"code":9,"kind":"base_mismatch","message":"pull request #5 for feat already exists with base \"main\", not \"release\"","hint":"use that pull request, or change its base on GitHub","base":"main","number":5,"url":"https://github.com/o/r/pull/5"}}
+
+=== TestPRCreateRefusesAnUnpushedBranch/behind_the_local_branch
+$ ghm pr create --title x --json
+exit 2
+2| {"error":{"code":2,"kind":"not_pushed","message":"branch \"feat\" on o/r lacks commits of your local branch \"feat\"","hint":"run `git push -u origin feat` first","branch":"feat","remote":"origin"}}
+
+=== TestPRCreateRefusesAnUnpushedBranch/no_upstream
+$ ghm pr create --title x --json
+exit 2
+2| {"error":{"code":2,"kind":"not_pushed","message":"branch \"feat\" has no upstream, so ghm cannot tell where it is pushed","hint":"run `git push -u origin feat` first","branch":"feat","remote":"origin"}}
+
+=== TestPRCreateRefusesAnUnpushedBranch/not_on_GitHub
+$ ghm pr create --title x --json
+exit 2
+2| {"error":{"code":2,"kind":"not_pushed","message":"branch \"feat\" is not on o/r","hint":"run `git push -u origin feat` first","branch":"feat","remote":"origin"}}
+
+=== TestPRCreateRefusesAnUnpushedBranch/upstream_under_another_name
+$ ghm pr create --title x --json
+exit 2
+2| {"error":{"code":2,"kind":"not_pushed","message":"branch \"feature\" is not on o/r","hint":"run `git push -u origin feat:feature` first","branch":"feature","remote":"origin"}}
+
+=== TestPRCreateRejectsAnInvalidConfig
+$ ghm pr create --title t --json
+exit 2
+2| {"error":{"code":2,"kind":"invalid_config","message":"invalid config: /tmp/test/work/.ghm.yml: yaml: construct errors: line 2: field reviewer not found in type struct { Template *string \"yaml:\\\"template\\\"\"; Reviewers *[]string \"yaml:\\\"reviewers\\\"\"; Labels *[]string \"yaml:\\\"labels\\\"\"; Sync *string \"yaml:\\\"sync\\\"\" }","hint":""}}
+
+=== TestPRCreateReturnsTheExistingPullRequest
+$ ghm pr create --title New title --body Details --reviewer alice,bob,carol,copilot --label bug,docs --json
+exit 0
+1| {"number":7,"title":"Fix the thing","state":"OPEN","author":{"id":"U_1","is_bot":false,"login":"alice","name":"Alice"},"url":"https://github.com/o/r/pull/7","baseRefName":"main","headRefName":"feat/x","headRefOid":"","isDraft":false,"labels":[{"id":"L1","name":"bug","description":"","color":"d73a4a"}],"assignees":[],"milestone":null,"reviewDecision":"REVIEW_REQUIRED","body":"First line\nsecond line","createdAt":"","updatedAt":"","closedAt":null,"mergedAt":null,"closed":false,"id":"","mergeable":"MERGEABLE","mergeStateStatus":"BLOCKED","additions":3,"deletions":1,"changedFiles":2,"statusCheckRollup":[{"__typename":"CheckRun","completedAt":"2026-01-01T00:01:00Z","conclusion":"SUCCESS","detailsUrl":"https://ci.example/test","name":"test","startedAt":"2026-01-01T00:00:00Z","status":"COMPLETED","workflowName":"CI"},{"__typename":"CheckRun","completedAt":"0001-01-01T00:00:00Z","conclusion":"","detailsUrl":"https://ci.example/lint","name":"lint","startedAt":"2026-01-01T00:00:00Z","status":"IN_PROGRESS","workflowName":"CI"},{"__typename":"StatusContext","context":"ci/external","startedAt":"2026-01-01T00:02:00Z","state":"FAILURE","targetUrl":"https://ci.example/ext"}],"comments":[{"id":"IC_1","author":{"login":"bob"},"authorAssociation":"MEMBER","body":"Looks good","createdAt":"2026-01-01T00:00:00Z","includesCreatedEdit":false,"isMinimized":false,"minimizedReason":"","reactionGroups":[{"content":"THUMBS_UP","users":{"totalCount":1}}],"url":"https://github.com/o/r/pull/7#issuecomment-1","viewerDidAuthor":false}],"existing":true,"mismatches":["title"],"warnings":[]}
+2| pull request #5 for feat already exists: https://github.com/o/r/pull/5
+2| warning: it differs in title, which ghm leaves as they are
+
+=== TestPRCreateUsesTheWorkRepositoryAndItsAccount
+$ ghm pr create --title t
+exit 0
+1| https://github.com/o/r/pull/7
+
+=== TestPRCreateWarningHidesARedirectTargetsQuery
+$ ghm pr create --title Fix it --label bug --json
+exit 0
+1| {"number":7,"title":"Fix the thing","state":"OPEN","author":{"id":"U_1","is_bot":false,"login":"alice","name":"Alice"},"url":"https://github.com/o/r/pull/7","baseRefName":"main","headRefName":"feat/x","headRefOid":"","isDraft":false,"labels":[{"id":"L1","name":"bug","description":"","color":"d73a4a"}],"assignees":[],"milestone":null,"reviewDecision":"REVIEW_REQUIRED","body":"First line\nsecond line","createdAt":"","updatedAt":"","closedAt":null,"mergedAt":null,"closed":false,"id":"","mergeable":"MERGEABLE","mergeStateStatus":"BLOCKED","additions":3,"deletions":1,"changedFiles":2,"statusCheckRollup":[{"__typename":"CheckRun","completedAt":"2026-01-01T00:01:00Z","conclusion":"SUCCESS","detailsUrl":"https://ci.example/test","name":"test","startedAt":"2026-01-01T00:00:00Z","status":"COMPLETED","workflowName":"CI"},{"__typename":"CheckRun","completedAt":"0001-01-01T00:00:00Z","conclusion":"","detailsUrl":"https://ci.example/lint","name":"lint","startedAt":"2026-01-01T00:00:00Z","status":"IN_PROGRESS","workflowName":"CI"},{"__typename":"StatusContext","context":"ci/external","startedAt":"2026-01-01T00:02:00Z","state":"FAILURE","targetUrl":"https://ci.example/ext"}],"comments":[{"id":"IC_1","author":{"login":"bob"},"authorAssociation":"MEMBER","body":"Looks good","createdAt":"2026-01-01T00:00:00Z","includesCreatedEdit":false,"isMinimized":false,"minimizedReason":"","reactionGroups":[{"content":"THUMBS_UP","users":{"totalCount":1}}],"url":"https://github.com/o/r/pull/7#issuecomment-1","viewerDidAuthor":false}],"existing":false,"mismatches":[],"warnings":[{"step":"label","error":"Post \"https://logs.example/x\": GitHub redirected to another host: refusing to send credentials to a host other than the GitHub API: logs.example"}]}
+2| warning: could not add label: Post "https://logs.example/x": GitHub redirected to another host: refusing to send credentials to a host other than the GitHub API: logs.example
+
+=== TestPRCreateWarnsAboutWhatItCannotAdd
+$ ghm pr create --title t --label nope --reviewer copilot --milestone v9 --json
+exit 0
+1| {"number":7,"title":"Fix the thing","state":"OPEN","author":{"id":"U_1","is_bot":false,"login":"alice","name":"Alice"},"url":"https://github.com/o/r/pull/7","baseRefName":"main","headRefName":"feat/x","headRefOid":"","isDraft":false,"labels":[{"id":"L1","name":"bug","description":"","color":"d73a4a"}],"assignees":[],"milestone":null,"reviewDecision":"REVIEW_REQUIRED","body":"First line\nsecond line","createdAt":"","updatedAt":"","closedAt":null,"mergedAt":null,"closed":false,"id":"","mergeable":"MERGEABLE","mergeStateStatus":"BLOCKED","additions":3,"deletions":1,"changedFiles":2,"statusCheckRollup":[{"__typename":"CheckRun","completedAt":"2026-01-01T00:01:00Z","conclusion":"SUCCESS","detailsUrl":"https://ci.example/test","name":"test","startedAt":"2026-01-01T00:00:00Z","status":"COMPLETED","workflowName":"CI"},{"__typename":"CheckRun","completedAt":"0001-01-01T00:00:00Z","conclusion":"","detailsUrl":"https://ci.example/lint","name":"lint","startedAt":"2026-01-01T00:00:00Z","status":"IN_PROGRESS","workflowName":"CI"},{"__typename":"StatusContext","context":"ci/external","startedAt":"2026-01-01T00:02:00Z","state":"FAILURE","targetUrl":"https://ci.example/ext"}],"comments":[{"id":"IC_1","author":{"login":"bob"},"authorAssociation":"MEMBER","body":"Looks good","createdAt":"2026-01-01T00:00:00Z","includesCreatedEdit":false,"isMinimized":false,"minimizedReason":"","reactionGroups":[{"content":"THUMBS_UP","users":{"totalCount":1}}],"url":"https://github.com/o/r/pull/7#issuecomment-1","viewerDidAuthor":false}],"existing":false,"mismatches":[],"warnings":[{"step":"label","error":"POST http://127.0.0.1:0/repos/o/r/issues/7/labels: 422 Validation Failed []"},{"step":"milestone","error":"no open milestone named \"v9\""}]}
+2| warning: could not add label: POST http://127.0.0.1:0/repos/o/r/issues/7/labels: 422 Validation Failed []
+2| warning: could not add milestone: no open milestone named "v9"
+
+=== TestPRCreateWebOpensTheComparePage
+$ ghm pr create --web --title Fix it --label bug
+exit 0
+2| Opening https://github.com/o/r/compare/main...feat?expand=1&labels=bug&title=Fix+it in your browser.
+
+=== TestPRCreateWithNothingMissingChangesNothing
+$ ghm pr create --reviewer alice --label bug
+exit 0
+1| https://github.com/o/r/pull/7
+2| pull request #5 for feat already exists: https://github.com/o/r/pull/5
