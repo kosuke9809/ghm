@@ -1,0 +1,77 @@
+=== TestCIRerunDryRunSendsNothing/none_can
+$ ghm ci rerun 7 --dry-run --json
+exit 10
+2| {"error":{"code":10,"kind":"run_in_progress","message":"run 2 has not finished, and GitHub runs its failed jobs again only after that","hint":"wait for it with `ghm run watch 2`, then run the same command again"}}
+
+=== TestCIRerunDryRunSendsNothing/none_failed
+$ ghm ci rerun 7 --dry-run --json
+exit 0
+1| {"operations":[]}
+
+=== TestCIRerunDryRunSendsNothing/one_can_run_again
+$ ghm ci rerun 7 --dry-run --json
+exit 0
+1| {"operations":[{"method":"POST","path":"/repos/o/r/actions/runs/3/rerun-failed-jobs"}]}
+
+=== TestCIRerunForAPerson
+$ ghm ci rerun 7
+exit 0
+1| RUN_ID  WORKFLOW  JOBS  REQUESTED  NOTE
+1| 1       CI 1      a, b  true       
+1|                   cov   false      cov is not a GitHub Actions job, so ghm cannot run it again
+
+$ ghm ci rerun 7
+exit 0
+1| no failed checks
+
+=== TestCIRerunRunsOnlyFailedJobsAgain
+$ ghm ci rerun 7 --json
+exit 0
+1| [{"run_id":1,"workflow":"CI 1","jobs":["a","c"],"requested":true,"note":"","url":"https://github.com/o/r/actions/runs/1"},{"run_id":3,"workflow":"CI 3","jobs":["f"],"requested":true,"note":"","url":"https://github.com/o/r/actions/runs/3"},{"run_id":null,"workflow":"","jobs":["cov"],"requested":false,"note":"cov is not a GitHub Actions job, so ghm cannot run it again","url":"https://cov.example/1"}]
+
+=== TestCIRerunSaysWhatCannotRunAgain/GitHub_refuses
+$ ghm ci rerun 7 --json
+exit 9
+1| [{"run_id":3,"workflow":"CI 3","jobs":["d"],"requested":false,"note":"GitHub does not run the failed jobs again: Unable to retry this workflow run because it was created over a month ago","url":"https://github.com/o/r/actions/runs/3"}]
+2| {"error":{"code":9,"kind":"rerun_refused","message":"GitHub does not run the failed jobs again: Unable to retry this workflow run because it was created over a month ago","hint":"push a commit to start a new run"}}
+
+=== TestCIRerunSaysWhatCannotRunAgain/a_link_to_a_run_of_another_repository
+$ ghm ci rerun 7 --json
+exit 9
+1| [{"run_id":null,"workflow":"","jobs":["x"],"requested":false,"note":"x is not a GitHub Actions job, so ghm cannot run it again","url":"https://github.com/x/y/actions/runs/3/job/1"}]
+2| {"error":{"code":9,"kind":"not_actions","message":"x is not a GitHub Actions job, so ghm cannot run it again","hint":"run it again at https://github.com/x/y/actions/runs/3/job/1"}}
+
+=== TestCIRerunSaysWhatCannotRunAgain/its_run_goes_on
+$ ghm ci rerun 7 --json
+exit 10
+1| [{"run_id":2,"workflow":"CI 2","jobs":["b"],"requested":false,"note":"run 2 has not finished, and GitHub runs its failed jobs again only after that","url":"https://github.com/o/r/actions/runs/2"}]
+2| {"error":{"code":10,"kind":"run_in_progress","message":"run 2 has not finished, and GitHub runs its failed jobs again only after that","hint":"wait for it with `ghm run watch 2`, then run the same command again"}}
+
+=== TestCIRerunSaysWhatCannotRunAgain/nothing_failed
+$ ghm ci rerun 7 --json
+exit 0
+1| []
+
+=== TestCIRerunSaysWhatCannotRunAgain/nothing_failed_yet
+$ ghm ci rerun 7 --json
+exit 10
+1| []
+2| {"error":{"code":10,"kind":"pending","message":"1 of 1 checks are still pending","hint":"use `ghm wait ci` to wait"}}
+
+=== TestCIRerunSaysWhatCannotRunAgain/one_run_goes_on,_another_finished
+$ ghm ci rerun 7 --json
+exit 10
+1| [{"run_id":2,"workflow":"CI 2","jobs":["b"],"requested":false,"note":"run 2 has not finished, and GitHub runs its failed jobs again only after that","url":"https://github.com/o/r/actions/runs/2"},{"run_id":3,"workflow":"CI 3","jobs":["d"],"requested":true,"note":"","url":"https://github.com/o/r/actions/runs/3"}]
+2| {"error":{"code":10,"kind":"run_in_progress","message":"run 2 has not finished, and GitHub runs its failed jobs again only after that","hint":"wait for it with `ghm run watch 2`, then run the same command again"}}
+
+=== TestCIRerunSaysWhatCannotRunAgain/only_another_service_failed
+$ ghm ci rerun 7 --json
+exit 9
+1| [{"run_id":null,"workflow":"","jobs":["cov"],"requested":false,"note":"cov is not a GitHub Actions job, so ghm cannot run it again","url":"https://cov.example/1"}]
+2| {"error":{"code":9,"kind":"not_actions","message":"cov is not a GitHub Actions job, so ghm cannot run it again","hint":"run it again at https://cov.example/1"}}
+
+=== TestCIRerunSaysWhatCannotRunAgain/the_credential_may_not
+$ ghm ci rerun 7 --json
+exit 4
+1| [{"run_id":3,"workflow":"CI 3","jobs":["d"],"requested":false,"note":"POST http://127.0.0.1:0/repos/o/r/actions/runs/3/rerun-failed-jobs: 403 Resource not accessible by personal access token []","url":"https://github.com/o/r/actions/runs/3"}]
+2| {"error":{"code":4,"kind":"missing_scope","message":"POST http://127.0.0.1:0/repos/o/r/actions/runs/3/rerun-failed-jobs: 403 Resource not accessible by personal access token []","hint":"the credential lacks a permission this request needs"}}

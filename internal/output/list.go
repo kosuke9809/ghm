@@ -10,7 +10,7 @@ import (
 	"reflect"
 	"slices"
 	"strings"
-	"text/tabwriter"
+	"time"
 	"unicode"
 
 	"github.com/itchyny/gojq"
@@ -25,12 +25,37 @@ type IO struct {
 	In                                 io.Reader
 	Out, Err                           io.Writer
 	Interactive, Terminal, ErrTerminal bool
+	// ErrSize is the size that Err has now, and nil when Err cannot be redrawn:
+	// it is no terminal, or TERM says that it is a dumb one.
+	ErrSize func() (width, height int, ok bool)
+	// Width is how many columns Out has now. Nil cuts nothing to fit.
+	Width func() (columns int, ok bool)
+	// Now is what a terminal's times are relative to. Nil shows them as they are.
+	Now func() time.Time
+	// Color and ErrColor report whether Out and Err are terminals that show
+	// colors and nobody has asked for none.
+	Color, ErrColor bool
 }
 
 func System() IO {
-	return IO{In: os.Stdin, Out: os.Stdout, Err: os.Stderr,
+	io := IO{In: os.Stdin, Out: os.Stdout, Err: os.Stderr,
 		Interactive: term.IsTerminal(int(os.Stdin.Fd())), Terminal: term.IsTerminal(int(os.Stdout.Fd())),
-		ErrTerminal: term.IsTerminal(int(os.Stderr.Fd()))}
+		ErrTerminal: term.IsTerminal(int(os.Stderr.Fd())),
+		Width: func() (int, bool) {
+			columns, _, err := term.GetSize(int(os.Stdout.Fd()))
+			return columns, err == nil && columns > 0
+		}}
+	name := os.Getenv("TERM")
+	smart := name != "" && name != "dumb"
+	if io.ErrTerminal && smart {
+		io.ErrSize = func() (width, height int, ok bool) {
+			width, height, err := term.GetSize(int(os.Stderr.Fd()))
+			return width, height, err == nil && width > 0 && height > 0
+		}
+	}
+	colors := smart && os.Getenv("NO_COLOR") == ""
+	io.Color, io.ErrColor = io.Terminal && colors, io.ErrTerminal && colors
+	return io
 }
 
 // Field is one named value of a result of type T. Table fields are what a
@@ -39,6 +64,8 @@ type Field[T any] struct {
 	Name  string
 	Get   func(T) any
 	Table bool
+	// Spare columns are the first to go when the terminal is too narrow.
+	Spare bool
 }
 
 // format is what List and Object share: the fields, and the --json and --jq
@@ -90,10 +117,14 @@ func (f *format[T]) write(w io.Writer, b []byte) error {
 
 // List prints rows of T as a table, or with --json as a JSON array of the
 // selected fields, filtered by --jq.
-type List[T any] struct{ format[T] }
+type List[T any] struct {
+	format[T]
+	// Empty is what a terminal shows when there are no rows.
+	Empty string
+}
 
 func BindList[T any](cmd *cobra.Command, fields []Field[T]) *List[T] {
-	l := &List[T]{format[T]{fields: fields}}
+	l := &List[T]{format: format[T]{fields: fields}}
 	l.bind(cmd)
 	l.json.list = true
 	return l
@@ -101,7 +132,7 @@ func BindList[T any](cmd *cobra.Command, fields []Field[T]) *List[T] {
 
 func (l *List[T]) Print(io IO, rows []T) error {
 	if !l.json.set {
-		return Table(io.Out, l.fields, rows)
+		return Table(io, l.fields, rows, l.Empty)
 	}
 	b := []byte{'['}
 	for i, row := range rows {
@@ -173,14 +204,27 @@ func PrintJSON[T any](io IO, cmd *cobra.Command, fields []Field[T], v T) error {
 
 func (o *Object[T]) Print(io IO, v T) error {
 	if !o.json.set {
-		PrintFields(io.Out, o.fields, v)
-		return nil
+		return o.print(io, v)
 	}
 	b, err := o.appendObject(nil, v)
 	if err != nil {
 		return err
 	}
 	return o.write(io.Out, b)
+}
+
+// print is PrintFields that colors the outcome.
+func (o *Object[T]) print(io IO, v T) error {
+	for _, f := range o.fields {
+		if !io.Color || !f.Table || !slices.Contains(outcomes, f.Name) {
+			PrintFields(io.Out, []Field[T]{f}, v)
+			continue
+		}
+		if _, err := fmt.Fprintf(Raw(io.Out), "%s:\t%s\n", f.Name, Paint(Visible(text(f.Get(v))))); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // PrintFields prints v as "name:<TAB>value" lines of its table fields.
@@ -190,28 +234,6 @@ func PrintFields[T any](w io.Writer, fields []Field[T], v T) {
 			fmt.Fprintf(w, "%s:\t%s\n", f.Name, text(f.Get(v)))
 		}
 	}
-}
-
-// Table prints the table fields of rows as aligned columns under a header.
-func Table[T any](w io.Writer, fields []Field[T], rows []T) error {
-	tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
-	var header []string
-	for _, f := range fields {
-		if f.Table {
-			header = append(header, strings.ToUpper(f.Name))
-		}
-	}
-	fmt.Fprintln(tw, strings.Join(header, "\t"))
-	for _, row := range rows {
-		var cells []string
-		for _, f := range fields {
-			if f.Table {
-				cells = append(cells, text(f.Get(row)))
-			}
-		}
-		fmt.Fprintln(tw, strings.Join(cells, "\t"))
-	}
-	return tw.Flush()
 }
 
 // text is v for a person to read: a nil pointer is empty, a pointer shows

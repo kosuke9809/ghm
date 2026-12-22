@@ -1,0 +1,74 @@
+=== TestIssueViewErrors/branch_name
+$ ghm issue view feat/x
+exit 2
+2| "feat/x" is not an issue number or URL
+2| hint: pass a number, or a URL such as https://github.com/OWNER/REPO/issues/123
+
+=== TestIssueViewErrors/missing_issue
+$ ghm issue view 404
+exit 5
+2| GraphQL said NOT_FOUND
+2| hint: check the number or name; a private repository also looks missing when the credential cannot read it
+
+=== TestIssueViewErrors/no_argument
+$ ghm issue view
+exit 2
+2| accepts 1 arg(s), received 0
+2| hint: see `ghm issue view --help`
+
+=== TestIssueViewErrors/pull_request_URL
+$ ghm issue view https://github.com/o/r/pull/5
+exit 2
+2| "https://github.com/o/r/pull/5" is not a URL of the form https://github.com/OWNER/REPO/issues/NUMBER
+
+=== TestIssueViewFindsTheIssue/URL_names_the_repository
+$ ghm issue view https://github.com/up/x/issues/5 --json number
+exit 0
+1| {"number":5}
+
+=== TestIssueViewFindsTheIssue/number
+$ ghm issue view 5 --json number
+exit 0
+1| {"number":5}
+
+=== TestIssueViewForHumans
+$ ghm issue view 5
+exit 0
+1| title:	It crashes
+1| number:	5
+1| state:	CLOSED
+1| stateReason:	COMPLETED
+1| author:	alice
+1| url:	https://github.com/o/r/issues/5
+1| labels:	bug
+1| assignees:	
+1| milestone:	
+1| --
+1| Steps
+1| 1. run it
+
+$ ghm issue view 5 --comments
+exit 0
+1| title:	It crashes
+1| number:	5
+1| state:	CLOSED
+1| stateReason:	COMPLETED
+1| author:	alice
+1| url:	https://github.com/o/r/issues/5
+1| labels:	bug
+1| assignees:	
+1| milestone:	
+1| --
+1| Steps
+1| 1. run it
+1| --
+1| author:	bob
+1| createdAt:	2026-01-01T00:00:00Z
+1| url:	https://github.com/o/r/issues/5#issuecomment-1
+1| 
+1| Fixed in #6
+
+=== TestIssueViewJSONIsOneObjectWithGHShapes
+$ ghm issue view 5 --json title,stateReason,labels,comments
+exit 0
+1| {"title":"It crashes","stateReason":"COMPLETED","labels":[{"id":"L1","name":"bug","description":"","color":"d73a4a"}],"comments":[{"id":"IC_1","author":{"login":"bob"},"authorAssociation":"MEMBER","body":"Fixed in #6","createdAt":"2026-01-01T00:00:00Z","includesCreatedEdit":true,"isMinimized":false,"minimizedReason":"","reactionGroups":[],"url":"https://github.com/o/r/issues/5#issuecomment-1","viewerDidAuthor":false}]}

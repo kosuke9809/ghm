@@ -1,0 +1,121 @@
+=== TestStackMerge/--merge-method
+$ ghm stack merge --json 6 --merge-method rebase --yes
+exit 0
+1| {"number":6,"url":"https://github.com/o/r/pull/6","state":"merged","already_merged":false,"pull_requests":[{"number":5,"title":"Title 5","url":"https://github.com/o/r/pull/5","branch":"b5","head_sha":"5555555555555555555555555555555555555555"},{"number":6,"title":"Title 6","url":"https://github.com/o/r/pull/6","branch":"b6","head_sha":"6666666666666666666666666666666666666666"}],"base":"main","method":"rebase","sha":"9999999999999999999999999999999999999999","warnings":[]}
+
+=== TestStackMerge/URL
+$ ghm stack merge --json https://github.com/o/r/pull/6 --squash --yes
+exit 0
+1| {"number":6,"url":"https://github.com/o/r/pull/6","state":"merged","already_merged":false,"pull_requests":[{"number":5,"title":"Title 5","url":"https://github.com/o/r/pull/5","branch":"b5","head_sha":"5555555555555555555555555555555555555555"},{"number":6,"title":"Title 6","url":"https://github.com/o/r/pull/6","branch":"b6","head_sha":"6666666666666666666666666666666666666666"}],"base":"main","method":"squash","sha":"9999999999999999999999999999999999999999","warnings":[]}
+
+=== TestStackMerge/branch
+$ ghm stack merge --json b6 --squash --yes
+exit 0
+1| {"number":6,"url":"https://github.com/o/r/pull/6","state":"merged","already_merged":false,"pull_requests":[{"number":5,"title":"Title 5","url":"https://github.com/o/r/pull/5","branch":"b5","head_sha":"5555555555555555555555555555555555555555"},{"number":6,"title":"Title 6","url":"https://github.com/o/r/pull/6","branch":"b6","head_sha":"6666666666666666666666666666666666666666"}],"base":"main","method":"squash","sha":"9999999999999999999999999999999999999999","warnings":[]}
+
+=== TestStackMerge/number
+$ ghm stack merge --json 6 --squash --yes
+exit 0
+1| {"number":6,"url":"https://github.com/o/r/pull/6","state":"merged","already_merged":false,"pull_requests":[{"number":5,"title":"Title 5","url":"https://github.com/o/r/pull/5","branch":"b5","head_sha":"5555555555555555555555555555555555555555"},{"number":6,"title":"Title 6","url":"https://github.com/o/r/pull/6","branch":"b6","head_sha":"6666666666666666666666666666666666666666"}],"base":"main","method":"squash","sha":"9999999999999999999999999999999999999999","warnings":[]}
+
+=== TestStackMerge/number_and_-y
+$ ghm stack merge --json #6 --merge -y
+exit 0
+1| {"number":6,"url":"https://github.com/o/r/pull/6","state":"merged","already_merged":false,"pull_requests":[{"number":5,"title":"Title 5","url":"https://github.com/o/r/pull/5","branch":"b5","head_sha":"5555555555555555555555555555555555555555"},{"number":6,"title":"Title 6","url":"https://github.com/o/r/pull/6","branch":"b6","head_sha":"6666666666666666666666666666666666666666"}],"base":"main","method":"merge","sha":"9999999999999999999999999999999999999999","warnings":[]}
+
+=== TestStackMergeDryRun
+$ ghm stack merge 6 --squash --dry-run --json
+exit 0
+1| {"operations":[{"method":"PUT","path":"/repos/o/r/pulls/6/merge-async","body":{"merge_method":"squash","merge_action":"direct_merge","sha":"6666666666666666666666666666666666666666"}}],"summary":{"state":"merged","method":"squash","base":"main","pull_requests":[{"number":5,"title":"Title 5","url":"https://github.com/o/r/pull/5","branch":"b5","head_sha":"5555555555555555555555555555555555555555"},{"number":6,"title":"Title 6","url":"https://github.com/o/r/pull/6","branch":"b6","head_sha":"6666666666666666666666666666666666666666"}],"warnings":[]}}
+
+=== TestStackMergeIntoAMergeQueue
+$ ghm stack merge --json 7 --squash --yes
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/pull/7","state":"queued","already_merged":false,"pull_requests":[{"number":6,"title":"Title 6","url":"https://github.com/o/r/pull/6","branch":"b6","head_sha":"6666666666666666666666666666666666666666"},{"number":7,"title":"Title 7","url":"https://github.com/o/r/pull/7","branch":"b7","head_sha":"7777777777777777777777777777777777777777"}],"base":"main","method":"","sha":"","warnings":["the merge queue of main sets the method and the commit message, not your flags"]}
+
+=== TestStackMergeNeedsAPullRequestInAStack/a_branch_without_a_pull_request
+$ ghm stack merge --json nope --squash --yes
+exit 5
+2| {"error":{"code":5,"kind":"not_found","message":"no pull request found for branch \"nope\"","hint":"push the branch and open a pull request for it, or pass a pull request number or URL"}}
+
+=== TestStackMergeNeedsAPullRequestInAStack/a_number_of_neither
+$ ghm stack merge --json 8 --squash --yes
+exit 5
+2| {"error":{"code":5,"kind":"not_found","message":"GraphQL said NOT_FOUND","hint":"check the number or name; a private repository also looks missing when the credential cannot read it"}}
+
+=== TestStackMergeNeedsAPullRequestInAStack/a_pull_request_in_no_stack
+$ ghm stack merge --json 7 --squash --yes
+exit 5
+2| {"error":{"code":5,"kind":"not_in_stack","message":"pull request #7 is not in a GitHub stack","hint":"merge it alone with `ghm pr merge 7 -R o/r`"}}
+
+=== TestStackMergeNeedsAPullRequestInAStack/the_URL_of_a_stack's_number
+$ ghm stack merge --json https://github.com/o/r/pull/9 --squash --yes
+exit 5
+2| {"error":{"code":5,"kind":"not_found","message":"GraphQL said NOT_FOUND","hint":"check the number or name; a private repository also looks missing when the credential cannot read it"}}
+
+=== TestStackMergeNeedsConsentAndAMethod/an_unknown_method
+$ ghm stack merge --json 6 --yes --merge-method fast
+exit 2
+2| {"error":{"code":2,"kind":"usage","message":"invalid --merge-method \"fast\"","hint":"use merge, squash or rebase"}}
+
+=== TestStackMergeNeedsConsentAndAMethod/no_--yes
+$ ghm stack merge --json 6 --squash
+exit 2
+2| {"error":{"code":2,"kind":"confirmation_required","message":"`ghm stack merge` cannot be undone, and stdin is not a terminal to confirm it","hint":"pass --yes to run it, or --dry-run to see what it would do"}}
+
+=== TestStackMergeNeedsConsentAndAMethod/no_method
+$ ghm stack merge --json 6 --yes
+exit 2
+2| {"error":{"code":2,"kind":"usage","message":"--merge, --squash or --rebase is required when stdin is not a terminal","hint":"o/r allows: merge, squash, rebase"}}
+
+=== TestStackMergeNeedsConsentAndAMethod/no_pull_request
+$ ghm stack merge --json --yes --squash
+exit 2
+2| {"error":{"code":2,"kind":"usage","message":"accepts 1 arg(s), received 0","hint":"see `ghm stack merge --help`"}}
+
+=== TestStackMergeNeedsConsentAndAMethod/two_methods
+$ ghm stack merge --json 6 --yes --squash --merge-method rebase
+exit 2
+2| {"error":{"code":2,"kind":"usage","message":"if any flags in the group [merge squash rebase merge-method] are set none of the others can be; [merge-method squash] were all set","hint":"see `ghm stack merge --help`"}}
+
+=== TestStackMergeOfAMergedStackWritesNothing
+$ ghm stack merge --json 6 --yes
+exit 0
+1| {"number":6,"url":"https://github.com/o/r/pull/6","state":"merged","already_merged":true,"pull_requests":[{"number":6,"title":"Title 6","url":"https://github.com/o/r/pull/6","branch":"b6","head_sha":"6666666666666666666666666666666666666666"}],"base":"b5","method":"","sha":"9999999999999999999999999999999999999999","warnings":[]}
+
+=== TestStackMergeOfAStackNumberMergesItAll
+$ ghm stack merge --json 9 --squash --yes
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/pull/7","state":"merged","already_merged":false,"pull_requests":[{"number":5,"title":"Title 5","url":"https://github.com/o/r/pull/5","branch":"b5","head_sha":"5555555555555555555555555555555555555555"},{"number":6,"title":"Title 6","url":"https://github.com/o/r/pull/6","branch":"b6","head_sha":"6666666666666666666666666666666666666666"},{"number":7,"title":"Title 7","url":"https://github.com/o/r/pull/7","branch":"b7","head_sha":"7777777777777777777777777777777777777777"}],"base":"main","method":"squash","sha":"9999999999999999999999999999999999999999","warnings":[]}
+
+=== TestStackMergeTakesTheFlagsOfGhStack
+$ ghm stack merge --help
+exit 0
+1| Merge the open pull requests of a GitHub stack, from the lowest up to the one you name, into the stack's base branch: all of them, or none when one cannot merge. A number names a pull request, or else a stack, which then merges up to its top.
+1| 
+1| Without --merge, --squash, --rebase or --merge-method, ask at the terminal which of the repository's methods to use. When the base branch has a merge queue, the pull requests go there instead (state queued), and the queue picks the method. A failed check that the base branch does not require does not stop the merge, and is in warnings. GitHub merges in the background, and then rebases the branches above onto the base branch, so fetch them before you go on. No branch is deleted, here or on GitHub.
+1| 
+1| Exits as `ghm pr merge` does, and 5 (kind not_in_stack) for a pull request in no stack.
+1| 
+1| Usage:
+1|   ghm stack merge {<number> | <url> | <branch>} [flags]
+1| 
+1| Examples:
+1|   ghm stack merge 42 --squash --dry-run --json
+1|   ghm stack merge 42 --squash --yes
+1|   ghm stack merge 7 --merge-method rebase --yes
+1|   ghm stack merge feat/top --merge --yes --json state,sha,pull_requests
+1| 
+1| Flags:
+1|       --dry-run               Show what would change without changing anything
+1|   -h, --help                  help for merge
+1|       --jq expression         Filter JSON output with a jq expression
+1|       --json fields[=*]       Output JSON with the comma-separated fields, or all fields when none are given
+1|       --merge                 Merge the commits with the base branch
+1|       --merge-method method   Merge method: merge, squash or rebase
+1|       --rebase                Rebase the commits onto the base branch
+1|       --squash                Squash the commits of each pull request into one commit and merge it into the base branch
+1|   -y, --yes                   Run without asking for confirmation; required without a terminal
+1| 
+1| Global Flags:
+1|   -R, --repo [HOST/]OWNER/REPO   Select the base repository as [HOST/]OWNER/REPO

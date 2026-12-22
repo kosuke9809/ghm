@@ -1,0 +1,81 @@
+=== TestPRListFiltersStateBaseAndHeadInTheRepository
+$ ghm pr list --state closed --base main --head feat
+exit 0
+1| NUMBER  TITLE  HEADREFNAME  STATE
+1| 1       PR 1   b1           OPEN
+
+=== TestPRListJSONHasGHShapes
+$ ghm pr list --json number,author,labels,assignees,milestone,closedAt,mergedAt,isDraft,reviewDecision
+exit 0
+1| [{"number":7,"author":{"id":"U_1","is_bot":false,"login":"alice","name":"Alice"},"isDraft":false,"labels":[{"id":"LA_1","name":"bug","description":"Something is wrong","color":"d73a4a"}],"assignees":[{"databaseId":2,"id":"U_2","login":"bob","name":"Bob"}],"milestone":{"number":1,"title":"v1","description":"","dueOn":null},"reviewDecision":"","closedAt":"2026-01-02T00:00:00Z","mergedAt":"2026-01-02T00:00:00Z"},{"number":8,"author":{"is_bot":true,"login":"app/dependabot"},"isDraft":false,"labels":[],"assignees":[],"milestone":null,"reviewDecision":"","closedAt":null,"mergedAt":null}]
+
+=== TestPRListLimitPaginates
+$ ghm pr list --limit 150 --json number
+exit 0
+1| [{"number":1},{"number":2},{"number":3},{"number":4},{"number":5},{"number":6},{"number":7},{"number":8},{"number":9},{"number":10},{"number":11},{"number":12},{"number":13},{"number":14},{"number":15},{"number":16},{"number":17},{"number":18},{"number":19},{"number":20},{"number":21},{"number":22},{"number":23},{"number":24},{"number":25},{"number":26},{"number":27},{"number":28},{"number":29},{"number":30},{"number":31},{"number":32},{"number":33},{"number":34},{"number":35},{"number":36},{"number":37},{"number":38},{"number":39},{"number":40},{"number":41},{"number":42},{"number":43},{"number":44},{"number":45},{"number":46},{"number":47},{"number":48},{"number":49},{"number":50},{"number":51},{"number":52},{"number":53},{"number":54},{"number":55},{"number":56},{"number":57},{"number":58},{"number":59},{"number":60},{"number":61},{"number":62},{"number":63},{"number":64},{"number":65},{"number":66},{"number":67},{"number":68},{"number":69},{"number":70},{"number":71},{"number":72},{"number":73},{"number":74},{"number":75},{"number":76},{"number":77},{"number":78},{"number":79},{"number":80},{"number":81},{"number":82},{"number":83},{"number":84},{"number":85},{"number":86},{"number":87},{"number":88},{"number":89},{"number":90},{"number":91},{"number":92},{"number":93},{"number":94},{"number":95},{"number":96},{"number":97},{"number":98},{"number":99},{"number":100},{"number":101},{"number":102},{"number":103},{"number":104},{"number":105},{"number":106},{"number":107},{"number":108},{"number":109},{"number":110},{"number":111},{"number":112},{"number":113},{"number":114},{"number":115},{"number":116},{"number":117},{"number":118},{"number":119},{"number":120},{"number":121},{"number":122},{"number":123},{"number":124},{"number":125},{"number":126},{"number":127},{"number":128},{"number":129},{"number":130},{"number":131},{"number":132},{"number":133},{"number":134},{"number":135},{"number":136},{"number":137},{"number":138},{"number":139},{"number":140},{"number":141},{"number":142},{"number":143},{"number":144},{"number":145},{"number":146},{"number":147},{"number":148},{"number":149},{"number":150}]
+
+=== TestPRListMissingRepositoryExitsNotFound
+$ ghm pr list --json
+exit 5
+2| {"error":{"code":5,"kind":"not_found","message":"GraphQL said NOT_FOUND","hint":"check the number or name; a private repository also looks missing when the credential cannot read it"}}
+
+=== TestPRListRejectsBadFlags/argument
+$ ghm pr list 7
+exit 2
+2| unknown command "7" for "ghm pr list"
+2| hint: see `ghm pr list --help`
+
+=== TestPRListRejectsBadFlags/limit
+$ ghm pr list --limit 0
+exit 2
+2| invalid --limit 0
+2| hint: use a number of 1 or more
+
+=== TestPRListRejectsBadFlags/state
+$ ghm pr list --state draft
+exit 2
+2| invalid --state "draft"
+2| hint: use one of all, closed, merged, open
+
+=== TestPRListSearchKeepsTheQueryFirst
+$ ghm pr list --search fix in:title
+exit 0
+1| NUMBER  TITLE  HEADREFNAME  STATE
+
+=== TestPRListSearchesForAuthorAssigneeLabelAndQuery/a_newline_stays_in_its_value
+$ ghm pr list --json number --author alice\u{a}is:merged
+exit 0
+1| [{"number":1},{"number":2},{"number":3}]
+
+=== TestPRListSearchesForAuthorAssigneeLabelAndQuery/all_states
+$ ghm pr list --json number --label bug --state all
+exit 0
+1| [{"number":1},{"number":2},{"number":3}]
+
+=== TestPRListSearchesForAuthorAssigneeLabelAndQuery/every_filter
+$ ghm pr list --json number --author @me --assignee bob --label bug --label priority 1 --state merged --base main --search fix in:title
+exit 0
+1| [{"number":1},{"number":2},{"number":3}]
+
+=== TestPRListSearchesForAuthorAssigneeLabelAndQuery/open_by_default
+$ ghm pr list --json number --author alice
+exit 0
+1| [{"number":1},{"number":2},{"number":3}]
+
+=== TestPRListShowsTheTwentyNewestOpenByDefault
+$ ghm pr list --json number
+exit 0
+1| [{"number":1},{"number":2},{"number":3},{"number":4},{"number":5},{"number":6},{"number":7},{"number":8},{"number":9},{"number":10},{"number":11},{"number":12},{"number":13},{"number":14},{"number":15},{"number":16},{"number":17},{"number":18},{"number":19},{"number":20}]
+
+=== TestPRListTable
+$ ghm pr list
+exit 0
+1| NUMBER  TITLE  HEADREFNAME  STATE
+1| 1       PR 1   b1           OPEN
+1| 2       PR 2   b2           OPEN
+
+=== TestReadOnlyCommandsTakeNoDryRun
+$ ghm pr list --dry-run
+exit 2
+2| unknown flag: --dry-run
+2| hint: see `ghm pr list --help`

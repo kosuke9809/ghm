@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"io"
 	"os"
 	"os/signal"
 	"strings"
@@ -113,6 +114,8 @@ type watchView struct {
 	checks     []ciCheck
 }
 
+var errInterrupted = &output.Error{Code: output.Unexpected, Kind: "interrupted", Message: "interrupted"}
+
 // watchPatience is how long GitHub may fail to answer before watch gives up.
 const watchPatience = 5 * time.Minute
 
@@ -121,13 +124,14 @@ func (a *app) watch(ctx context.Context, out *output.List[ciCheck], interval int
 	if interval < 1 {
 		return output.UsageError(fmt.Sprintf("invalid --interval %d", interval), "use a number of seconds of 1 or more")
 	}
+	out.Empty = "No checks"
 	s := &watchScreen{io: a.io, out: out, interval: interval, live: a.io.Terminal && !out.JSON()}
 	if s.live {
 		// Ctrl+C has to give back the screen before it ends ghm.
 		var stop context.CancelFunc
 		ctx, stop = signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
 		defer stop()
-		fmt.Fprint(a.io.Out, enterScreen)
+		fmt.Fprint(output.Raw(a.io.Out), enterScreen)
 	}
 	answered := a.cfg.Clock.Now()
 	err := pollEvery(ctx, a.cfg.Clock, time.Duration(interval)*time.Second, 0, func(ctx context.Context) (bool, time.Duration, error) {
@@ -142,10 +146,10 @@ func (a *app) watch(ctx context.Context, out *output.List[ciCheck], interval int
 		return done, again, nil
 	})
 	if s.live {
-		fmt.Fprint(a.io.Out, leaveScreen)
+		fmt.Fprint(output.Raw(a.io.Out), leaveScreen)
 	}
 	if ctx.Err() != nil {
-		return &output.Error{Code: output.Unexpected, Kind: "interrupted", Message: "interrupted"}
+		return errInterrupted
 	}
 	if err != nil {
 		return err
@@ -201,7 +205,7 @@ func (s *watchScreen) show(v watchView, done bool) {
 			continue
 		}
 		s.last[key] = c.Bucket
-		fmt.Fprintf(s.io.Err, "%.7s %s %s\n", v.sha, c.Bucket, strings.TrimPrefix(c.Workflow+" / "+c.Name, " / "))
+		fmt.Fprintf(s.io.Err, "%.7s %s %s\n", v.sha, c.Bucket, c.fullName())
 	}
 }
 
@@ -219,9 +223,13 @@ func (s *watchScreen) trouble(v watchView, err error) {
 
 func (s *watchScreen) draw(v watchView, note string) {
 	var b bytes.Buffer
-	fmt.Fprintf(&b, "%s%s %.7s: %s\nLooking again every %d seconds. Press Ctrl+C to stop.\n%s\n\n", clearScreen, v.title, v.sha, summary(v.checks), s.interval, note)
-	_ = s.out.Print(output.IO{Out: &b}, v.checks)
-	_, _ = b.WriteTo(s.io.Out)
+	fmt.Fprintf(&b, "%s %.7s: %s\nLooking again every %d seconds. Press Ctrl+C to stop.\n%s\n\n", v.title, v.sha, summary(v.checks), s.interval, note)
+	table, screen := s.io, output.Raw(s.io.Out)
+	head := output.Visible(b.String())
+	b.Reset()
+	table.Out = &b
+	_ = s.out.Print(table, v.checks)
+	_, _ = io.WriteString(screen, clearScreen+head+b.String())
 }
 
 // prWatch is one run of ci watch.

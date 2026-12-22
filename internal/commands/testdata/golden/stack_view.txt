@@ -1,0 +1,38 @@
+=== TestStackViewOutsideAStack
+$ ghm stack view --json
+exit 5
+2| {"error":{"code":5,"kind":"not_in_stack","message":"branch \"main\" is in no stack","hint":"start a stack with `ghm stack init <branch>`, or check one out with `ghm stack checkout <number>`"}}
+
+=== TestStackViewShowsAQueuedPullRequest
+$ ghm stack view --short
+exit 0
+1| » a ◎ #11 (current)
+1| └ main
+
+=== TestStackViewShowsThePullRequests
+$ ghm stack view --json
+exit 0
+1| {"number":4,"trunk":"main","currentBranch":"c","branches":[{"name":"a","head":"a6d501f7826d00019e9006d1d8720c527bf87156","isCurrent":false,"isMerged":true,"isQueued":false,"needsRebase":false,"pr":{"number":7,"url":"https://github.com/o/r/pull/7","state":"MERGED","isDraft":false}},{"name":"b","head":"a6d501f7826d00019e9006d1d8720c527bf87156","isCurrent":false,"isMerged":false,"isQueued":false,"needsRebase":true,"pr":{"number":11,"url":"https://github.com/o/r/pull/11","state":"OPEN","isDraft":false}},{"name":"c","head":"a6d501f7826d00019e9006d1d8720c527bf87156","isCurrent":true,"isMerged":false,"isQueued":false,"needsRebase":false}]}
+
+=== TestStackViewText
+$ ghm stack view
+exit 0
+1| ● b (current)
+1| │ a6d501f · just now
+1| │ base
+1| │
+1| ○ a #11 open  https://github.com/o/r/pull/11
+1| │ a6d501f · just now
+1| │ base
+1| │
+1| └ main
+
+$ ghm stack view --json
+exit 0
+1| {"number":null,"trunk":"main","currentBranch":"b","branches":[{"name":"a","head":"a6d501f7826d00019e9006d1d8720c527bf87156","base":"a6d501f7826d00019e9006d1d8720c527bf87156","isCurrent":false,"isMerged":false,"isQueued":false,"needsRebase":false,"pr":{"number":11,"url":"https://github.com/o/r/pull/11","state":"OPEN","isDraft":false}},{"name":"b","head":"a6d501f7826d00019e9006d1d8720c527bf87156","base":"a6d501f7826d00019e9006d1d8720c527bf87156","isCurrent":true,"isMerged":false,"isQueued":false,"needsRebase":false}]}
+
+$ ghm stack view --short
+exit 0
+1| » b (current)
+1| ├ a ○ #11
+1| └ main

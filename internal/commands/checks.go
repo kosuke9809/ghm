@@ -69,6 +69,9 @@ type ciCheck struct {
 	StartedAt, CompletedAt                                  time.Time
 }
 
+// fullName is c's name after that of its workflow, if it has one.
+func (c ciCheck) fullName() string { return strings.TrimPrefix(c.Workflow+" / "+c.Name, " / ") }
+
 // buckets sorts a check's state as gh pr checks does. Any other state, such
 // as QUEUED, IN_PROGRESS or EXPECTED, is pending.
 var buckets = map[string]string{

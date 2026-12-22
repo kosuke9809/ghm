@@ -452,14 +452,26 @@ func noReviewers(message string) *output.Error {
 	return &output.Error{Code: output.Usage, Kind: "no_reviewers", Message: message, Hint: "pass --from <login> to wait for one person"}
 }
 
-// progress tells a person at a terminal that a reviewer's state changed.
+// progress tells a person at a terminal without a waitScreen that a reviewer's
+// state changed.
 func (w *reviewWait) progress() {
 	now := w.reviewers.String()
-	if !w.io.ErrTerminal || now == w.shown {
+	if !w.io.ErrTerminal || w.io.ErrSize != nil || now == w.shown {
 		return
 	}
 	w.shown = now
 	fmt.Fprintln(w.io.Err, now)
+}
+
+func (w *reviewWait) view() waitView {
+	if w.reviewers == nil {
+		return waitView{title: "Waiting for GitHub to answer"}
+	}
+	v := waitView{title: fmt.Sprintf("Waiting for a review of #%d", w.target.number)}
+	for _, r := range w.reviewers {
+		v.rows = append(v.rows, waitRow{fmt.Sprintf("%-17s", r.state()), "  " + r.name})
+	}
+	return v
 }
 
 func (w *reviewWait) result() waitReviewResult {

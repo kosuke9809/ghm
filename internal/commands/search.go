@@ -493,6 +493,7 @@ func newSearchPRs(a *app) *cobra.Command {
 			return err
 		}
 		prs.report(a.io, s.limit, "pull requests")
+		out.Empty = "No pull requests match this search"
 		return out.Print(a.io, prs.items)
 	}
 	return cmd
@@ -551,8 +552,9 @@ func newSearchIssues(a *app) *cobra.Command {
 			return err
 		}
 		issues.report(a.io, s.limit, what)
+		out.Empty = "No " + what + " match this search"
 		if includePRs && !out.JSON() {
-			return output.Table(a.io.Out, append([]output.Field[*github.Issue]{kindColumn}, columns...), issues.items)
+			return output.Table(a.io, append([]output.Field[*github.Issue]{kindColumn}, columns...), issues.items, out.Empty)
 		}
 		return out.Print(a.io, issues.items)
 	}

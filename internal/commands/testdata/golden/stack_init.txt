@@ -1,0 +1,290 @@
+=== TestStackAddCommitsOnATopBranchWithoutCommits
+$ ghm stack init a --json
+exit 0
+1| {"trunk":"main","branches":["a"],"created":["a"],"branch":"a","worktree":"/tmp/test/work","rerereEnabled":true}
+
+=== TestStackAddCommitsWithANameFromTheMessage
+$ ghm stack init a --json
+exit 0
+1| {"trunk":"main","branches":["a"],"created":["a"],"branch":"a","worktree":"/tmp/test/work","rerereEnabled":true}
+
+=== TestStackAddPutsABranchOnTop
+$ ghm stack init a --json
+exit 0
+1| {"trunk":"main","branches":["a"],"created":["a"],"branch":"a","worktree":"/tmp/test/work","rerereEnabled":true}
+
+=== TestStackAddRefuses
+$ ghm stack init a b --json
+exit 0
+1| {"trunk":"main","branches":["a","b"],"created":["a","b"],"branch":"b","worktree":"/tmp/test/work","rerereEnabled":true}
+
+=== TestStackAddTakesABranchThatExists
+$ ghm stack init a --json
+exit 0
+1| {"trunk":"main","branches":["a"],"created":["a"],"branch":"a","worktree":"/tmp/test/work","rerereEnabled":true}
+
+=== TestStackCommandsWaitForTheLock
+$ ghm stack init a --json
+exit 0
+1| {"trunk":"main","branches":["a"],"created":["a"],"branch":"a","worktree":"/tmp/test/work","rerereEnabled":true}
+
+$ ghm stack init a --json
+exit 9
+2| {"error":{"code":9,"kind":"locked","message":"another ghm command is changing the stacks: /tmp/test/work/.git/ghm/stacks.lock stayed locked for 5s","hint":"run this again when the other command is done"}}
+
+=== TestStackInitDryRunIsWhatRuns
+$ ghm stack init a b --dry-run
+exit 0
+1| git branch --no-track a main
+1| git branch --no-track b a
+1| git config --local rerere.enabled true
+1| git config --local rerere.autoupdate true
+1| git switch --no-overwrite-ignore --no-guess b
+1| write the stacks to /tmp/test/work/.git/ghm/stacks.json:
+1|   main ← a ← b
+
+=== TestStackInitMakesTheTrunkFromTheRemote
+$ ghm stack init a --json
+exit 0
+1| {"trunk":"develop","branches":["a"],"created":["a"],"branch":"a","worktree":"/tmp/test/work","rerereEnabled":true}
+
+=== TestStackInitRefuses
+$ ghm stack init --base nowhere x --json
+exit 2
+2| {"error":{"code":2,"kind":"no_trunk","message":"there is no branch \"nowhere\" here, nor on origin as git last fetched it","hint":"fetch it, or pass another trunk with --base"}}
+
+$ ghm stack init --json
+exit 2
+2| {"error":{"code":2,"kind":"usage","message":"stdin is not a terminal to ask at","hint":"pass the branches of the stack, bottom first"}}
+
+$ ghm stack init a --json
+exit 0
+1| {"trunk":"main","branches":["a"],"created":["a"],"branch":"a","worktree":"/tmp/test/work","rerereEnabled":true}
+
+$ ghm stack init a..b --json
+exit 2
+2| {"error":{"code":2,"kind":"usage","message":"git does not take \"a..b\" as the name of a branch","hint":""}}
+
+$ ghm stack init b a --json
+exit 9
+2| {"error":{"code":9,"kind":"already_stacked","message":"branch \"a\" is in a stack already","hint":"a branch can be in only one stack; `ghm stack view` on it shows which","branch":"a"}}
+
+$ ghm stack init main --json
+exit 2
+2| {"error":{"code":2,"kind":"usage","message":"main is the trunk, which is under the stack and not in it","hint":"pass the trunk with --base, and the branches on top of it as arguments"}}
+
+$ ghm stack init x x --json
+exit 2
+2| {"error":{"code":2,"kind":"usage","message":"branch \"x\" is given twice","hint":""}}
+
+=== TestStackInitSaysThatItTurnedOnRerere
+$ ghm stack init a
+exit 0
+1| started the stack main ← a
+1| made the branch a
+1| on a, the top of the stack
+1| turned on git rerere in this repository's config (rerere.enabled, rerere.autoupdate), so that rebases of the stack reuse how a conflict was resolved
+
+=== TestStackInitStartsAStackOnTheTrunk
+$ ghm stack init --base b c --json
+exit 0
+1| {"trunk":"b","branches":["c"],"created":["c"],"branch":"c","worktree":"/tmp/test/work","rerereEnabled":false}
+
+$ ghm stack init a b --json
+exit 0
+1| {"trunk":"main","branches":["a","b"],"created":["a","b"],"branch":"b","worktree":"/tmp/test/work","rerereEnabled":true}
+
+=== TestStackInitTakesBranchesThatExist
+$ ghm stack init a b --json
+exit 0
+1| {"trunk":"main","branches":["a","b"],"created":["b"],"branch":"b","worktree":"/tmp/test/work","rerereEnabled":true}
+
+=== TestStackPushDryRunPushesNothing
+$ ghm stack init a --json
+exit 0
+1| {"trunk":"main","branches":["a"],"created":["a"],"branch":"a","worktree":"/tmp/test/work","rerereEnabled":true}
+
+=== TestStackPushNeverDropsCommitsItHasNotSeen
+$ ghm stack init a --json
+exit 0
+1| {"trunk":"main","branches":["a"],"created":["a"],"branch":"a","worktree":"/tmp/test/work","rerereEnabled":true}
+
+=== TestStackPushPushesEveryBranchAtOnce
+$ ghm stack init a --json
+exit 0
+1| {"trunk":"main","branches":["a"],"created":["a"],"branch":"a","worktree":"/tmp/test/work","rerereEnabled":true}
+
+=== TestStackPushSkipsMergedAndQueuedBranches
+$ ghm stack init a --json
+exit 0
+1| {"trunk":"main","branches":["a"],"created":["a"],"branch":"a","worktree":"/tmp/test/work","rerereEnabled":true}
+
+=== TestStackRebaseDropsTheCommitsOfAMergedBranch
+$ ghm stack init a --json
+exit 0
+1| {"trunk":"main","branches":["a"],"created":["a"],"branch":"a","worktree":"/tmp/test/work","rerereEnabled":true}
+
+=== TestStackRebaseDryRunChangesNothing
+$ ghm stack init a --json
+exit 0
+1| {"trunk":"main","branches":["a"],"created":["a"],"branch":"a","worktree":"/tmp/test/work","rerereEnabled":true}
+
+=== TestStackRebaseLeavesTheOldCommitsOfAnAmendedBranchBehind
+$ ghm stack init a b --json
+exit 0
+1| {"trunk":"main","branches":["a","b"],"created":["a","b"],"branch":"b","worktree":"/tmp/test/work","rerereEnabled":true}
+
+=== TestStackRebaseNoTrunkFetchesNothing
+$ ghm stack init a --json
+exit 0
+1| {"trunk":"main","branches":["a"],"created":["a"],"branch":"a","worktree":"/tmp/test/work","rerereEnabled":true}
+
+=== TestStackRebasePutsEachBranchOnTheOneBelow
+$ ghm stack init a --json
+exit 0
+1| {"trunk":"main","branches":["a"],"created":["a"],"branch":"a","worktree":"/tmp/test/work","rerereEnabled":true}
+
+=== TestStackRebaseRefuses
+$ ghm stack init a --json
+exit 0
+1| {"trunk":"main","branches":["a"],"created":["a"],"branch":"a","worktree":"/tmp/test/work","rerereEnabled":true}
+
+=== TestStackRebaseStopsAtAConflict
+$ ghm stack init a --json
+exit 0
+1| {"trunk":"main","branches":["a"],"created":["a"],"branch":"a","worktree":"/tmp/test/work","rerereEnabled":true}
+
+=== TestStackRebaseUpstackAndDownstack
+$ ghm stack init a --json
+exit 0
+1| {"trunk":"main","branches":["a"],"created":["a"],"branch":"a","worktree":"/tmp/test/work","rerereEnabled":true}
+
+=== TestStackSubmitAgainChangesNothing
+$ ghm stack init a --json
+exit 0
+1| {"trunk":"main","branches":["a"],"created":["a"],"branch":"a","worktree":"/tmp/test/work","rerereEnabled":true}
+
+=== TestStackSubmitDryRunChangesNothing
+$ ghm stack init a --json
+exit 0
+1| {"trunk":"main","branches":["a"],"created":["a"],"branch":"a","worktree":"/tmp/test/work","rerereEnabled":true}
+
+=== TestStackSubmitFixesTheBaseOfAPullRequest
+$ ghm stack init a --json
+exit 0
+1| {"trunk":"main","branches":["a"],"created":["a"],"branch":"a","worktree":"/tmp/test/work","rerereEnabled":true}
+
+=== TestStackSubmitMakesThePullRequestsAndTheStack
+$ ghm stack init a --json
+exit 0
+1| {"trunk":"main","branches":["a"],"created":["a"],"branch":"a","worktree":"/tmp/test/work","rerereEnabled":true}
+
+=== TestStackSubmitPutsANewBranchOnTopOfTheStack
+$ ghm stack init a --json
+exit 0
+1| {"trunk":"main","branches":["a"],"created":["a"],"branch":"a","worktree":"/tmp/test/work","rerereEnabled":true}
+
+=== TestStackSubmitRefusesAStackThatGitHubHasOtherwise
+$ ghm stack init a --json
+exit 0
+1| {"trunk":"main","branches":["a"],"created":["a"],"branch":"a","worktree":"/tmp/test/work","rerereEnabled":true}
+
+=== TestStackSubmitRefusesBeforeItPushes/a_branch_without_commits
+$ ghm stack init a --json
+exit 0
+1| {"trunk":"main","branches":["a"],"created":["a"],"branch":"a","worktree":"/tmp/test/work","rerereEnabled":true}
+
+=== TestStackSubmitRefusesBeforeItPushes/a_remote_of_another_repository
+$ ghm stack init a --json
+exit 0
+1| {"trunk":"main","branches":["a"],"created":["a"],"branch":"a","worktree":"/tmp/test/work","rerereEnabled":true}
+
+=== TestStackSubmitRefusesBeforeItPushes/no_stacks
+$ ghm stack init a --json
+exit 0
+1| {"trunk":"main","branches":["a"],"created":["a"],"branch":"a","worktree":"/tmp/test/work","rerereEnabled":true}
+
+=== TestStackSubmitTakesTheStackThatHasItsPullRequests
+$ ghm stack init a --json
+exit 0
+1| {"trunk":"main","branches":["a"],"created":["a"],"branch":"a","worktree":"/tmp/test/work","rerereEnabled":true}
+
+=== TestStackSyncDryRunPushesNoBranchThatItHasNotFetched
+$ ghm stack init a --json
+exit 0
+1| {"trunk":"main","branches":["a"],"created":["a"],"branch":"a","worktree":"/tmp/test/work","rerereEnabled":true}
+
+=== TestStackSyncFollowsABaseChange
+$ ghm stack init a --json
+exit 0
+1| {"trunk":"main","branches":["a"],"created":["a"],"branch":"a","worktree":"/tmp/test/work","rerereEnabled":true}
+
+=== TestStackSyncNeverOverwritesChangesOfTheRemote
+$ ghm stack init a --json
+exit 0
+1| {"trunk":"main","branches":["a"],"created":["a"],"branch":"a","worktree":"/tmp/test/work","rerereEnabled":true}
+
+=== TestStackSyncPrunesMergedBranches
+$ ghm stack init a --json
+exit 0
+1| {"trunk":"main","branches":["a"],"created":["a"],"branch":"a","worktree":"/tmp/test/work","rerereEnabled":true}
+
+=== TestStackSyncPutsEveryBranchBackOnAConflict
+$ ghm stack init a --json
+exit 0
+1| {"trunk":"main","branches":["a"],"created":["a"],"branch":"a","worktree":"/tmp/test/work","rerereEnabled":true}
+
+=== TestStackSyncRebasesAndPushes
+$ ghm stack init a --json
+exit 0
+1| {"trunk":"main","branches":["a"],"created":["a"],"branch":"a","worktree":"/tmp/test/work","rerereEnabled":true}
+
+=== TestStackSyncTakesTheBranchesThatGitHubRebased
+$ ghm stack init a --json
+exit 0
+1| {"trunk":"main","branches":["a"],"created":["a"],"branch":"a","worktree":"/tmp/test/work","rerereEnabled":true}
+
+=== TestStackSyncTakesWhatGitHubHasOnTop
+$ ghm stack init a --json
+exit 0
+1| {"trunk":"main","branches":["a"],"created":["a"],"branch":"a","worktree":"/tmp/test/work","rerereEnabled":true}
+
+=== TestStackSyncTakesWhatTheRemoteHas
+$ ghm stack init a --json
+exit 0
+1| {"trunk":"main","branches":["a"],"created":["a"],"branch":"a","worktree":"/tmp/test/work","rerereEnabled":true}
+
+=== TestStackSyncWithADivergedStack/prefer_local
+$ ghm stack init a --json
+exit 0
+1| {"trunk":"main","branches":["a"],"created":["a"],"branch":"a","worktree":"/tmp/test/work","rerereEnabled":true}
+
+=== TestStackSyncWithADivergedStack/prefer_remote
+$ ghm stack init a --json
+exit 0
+1| {"trunk":"main","branches":["a"],"created":["a"],"branch":"a","worktree":"/tmp/test/work","rerereEnabled":true}
+
+=== TestStackSyncWithADivergedStack/without_a_terminal
+$ ghm stack init a --json
+exit 0
+1| {"trunk":"main","branches":["a"],"created":["a"],"branch":"a","worktree":"/tmp/test/work","rerereEnabled":true}
+
+=== TestStackUpSaysWhenItIsAtTheTop
+$ ghm stack init a --json
+exit 0
+1| {"trunk":"main","branches":["a"],"created":["a"],"branch":"a","worktree":"/tmp/test/work","rerereEnabled":true}
+
+=== TestStackViewShowsAQueuedPullRequest
+$ ghm stack init a --json
+exit 0
+1| {"trunk":"main","branches":["a"],"created":["a"],"branch":"a","worktree":"/tmp/test/work","rerereEnabled":true}
+
+=== TestStackViewShowsThePullRequests
+$ ghm stack init a b c --json
+exit 0
+1| {"trunk":"main","branches":["a","b","c"],"created":["a","b","c"],"branch":"c","worktree":"/tmp/test/work","rerereEnabled":true}
+
+=== TestStackViewText
+$ ghm stack init a b --json
+exit 0
+1| {"trunk":"main","branches":["a","b"],"created":["a","b"],"branch":"b","worktree":"/tmp/test/work","rerereEnabled":true}
