@@ -113,9 +113,15 @@ func (s *waitScreen) draw() {
 
 func seconds(d time.Duration) string { return max(d, 0).Round(time.Second).String() }
 
-// pollOnScreen is poll that shows view on stderr meanwhile, when stderr is a
+// onScreen is poll that shows view on stderr meanwhile, when stderr is a
 // terminal that can redraw.
-func (a *app) pollOnScreen(ctx context.Context, timeout time.Duration, view func() waitView, look func(context.Context) (bool, time.Duration, error)) error {
+func (a *app) onScreen(view func() waitView) poller {
+	return func(ctx context.Context, timeout time.Duration, look lookFunc) error {
+		return a.pollOnScreen(ctx, timeout, view, look)
+	}
+}
+
+func (a *app) pollOnScreen(ctx context.Context, timeout time.Duration, view func() waitView, look lookFunc) error {
 	if a.io.ErrSize == nil {
 		return poll(ctx, a.cfg.Clock, timeout, look)
 	}

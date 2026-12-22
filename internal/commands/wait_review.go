@@ -243,7 +243,7 @@ func newWaitReview(a *app) *cobra.Command {
 			reviews:      additions[*github.PullRequestReview]{since: since, at: submittedAt},
 			events:       additions[*github.IssueEvent]{since: since, at: createdAt},
 			skippedTeams: []string{}}
-		err = runWait(cmd.Context(), a, out, timeout, w)
+		err = runWait(cmd.Context(), a, out, timeout, w, a.onScreen(w.view))
 		if e, ok := errors.AsType[*output.Error](err); ok && e.Code == output.Timeout && w.resume() != "" {
 			e.Hint = fmt.Sprintf("run the same command again with --since %s to keep waiting", w.resume())
 		}
