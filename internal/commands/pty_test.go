@@ -122,9 +122,9 @@ func hostileProxy(t *testing.T, api string) string {
 	return proxy.URL
 }
 
-// ownSequences are those that ghm itself writes: the colors of pr diff, and
-// the screens of ci watch and wait.
-var ownSequences = regexp.MustCompile(`\x1b\[(1;37|32|31)?m|\x1b\[\?1049[hl]|\x1b\[H\x1b\[J|\r\x1b\[J(\x1b\[\?7l)?|\x1b\[\?7h\x1b\[\d+A\r`)
+// ownSequences are those that ghm itself writes: one word in the color of its
+// outcome, the colors of pr diff, and the screens of ci watch and wait.
+var ownSequences = regexp.MustCompile(`\x1b\[3[1235]m *\w+ *\x1b\[39m|\x1b\[(1;37|32|31)?m|\x1b\[\?1049[hl]|\x1b\[H\x1b\[J|\r\x1b\[J(\x1b\[\?7l)?|\x1b\[\?7h\x1b\[\d+A\r`)
 
 // lineEnds are "\n" and "\r\n" with the "\r" that a terminal adds.
 var lineEnds = regexp.MustCompile(`\r+\n`)
@@ -193,5 +193,36 @@ func TestWaitDoesNotRedrawADumbTerminal(t *testing.T) {
 
 	if strings.Contains(seen, "\x1b") || !strings.HasPrefix(seen, "2222222 pending (1 pending)\r\n") {
 		t.Errorf("got %q", seen)
+	}
+}
+
+func TestOnlyATerminalThatWantsColorsGetsThem(t *testing.T) {
+	githubRepo(t)
+	api := checksAPI(t, checkRun("test", "COMPLETED", "FAILURE", true, "2026-01-01T00:00:00Z"))
+	for _, tt := range []struct {
+		term, noColor string
+		colored       bool
+	}{{"xterm-256color", "", true}, {"xterm-256color", "1", false}, {"dumb", "", false}} {
+		t.Setenv("NO_COLOR", tt.noColor)
+
+		seen := atTerminal(t, api.URL, tt.term, "ci", "status", "7")
+
+		if strings.Contains(seen, "\x1b[31mfail") != tt.colored || strings.Contains(seen, "\x1b") != tt.colored || !strings.Contains(seen, "fail") {
+			t.Errorf("TERM=%s NO_COLOR=%s got %q", tt.term, tt.noColor, seen)
+		}
+	}
+}
+
+func TestWaitColorsWhatStatesTheChecksAreIn(t *testing.T) {
+	githubRepo(t)
+	api := waitAPI(t, &fakeClock{}, change{0, headIs(newSHA)}, change{0, ci(newSHA, "in_progress", check("test", "in_progress", ""))})
+	for noColor, colored := range map[string]bool{"": true, "1": false} {
+		t.Setenv("NO_COLOR", noColor)
+
+		seen := atTerminal(t, api.URL, "xterm-256color", "wait", "ci", "7", "--timeout", "1s")
+
+		if strings.Contains(seen, "\x1b[33m  pending \x1b[39m") != colored || !strings.Contains(seen, "  pending ") {
+			t.Errorf("NO_COLOR=%s got %q", noColor, seen)
+		}
 	}
 }

@@ -37,6 +37,10 @@ func Table[T any](io IO, fields []Field[T], rows []T, empty string) error {
 				if io.Terminal && io.Now != nil && strings.HasSuffix(f.Name, "At") {
 					cell = ago(io.Now(), cell)
 				}
+				if io.Terminal {
+					// Showing what the guard would show changes how wide it is.
+					cell = Visible(cell)
+				}
 				cells = append(cells, cell)
 			}
 		}
@@ -68,7 +72,7 @@ func alignColumns(out IO, names []string, spare []bool, lines [][]string) error 
 		}
 	}
 	var b strings.Builder
-	for _, cells := range lines {
+	for row, cells := range lines {
 		pad := 0
 		for i, cell := range cells {
 			if widths[i] == 0 {
@@ -76,12 +80,15 @@ func alignColumns(out IO, names []string, spare []bool, lines [][]string) error 
 			}
 			cell = runewidth.Truncate(cell, widths[i], "…")
 			b.WriteString(strings.Repeat(" ", pad))
-			b.WriteString(cell)
 			pad = widths[i] - runewidth.StringWidth(cell) + columnGap
+			if out.Color && row > 0 && slices.Contains(outcomes, names[i]) {
+				cell = Paint(cell)
+			}
+			b.WriteString(cell)
 		}
 		b.WriteByte('\n')
 	}
-	_, err := io.WriteString(out.Out, b.String())
+	_, err := io.WriteString(Raw(out.Out), b.String())
 	return err
 }
 

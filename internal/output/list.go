@@ -32,6 +32,9 @@ type IO struct {
 	Width func() (columns int, ok bool)
 	// Now is what a terminal's times are relative to. Nil shows them as they are.
 	Now func() time.Time
+	// Color and ErrColor report whether Out and Err are terminals that show
+	// colors and nobody has asked for none.
+	Color, ErrColor bool
 }
 
 func System() IO {
@@ -42,12 +45,16 @@ func System() IO {
 			columns, _, err := term.GetSize(int(os.Stdout.Fd()))
 			return columns, err == nil && columns > 0
 		}}
-	if name := os.Getenv("TERM"); io.ErrTerminal && name != "" && name != "dumb" {
+	name := os.Getenv("TERM")
+	smart := name != "" && name != "dumb"
+	if io.ErrTerminal && smart {
 		io.ErrSize = func() (width, height int, ok bool) {
 			width, height, err := term.GetSize(int(os.Stderr.Fd()))
 			return width, height, err == nil && width > 0 && height > 0
 		}
 	}
+	colors := smart && os.Getenv("NO_COLOR") == ""
+	io.Color, io.ErrColor = io.Terminal && colors, io.ErrTerminal && colors
 	return io
 }
 
@@ -197,14 +204,27 @@ func PrintJSON[T any](io IO, cmd *cobra.Command, fields []Field[T], v T) error {
 
 func (o *Object[T]) Print(io IO, v T) error {
 	if !o.json.set {
-		PrintFields(io.Out, o.fields, v)
-		return nil
+		return o.print(io, v)
 	}
 	b, err := o.appendObject(nil, v)
 	if err != nil {
 		return err
 	}
 	return o.write(io.Out, b)
+}
+
+// print is PrintFields that colors the outcome.
+func (o *Object[T]) print(io IO, v T) error {
+	for _, f := range o.fields {
+		if !io.Color || !f.Table || !slices.Contains(outcomes, f.Name) {
+			PrintFields(io.Out, []Field[T]{f}, v)
+			continue
+		}
+		if _, err := fmt.Fprintf(Raw(io.Out), "%s:\t%s\n", f.Name, Paint(Visible(text(f.Get(v))))); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // PrintFields prints v as "name:<TAB>value" lines of its table fields.

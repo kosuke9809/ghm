@@ -224,10 +224,12 @@ func (s *watchScreen) trouble(v watchView, err error) {
 func (s *watchScreen) draw(v watchView, note string) {
 	var b bytes.Buffer
 	fmt.Fprintf(&b, "%s %.7s: %s\nLooking again every %d seconds. Press Ctrl+C to stop.\n%s\n\n", v.title, v.sha, summary(v.checks), s.interval, note)
-	table := s.io
+	table, screen := s.io, output.Raw(s.io.Out)
+	head := output.Visible(b.String())
+	b.Reset()
 	table.Out = &b
 	_ = s.out.Print(table, v.checks)
-	_, _ = io.WriteString(output.Raw(s.io.Out), clearScreen+output.Visible(b.String()))
+	_, _ = io.WriteString(screen, clearScreen+head+b.String())
 }
 
 // prWatch is one run of ci watch.

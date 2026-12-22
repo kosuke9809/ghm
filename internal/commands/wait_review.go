@@ -469,7 +469,7 @@ func (w *reviewWait) view() waitView {
 	}
 	v := waitView{title: fmt.Sprintf("Waiting for a review of #%d", w.target.number)}
 	for _, r := range w.reviewers {
-		v.rows = append(v.rows, fmt.Sprintf("%-17s  %s", r.state(), r.name))
+		v.rows = append(v.rows, waitRow{fmt.Sprintf("%-17s", r.state()), "  " + r.name})
 	}
 	return v
 }
