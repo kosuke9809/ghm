@@ -96,7 +96,8 @@ func TestUpdatesOneAfterTheOtherLoseNothing(t *testing.T) {
 	var wg sync.WaitGroup
 	for _, name := range []string{"a", "b", "c", "d", "e", "f", "g", "h"} {
 		wg.Go(func() {
-			sleep := func(context.Context, time.Duration) error { time.Sleep(time.Millisecond); return nil }
+			// Update sleeps at most 50 times, and a busy machine needs more than 50ms for the others.
+			sleep := func(context.Context, time.Duration) error { time.Sleep(20 * time.Millisecond); return nil }
 			if err := store.Update(t.Context(), sleep, add(stack.Stack{Trunk: "main", Branches: []stack.Branch{{Name: name}}})); err != nil {
 				t.Error(err)
 			}

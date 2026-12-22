@@ -1,0 +1,408 @@
+=== TestRunListLimitsAndSelects/#00
+$ ghm run list
+exit 0
+1| DATABASEID  STATUS     CONCLUSION  WORKFLOWNAME  DISPLAYTITLE  HEADBRANCH  EVENT
+1| 1           completed  failure     check         Fix           feat/x      push
+1| 2           completed  failure     check         Fix           feat/x      push
+1| 3           completed  failure     check         Fix           feat/x      push
+1| 4           completed  failure     check         Fix           feat/x      push
+1| 5           completed  failure     check         Fix           feat/x      push
+1| 6           completed  failure     check         Fix           feat/x      push
+1| 7           completed  failure     check         Fix           feat/x      push
+1| 8           completed  failure     check         Fix           feat/x      push
+1| 9           completed  failure     check         Fix           feat/x      push
+1| 10          completed  failure     check         Fix           feat/x      push
+1| 11          completed  failure     check         Fix           feat/x      push
+1| 12          completed  failure     check         Fix           feat/x      push
+1| 13          completed  failure     check         Fix           feat/x      push
+1| 14          completed  failure     check         Fix           feat/x      push
+1| 15          completed  failure     check         Fix           feat/x      push
+1| 16          completed  failure     check         Fix           feat/x      push
+1| 17          completed  failure     check         Fix           feat/x      push
+1| 18          completed  failure     check         Fix           feat/x      push
+1| 19          completed  failure     check         Fix           feat/x      push
+1| 20          completed  failure     check         Fix           feat/x      push
+
+=== TestRunListLimitsAndSelects/-L_0
+$ ghm run list -L 0
+exit 2
+2| invalid --limit 0
+2| hint: use a number of 1 or more
+
+=== TestRunListLimitsAndSelects/-L_120
+$ ghm run list -L 120
+exit 0
+1| DATABASEID  STATUS     CONCLUSION  WORKFLOWNAME  DISPLAYTITLE  HEADBRANCH  EVENT
+1| 1           completed  failure     check         Fix           feat/x      push
+1| 2           completed  failure     check         Fix           feat/x      push
+1| 3           completed  failure     check         Fix           feat/x      push
+1| 4           completed  failure     check         Fix           feat/x      push
+1| 5           completed  failure     check         Fix           feat/x      push
+1| 6           completed  failure     check         Fix           feat/x      push
+1| 7           completed  failure     check         Fix           feat/x      push
+1| 8           completed  failure     check         Fix           feat/x      push
+1| 9           completed  failure     check         Fix           feat/x      push
+1| 10          completed  failure     check         Fix           feat/x      push
+1| 11          completed  failure     check         Fix           feat/x      push
+1| 12          completed  failure     check         Fix           feat/x      push
+1| 13          completed  failure     check         Fix           feat/x      push
+1| 14          completed  failure     check         Fix           feat/x      push
+1| 15          completed  failure     check         Fix           feat/x      push
+1| 16          completed  failure     check         Fix           feat/x      push
+1| 17          completed  failure     check         Fix           feat/x      push
+1| 18          completed  failure     check         Fix           feat/x      push
+1| 19          completed  failure     check         Fix           feat/x      push
+1| 20          completed  failure     check         Fix           feat/x      push
+1| 21          completed  failure     check         Fix           feat/x      push
+1| 22          completed  failure     check         Fix           feat/x      push
+1| 23          completed  failure     check         Fix           feat/x      push
+1| 24          completed  failure     check         Fix           feat/x      push
+1| 25          completed  failure     check         Fix           feat/x      push
+1| 26          completed  failure     check         Fix           feat/x      push
+1| 27          completed  failure     check         Fix           feat/x      push
+1| 28          completed  failure     check         Fix           feat/x      push
+1| 29          completed  failure     check         Fix           feat/x      push
+1| 30          completed  failure     check         Fix           feat/x      push
+1| 31          completed  failure     check         Fix           feat/x      push
+1| 32          completed  failure     check         Fix           feat/x      push
+1| 33          completed  failure     check         Fix           feat/x      push
+1| 34          completed  failure     check         Fix           feat/x      push
+1| 35          completed  failure     check         Fix           feat/x      push
+1| 36          completed  failure     check         Fix           feat/x      push
+1| 37          completed  failure     check         Fix           feat/x      push
+1| 38          completed  failure     check         Fix           feat/x      push
+1| 39          completed  failure     check         Fix           feat/x      push
+1| 40          completed  failure     check         Fix           feat/x      push
+1| 41          completed  failure     check         Fix           feat/x      push
+1| 42          completed  failure     check         Fix           feat/x      push
+1| 43          completed  failure     check         Fix           feat/x      push
+1| 44          completed  failure     check         Fix           feat/x      push
+1| 45          completed  failure     check         Fix           feat/x      push
+1| 46          completed  failure     check         Fix           feat/x      push
+1| 47          completed  failure     check         Fix           feat/x      push
+1| 48          completed  failure     check         Fix           feat/x      push
+1| 49          completed  failure     check         Fix           feat/x      push
+1| 50          completed  failure     check         Fix           feat/x      push
+1| 51          completed  failure     check         Fix           feat/x      push
+1| 52          completed  failure     check         Fix           feat/x      push
+1| 53          completed  failure     check         Fix           feat/x      push
+1| 54          completed  failure     check         Fix           feat/x      push
+1| 55          completed  failure     check         Fix           feat/x      push
+1| 56          completed  failure     check         Fix           feat/x      push
+1| 57          completed  failure     check         Fix           feat/x      push
+1| 58          completed  failure     check         Fix           feat/x      push
+1| 59          completed  failure     check         Fix           feat/x      push
+1| 60          completed  failure     check         Fix           feat/x      push
+1| 61          completed  failure     check         Fix           feat/x      push
+1| 62          completed  failure     check         Fix           feat/x      push
+1| 63          completed  failure     check         Fix           feat/x      push
+1| 64          completed  failure     check         Fix           feat/x      push
+1| 65          completed  failure     check         Fix           feat/x      push
+1| 66          completed  failure     check         Fix           feat/x      push
+1| 67          completed  failure     check         Fix           feat/x      push
+1| 68          completed  failure     check         Fix           feat/x      push
+1| 69          completed  failure     check         Fix           feat/x      push
+1| 70          completed  failure     check         Fix           feat/x      push
+1| 71          completed  failure     check         Fix           feat/x      push
+1| 72          completed  failure     check         Fix           feat/x      push
+1| 73          completed  failure     check         Fix           feat/x      push
+1| 74          completed  failure     check         Fix           feat/x      push
+1| 75          completed  failure     check         Fix           feat/x      push
+1| 76          completed  failure     check         Fix           feat/x      push
+1| 77          completed  failure     check         Fix           feat/x      push
+1| 78          completed  failure     check         Fix           feat/x      push
+1| 79          completed  failure     check         Fix           feat/x      push
+1| 80          completed  failure     check         Fix           feat/x      push
+1| 81          completed  failure     check         Fix           feat/x      push
+1| 82          completed  failure     check         Fix           feat/x      push
+1| 83          completed  failure     check         Fix           feat/x      push
+1| 84          completed  failure     check         Fix           feat/x      push
+1| 85          completed  failure     check         Fix           feat/x      push
+1| 86          completed  failure     check         Fix           feat/x      push
+1| 87          completed  failure     check         Fix           feat/x      push
+1| 88          completed  failure     check         Fix           feat/x      push
+1| 89          completed  failure     check         Fix           feat/x      push
+1| 90          completed  failure     check         Fix           feat/x      push
+1| 91          completed  failure     check         Fix           feat/x      push
+1| 92          completed  failure     check         Fix           feat/x      push
+1| 93          completed  failure     check         Fix           feat/x      push
+1| 94          completed  failure     check         Fix           feat/x      push
+1| 95          completed  failure     check         Fix           feat/x      push
+1| 96          completed  failure     check         Fix           feat/x      push
+1| 97          completed  failure     check         Fix           feat/x      push
+1| 98          completed  failure     check         Fix           feat/x      push
+1| 99          completed  failure     check         Fix           feat/x      push
+1| 100         completed  failure     check         Fix           feat/x      push
+1| 101         completed  failure     check         Fix           feat/x      push
+1| 102         completed  failure     check         Fix           feat/x      push
+1| 103         completed  failure     check         Fix           feat/x      push
+1| 104         completed  failure     check         Fix           feat/x      push
+1| 105         completed  failure     check         Fix           feat/x      push
+1| 106         completed  failure     check         Fix           feat/x      push
+1| 107         completed  failure     check         Fix           feat/x      push
+1| 108         completed  failure     check         Fix           feat/x      push
+1| 109         completed  failure     check         Fix           feat/x      push
+1| 110         completed  failure     check         Fix           feat/x      push
+1| 111         completed  failure     check         Fix           feat/x      push
+1| 112         completed  failure     check         Fix           feat/x      push
+1| 113         completed  failure     check         Fix           feat/x      push
+1| 114         completed  failure     check         Fix           feat/x      push
+1| 115         completed  failure     check         Fix           feat/x      push
+1| 116         completed  failure     check         Fix           feat/x      push
+1| 117         completed  failure     check         Fix           feat/x      push
+1| 118         completed  failure     check         Fix           feat/x      push
+1| 119         completed  failure     check         Fix           feat/x      push
+1| 120         completed  failure     check         Fix           feat/x      push
+
+=== TestRunListLimitsAndSelects/-L_500
+$ ghm run list -L 500
+exit 0
+1| DATABASEID  STATUS     CONCLUSION  WORKFLOWNAME  DISPLAYTITLE  HEADBRANCH  EVENT
+1| 1           completed  failure     check         Fix           feat/x      push
+1| 2           completed  failure     check         Fix           feat/x      push
+1| 3           completed  failure     check         Fix           feat/x      push
+1| 4           completed  failure     check         Fix           feat/x      push
+1| 5           completed  failure     check         Fix           feat/x      push
+1| 6           completed  failure     check         Fix           feat/x      push
+1| 7           completed  failure     check         Fix           feat/x      push
+1| 8           completed  failure     check         Fix           feat/x      push
+1| 9           completed  failure     check         Fix           feat/x      push
+1| 10          completed  failure     check         Fix           feat/x      push
+1| 11          completed  failure     check         Fix           feat/x      push
+1| 12          completed  failure     check         Fix           feat/x      push
+1| 13          completed  failure     check         Fix           feat/x      push
+1| 14          completed  failure     check         Fix           feat/x      push
+1| 15          completed  failure     check         Fix           feat/x      push
+1| 16          completed  failure     check         Fix           feat/x      push
+1| 17          completed  failure     check         Fix           feat/x      push
+1| 18          completed  failure     check         Fix           feat/x      push
+1| 19          completed  failure     check         Fix           feat/x      push
+1| 20          completed  failure     check         Fix           feat/x      push
+1| 21          completed  failure     check         Fix           feat/x      push
+1| 22          completed  failure     check         Fix           feat/x      push
+1| 23          completed  failure     check         Fix           feat/x      push
+1| 24          completed  failure     check         Fix           feat/x      push
+1| 25          completed  failure     check         Fix           feat/x      push
+1| 26          completed  failure     check         Fix           feat/x      push
+1| 27          completed  failure     check         Fix           feat/x      push
+1| 28          completed  failure     check         Fix           feat/x      push
+1| 29          completed  failure     check         Fix           feat/x      push
+1| 30          completed  failure     check         Fix           feat/x      push
+1| 31          completed  failure     check         Fix           feat/x      push
+1| 32          completed  failure     check         Fix           feat/x      push
+1| 33          completed  failure     check         Fix           feat/x      push
+1| 34          completed  failure     check         Fix           feat/x      push
+1| 35          completed  failure     check         Fix           feat/x      push
+1| 36          completed  failure     check         Fix           feat/x      push
+1| 37          completed  failure     check         Fix           feat/x      push
+1| 38          completed  failure     check         Fix           feat/x      push
+1| 39          completed  failure     check         Fix           feat/x      push
+1| 40          completed  failure     check         Fix           feat/x      push
+1| 41          completed  failure     check         Fix           feat/x      push
+1| 42          completed  failure     check         Fix           feat/x      push
+1| 43          completed  failure     check         Fix           feat/x      push
+1| 44          completed  failure     check         Fix           feat/x      push
+1| 45          completed  failure     check         Fix           feat/x      push
+1| 46          completed  failure     check         Fix           feat/x      push
+1| 47          completed  failure     check         Fix           feat/x      push
+1| 48          completed  failure     check         Fix           feat/x      push
+1| 49          completed  failure     check         Fix           feat/x      push
+1| 50          completed  failure     check         Fix           feat/x      push
+1| 51          completed  failure     check         Fix           feat/x      push
+1| 52          completed  failure     check         Fix           feat/x      push
+1| 53          completed  failure     check         Fix           feat/x      push
+1| 54          completed  failure     check         Fix           feat/x      push
+1| 55          completed  failure     check         Fix           feat/x      push
+1| 56          completed  failure     check         Fix           feat/x      push
+1| 57          completed  failure     check         Fix           feat/x      push
+1| 58          completed  failure     check         Fix           feat/x      push
+1| 59          completed  failure     check         Fix           feat/x      push
+1| 60          completed  failure     check         Fix           feat/x      push
+1| 61          completed  failure     check         Fix           feat/x      push
+1| 62          completed  failure     check         Fix           feat/x      push
+1| 63          completed  failure     check         Fix           feat/x      push
+1| 64          completed  failure     check         Fix           feat/x      push
+1| 65          completed  failure     check         Fix           feat/x      push
+1| 66          completed  failure     check         Fix           feat/x      push
+1| 67          completed  failure     check         Fix           feat/x      push
+1| 68          completed  failure     check         Fix           feat/x      push
+1| 69          completed  failure     check         Fix           feat/x      push
+1| 70          completed  failure     check         Fix           feat/x      push
+1| 71          completed  failure     check         Fix           feat/x      push
+1| 72          completed  failure     check         Fix           feat/x      push
+1| 73          completed  failure     check         Fix           feat/x      push
+1| 74          completed  failure     check         Fix           feat/x      push
+1| 75          completed  failure     check         Fix           feat/x      push
+1| 76          completed  failure     check         Fix           feat/x      push
+1| 77          completed  failure     check         Fix           feat/x      push
+1| 78          completed  failure     check         Fix           feat/x      push
+1| 79          completed  failure     check         Fix           feat/x      push
+1| 80          completed  failure     check         Fix           feat/x      push
+1| 81          completed  failure     check         Fix           feat/x      push
+1| 82          completed  failure     check         Fix           feat/x      push
+1| 83          completed  failure     check         Fix           feat/x      push
+1| 84          completed  failure     check         Fix           feat/x      push
+1| 85          completed  failure     check         Fix           feat/x      push
+1| 86          completed  failure     check         Fix           feat/x      push
+1| 87          completed  failure     check         Fix           feat/x      push
+1| 88          completed  failure     check         Fix           feat/x      push
+1| 89          completed  failure     check         Fix           feat/x      push
+1| 90          completed  failure     check         Fix           feat/x      push
+1| 91          completed  failure     check         Fix           feat/x      push
+1| 92          completed  failure     check         Fix           feat/x      push
+1| 93          completed  failure     check         Fix           feat/x      push
+1| 94          completed  failure     check         Fix           feat/x      push
+1| 95          completed  failure     check         Fix           feat/x      push
+1| 96          completed  failure     check         Fix           feat/x      push
+1| 97          completed  failure     check         Fix           feat/x      push
+1| 98          completed  failure     check         Fix           feat/x      push
+1| 99          completed  failure     check         Fix           feat/x      push
+1| 100         completed  failure     check         Fix           feat/x      push
+1| 101         completed  failure     check         Fix           feat/x      push
+1| 102         completed  failure     check         Fix           feat/x      push
+1| 103         completed  failure     check         Fix           feat/x      push
+1| 104         completed  failure     check         Fix           feat/x      push
+1| 105         completed  failure     check         Fix           feat/x      push
+1| 106         completed  failure     check         Fix           feat/x      push
+1| 107         completed  failure     check         Fix           feat/x      push
+1| 108         completed  failure     check         Fix           feat/x      push
+1| 109         completed  failure     check         Fix           feat/x      push
+1| 110         completed  failure     check         Fix           feat/x      push
+1| 111         completed  failure     check         Fix           feat/x      push
+1| 112         completed  failure     check         Fix           feat/x      push
+1| 113         completed  failure     check         Fix           feat/x      push
+1| 114         completed  failure     check         Fix           feat/x      push
+1| 115         completed  failure     check         Fix           feat/x      push
+1| 116         completed  failure     check         Fix           feat/x      push
+1| 117         completed  failure     check         Fix           feat/x      push
+1| 118         completed  failure     check         Fix           feat/x      push
+1| 119         completed  failure     check         Fix           feat/x      push
+1| 120         completed  failure     check         Fix           feat/x      push
+1| 121         completed  failure     check         Fix           feat/x      push
+1| 122         completed  failure     check         Fix           feat/x      push
+1| 123         completed  failure     check         Fix           feat/x      push
+1| 124         completed  failure     check         Fix           feat/x      push
+1| 125         completed  failure     check         Fix           feat/x      push
+1| 126         completed  failure     check         Fix           feat/x      push
+1| 127         completed  failure     check         Fix           feat/x      push
+1| 128         completed  failure     check         Fix           feat/x      push
+1| 129         completed  failure     check         Fix           feat/x      push
+1| 130         completed  failure     check         Fix           feat/x      push
+1| 131         completed  failure     check         Fix           feat/x      push
+1| 132         completed  failure     check         Fix           feat/x      push
+1| 133         completed  failure     check         Fix           feat/x      push
+1| 134         completed  failure     check         Fix           feat/x      push
+1| 135         completed  failure     check         Fix           feat/x      push
+1| 136         completed  failure     check         Fix           feat/x      push
+1| 137         completed  failure     check         Fix           feat/x      push
+1| 138         completed  failure     check         Fix           feat/x      push
+1| 139         completed  failure     check         Fix           feat/x      push
+1| 140         completed  failure     check         Fix           feat/x      push
+1| 141         completed  failure     check         Fix           feat/x      push
+1| 142         completed  failure     check         Fix           feat/x      push
+1| 143         completed  failure     check         Fix           feat/x      push
+1| 144         completed  failure     check         Fix           feat/x      push
+1| 145         completed  failure     check         Fix           feat/x      push
+1| 146         completed  failure     check         Fix           feat/x      push
+1| 147         completed  failure     check         Fix           feat/x      push
+1| 148         completed  failure     check         Fix           feat/x      push
+1| 149         completed  failure     check         Fix           feat/x      push
+1| 150         completed  failure     check         Fix           feat/x      push
+
+=== TestRunListLimitsAndSelects/-s_bogus
+$ ghm run list -s bogus
+exit 2
+2| invalid --status "bogus"
+2| hint: use one of queued, completed, in_progress, requested, waiting, pending, action_required, cancelled, failure, neutral, skipped, stale, startup_failure, success, timed_out
+
+=== TestRunListLimitsAndSelects/-w_9
+$ ghm run list -w 9
+exit 0
+1| DATABASEID  STATUS     CONCLUSION  WORKFLOWNAME  DISPLAYTITLE  HEADBRANCH  EVENT
+1| 1           completed  failure     check         Fix           feat/x      push
+1| 2           completed  failure     check         Fix           feat/x      push
+1| 3           completed  failure     check         Fix           feat/x      push
+1| 4           completed  failure     check         Fix           feat/x      push
+1| 5           completed  failure     check         Fix           feat/x      push
+1| 6           completed  failure     check         Fix           feat/x      push
+1| 7           completed  failure     check         Fix           feat/x      push
+1| 8           completed  failure     check         Fix           feat/x      push
+1| 9           completed  failure     check         Fix           feat/x      push
+1| 10          completed  failure     check         Fix           feat/x      push
+1| 11          completed  failure     check         Fix           feat/x      push
+1| 12          completed  failure     check         Fix           feat/x      push
+1| 13          completed  failure     check         Fix           feat/x      push
+1| 14          completed  failure     check         Fix           feat/x      push
+1| 15          completed  failure     check         Fix           feat/x      push
+1| 16          completed  failure     check         Fix           feat/x      push
+1| 17          completed  failure     check         Fix           feat/x      push
+1| 18          completed  failure     check         Fix           feat/x      push
+1| 19          completed  failure     check         Fix           feat/x      push
+1| 20          completed  failure     check         Fix           feat/x      push
+
+=== TestRunListLimitsAndSelects/-w_Check
+$ ghm run list -w Check
+exit 0
+1| DATABASEID  STATUS     CONCLUSION  WORKFLOWNAME  DISPLAYTITLE  HEADBRANCH  EVENT
+1| 1           completed  failure     check         Fix           feat/x      push
+1| 2           completed  failure     check         Fix           feat/x      push
+1| 3           completed  failure     check         Fix           feat/x      push
+1| 4           completed  failure     check         Fix           feat/x      push
+1| 5           completed  failure     check         Fix           feat/x      push
+1| 6           completed  failure     check         Fix           feat/x      push
+1| 7           completed  failure     check         Fix           feat/x      push
+1| 8           completed  failure     check         Fix           feat/x      push
+1| 9           completed  failure     check         Fix           feat/x      push
+1| 10          completed  failure     check         Fix           feat/x      push
+1| 11          completed  failure     check         Fix           feat/x      push
+1| 12          completed  failure     check         Fix           feat/x      push
+1| 13          completed  failure     check         Fix           feat/x      push
+1| 14          completed  failure     check         Fix           feat/x      push
+1| 15          completed  failure     check         Fix           feat/x      push
+1| 16          completed  failure     check         Fix           feat/x      push
+1| 17          completed  failure     check         Fix           feat/x      push
+1| 18          completed  failure     check         Fix           feat/x      push
+1| 19          completed  failure     check         Fix           feat/x      push
+1| 20          completed  failure     check         Fix           feat/x      push
+
+=== TestRunListLimitsAndSelects/-w_check.yml
+$ ghm run list -w check.yml
+exit 0
+1| DATABASEID  STATUS     CONCLUSION  WORKFLOWNAME  DISPLAYTITLE  HEADBRANCH  EVENT
+1| 1           completed  failure     check         Fix           feat/x      push
+1| 2           completed  failure     check         Fix           feat/x      push
+1| 3           completed  failure     check         Fix           feat/x      push
+1| 4           completed  failure     check         Fix           feat/x      push
+1| 5           completed  failure     check         Fix           feat/x      push
+1| 6           completed  failure     check         Fix           feat/x      push
+1| 7           completed  failure     check         Fix           feat/x      push
+1| 8           completed  failure     check         Fix           feat/x      push
+1| 9           completed  failure     check         Fix           feat/x      push
+1| 10          completed  failure     check         Fix           feat/x      push
+1| 11          completed  failure     check         Fix           feat/x      push
+1| 12          completed  failure     check         Fix           feat/x      push
+1| 13          completed  failure     check         Fix           feat/x      push
+1| 14          completed  failure     check         Fix           feat/x      push
+1| 15          completed  failure     check         Fix           feat/x      push
+1| 16          completed  failure     check         Fix           feat/x      push
+1| 17          completed  failure     check         Fix           feat/x      push
+1| 18          completed  failure     check         Fix           feat/x      push
+1| 19          completed  failure     check         Fix           feat/x      push
+1| 20          completed  failure     check         Fix           feat/x      push
+
+=== TestRunListLimitsAndSelects/-w_nope
+$ ghm run list -w nope
+exit 5
+2| o/r has no workflow "nope"
+2| hint: pass the workflow's name, or the name of its file, such as check.yml
+
+=== TestRunListLimitsAndSelects/-w_twice
+$ ghm run list -w twice
+exit 2
+2| 2 workflows are named "twice"
+2| hint: pass the name of the file: "a.yml", "b.yml"
+
+=== TestRunListPrintsRunsAsGhDoes
+$ ghm run list -L 1 -b feat/x -c abc -e push -s failure -u me --created >=2026-01-01 --json
+exit 0
+1| [{"databaseId":1,"status":"completed","conclusion":"failure","workflowName":"check","displayTitle":"Fix","headBranch":"feat/x","event":"push","name":"its own name","headSha":"abc","createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-01T00:00:02Z","startedAt":"2026-01-01T00:00:01Z","attempt":2,"number":3,"workflowDatabaseId":9,"url":"https://github.com/o/r/actions/runs/1"}]

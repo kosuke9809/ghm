@@ -1,0 +1,222 @@
+=== TestPRUpdateBranchDryRunSendsAndLogsNothing
+$ ghm pr update-branch 7 --dry-run --json
+exit 0
+1| {"operations":[{"method":"PUT","path":"/repos/o/r/pulls/7/update-branch","body":{"expected_head_sha":"abc123"}}]}
+
+$ ghm pr update-branch 7 --rebase --dry-run --json
+exit 0
+1| {"operations":[{"method":"POST","path":"/graphql","body":{"query":"mutation($id:ID!,$head:GitObjectID!){updatePullRequestBranch(input:{pullRequestId:$id,expectedHeadOid:$head,updateMethod:REBASE}){clientMutationId}}","variables":{"head":"abc123","id":"PR_7"}}}]}
+
+=== TestPRUpdateBranchJSON
+$ ghm pr update-branch https://github.com/o/r/pull/7 --json
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/pull/7","status":"updating","baseRefName":"main","headRefName":"feat","headRefOid":"abc123"}
+2| GitHub is merging main into the branch in the background; to wait for its checks, run `ghm wait ci https://github.com/o/r/pull/7 --timeout 9m`
+
+=== TestPRUpdateBranchJustAfterAPushGoesByTheBranch
+$ ghm pr update-branch 7
+exit 0
+1| https://github.com/o/r/pull/7
+2| GitHub is merging main into the branch in the background; to wait for its checks, run `ghm wait ci https://github.com/o/r/pull/7 --timeout 9m`
+
+$ ghm pr update-branch 7
+exit 0
+1| https://github.com/o/r/pull/7
+2| GitHub is merging main into the branch in the background; to wait for its checks, run `ghm wait ci https://github.com/o/r/pull/7 --timeout 9m`
+
+$ ghm pr update-branch 7 --json status,headRefOid
+exit 0
+1| {"status":"up_to_date","headRefOid":"def456"}
+2| the branch is already up to date with main
+
+$ ghm pr update-branch 7 --json status,headRefOid --rebase
+exit 0
+1| {"status":"up_to_date","headRefOid":"def456"}
+2| the branch is already up to date with main
+
+=== TestPRUpdateBranchLeavesTheRestToGitHub/a_fork_open_to_maintainers
+$ ghm pr update-branch 7
+exit 0
+1| https://github.com/o/r/pull/7
+2| GitHub is merging main into the branch in the background; to wait for its checks, run `ghm wait ci https://github.com/o/r/pull/7 --timeout 9m`
+
+=== TestPRUpdateBranchLeavesTheRestToGitHub/mergeable_is_not_known_yet
+$ ghm pr update-branch 7
+exit 0
+1| https://github.com/o/r/pull/7
+2| GitHub is merging main into the branch in the background; to wait for its checks, run `ghm wait ci https://github.com/o/r/pull/7 --timeout 9m`
+
+=== TestPRUpdateBranchLeavesTheRestToGitHub/the_branch_cannot_be_read
+$ ghm pr update-branch 7
+exit 0
+1| https://github.com/o/r/pull/7
+2| GitHub is merging main into the branch in the background; to wait for its checks, run `ghm wait ci https://github.com/o/r/pull/7 --timeout 9m`
+
+=== TestPRUpdateBranchLeavesTheRestToGitHub/the_comparison_has_no_answer
+$ ghm pr update-branch 7
+exit 0
+1| https://github.com/o/r/pull/7
+2| GitHub is merging main into the branch in the background; to wait for its checks, run `ghm wait ci https://github.com/o/r/pull/7 --timeout 9m`
+
+=== TestPRUpdateBranchLeavesTheRestToGitHub/the_viewer's_own_fork
+$ ghm pr update-branch 7
+exit 0
+1| https://github.com/o/r/pull/7
+2| GitHub is merging main into the branch in the background; to wait for its checks, run `ghm wait ci https://github.com/o/r/pull/7 --timeout 9m`
+
+=== TestPRUpdateBranchRefusalIsClassifiedAndLogged/merge_after_a_push
+$ ghm pr update-branch 7 --json
+exit 9
+2| {"error":{"code":9,"kind":"head_moved","message":"someone pushed to the branch of pull request #7 meanwhile, which was at abc123","hint":"look at the new commits, then run the same command again"}}
+
+=== TestPRUpdateBranchRefusalIsClassifiedAndLogged/merge_conflict
+$ ghm pr update-branch 7 --json
+exit 7
+2| {"error":{"code":7,"kind":"conflict","message":"the branch of pull request #7 conflicts with main, so GitHub cannot update it","hint":"merge or rebase onto main in your clone, resolve the conflicts and push"}}
+
+=== TestPRUpdateBranchRefusalIsClassifiedAndLogged/merge_forbidden
+$ ghm pr update-branch 7 --json
+exit 4
+2| {"error":{"code":4,"kind":"missing_scope","message":"PUT http://127.0.0.1:0/repos/o/r/pulls/7/update-branch: 403 Forbidden []","hint":"the credential lacks a permission this request needs"}}
+
+=== TestPRUpdateBranchRefusalIsClassifiedAndLogged/merge_refused_for_another_reason
+$ ghm pr update-branch 7 --json
+exit 2
+2| {"error":{"code":2,"kind":"validation_failed","message":"PUT http://127.0.0.1:0/repos/o/r/pulls/7/update-branch: 422 Something else []","hint":"GitHub rejected a value in the request; the message says which"}}
+
+=== TestPRUpdateBranchRefusalIsClassifiedAndLogged/rebase_after_a_push
+$ ghm pr update-branch 7 --json --rebase
+exit 9
+2| {"error":{"code":9,"kind":"head_moved","message":"someone pushed to the branch of pull request #7 meanwhile, which was at abc123","hint":"look at the new commits, then run the same command again"}}
+
+=== TestPRUpdateBranchRefusalIsClassifiedAndLogged/rebase_conflict
+$ ghm pr update-branch 7 --json --rebase
+exit 7
+2| {"error":{"code":7,"kind":"conflict","message":"the branch of pull request #7 conflicts with main, so GitHub cannot update it","hint":"a merge has no conflicts: run the same command without --rebase"}}
+
+=== TestPRUpdateBranchRefusalIsClassifiedAndLogged/rebase_forbidden
+$ ghm pr update-branch 7 --json --rebase
+exit 4
+2| {"error":{"code":4,"kind":"missing_scope","message":"GraphQL said FORBIDDEN","hint":"the credential lacks a permission this request needs"}}
+
+=== TestPRUpdateBranchRefusalIsClassifiedAndLogged/rebase_of_a_changed_base
+$ ghm pr update-branch 7 --json --rebase
+exit 9
+2| {"error":{"code":9,"kind":"base_moved","message":"GitHub did not rebase pull request #7, because main changed","hint":"run the same command again"}}
+
+=== TestPRUpdateBranchStopsBeforeAWriteThatCannotWork/a_deleted_fork
+$ ghm pr update-branch 7 --json
+exit 4
+2| {"error":{"code":4,"kind":"fork_not_writable","message":"the branch of pull request #7 is in a fork that you cannot push to","hint":"ask its author to update the branch, or to allow edits from maintainers"}}
+
+=== TestPRUpdateBranchStopsBeforeAWriteThatCannotWork/a_deleted_fork--dry-run
+$ ghm pr update-branch 7 --json --dry-run
+exit 4
+2| {"error":{"code":4,"kind":"fork_not_writable","message":"the branch of pull request #7 is in a fork that you cannot push to","hint":"ask its author to update the branch, or to allow edits from maintainers"}}
+
+=== TestPRUpdateBranchStopsBeforeAWriteThatCannotWork/a_deleted_fork--rebase
+$ ghm pr update-branch 7 --json --rebase
+exit 4
+2| {"error":{"code":4,"kind":"fork_not_writable","message":"the branch of pull request #7 is in a fork that you cannot push to","hint":"ask its author to update the branch, or to allow edits from maintainers"}}
+
+=== TestPRUpdateBranchStopsBeforeAWriteThatCannotWork/a_fork_closed_to_maintainers
+$ ghm pr update-branch 7 --json
+exit 4
+2| {"error":{"code":4,"kind":"fork_not_writable","message":"the branch of pull request #7 is in a fork that you cannot push to","hint":"ask its author to update the branch, or to allow edits from maintainers"}}
+
+=== TestPRUpdateBranchStopsBeforeAWriteThatCannotWork/a_fork_closed_to_maintainers--dry-run
+$ ghm pr update-branch 7 --json --dry-run
+exit 4
+2| {"error":{"code":4,"kind":"fork_not_writable","message":"the branch of pull request #7 is in a fork that you cannot push to","hint":"ask its author to update the branch, or to allow edits from maintainers"}}
+
+=== TestPRUpdateBranchStopsBeforeAWriteThatCannotWork/a_fork_closed_to_maintainers--rebase
+$ ghm pr update-branch 7 --json --rebase
+exit 4
+2| {"error":{"code":4,"kind":"fork_not_writable","message":"the branch of pull request #7 is in a fork that you cannot push to","hint":"ask its author to update the branch, or to allow edits from maintainers"}}
+
+=== TestPRUpdateBranchStopsBeforeAWriteThatCannotWork/closed
+$ ghm pr update-branch 7 --json
+exit 9
+2| {"error":{"code":9,"kind":"closed","message":"pull request #7 is closed, so its branch is not updated","hint":""}}
+
+=== TestPRUpdateBranchStopsBeforeAWriteThatCannotWork/closed--dry-run
+$ ghm pr update-branch 7 --json --dry-run
+exit 9
+2| {"error":{"code":9,"kind":"closed","message":"pull request #7 is closed, so its branch is not updated","hint":""}}
+
+=== TestPRUpdateBranchStopsBeforeAWriteThatCannotWork/closed--rebase
+$ ghm pr update-branch 7 --json --rebase
+exit 9
+2| {"error":{"code":9,"kind":"closed","message":"pull request #7 is closed, so its branch is not updated","hint":""}}
+
+=== TestPRUpdateBranchStopsBeforeAWriteThatCannotWork/conflict
+$ ghm pr update-branch 7 --json
+exit 7
+2| {"error":{"code":7,"kind":"conflict","message":"the branch of pull request #7 conflicts with main, so GitHub cannot update it","hint":"merge or rebase onto main in your clone, resolve the conflicts and push"}}
+
+=== TestPRUpdateBranchStopsBeforeAWriteThatCannotWork/conflict--dry-run
+$ ghm pr update-branch 7 --json --dry-run
+exit 7
+2| {"error":{"code":7,"kind":"conflict","message":"the branch of pull request #7 conflicts with main, so GitHub cannot update it","hint":"merge or rebase onto main in your clone, resolve the conflicts and push"}}
+
+=== TestPRUpdateBranchStopsBeforeAWriteThatCannotWork/conflict--rebase
+$ ghm pr update-branch 7 --json --rebase
+exit 7
+2| {"error":{"code":7,"kind":"conflict","message":"the branch of pull request #7 conflicts with main, so GitHub cannot update it","hint":"merge or rebase onto main in your clone, resolve the conflicts and push"}}
+
+=== TestPRUpdateBranchStopsBeforeAWriteThatCannotWork/merged_and_up_to_date
+$ ghm pr update-branch 7 --json
+exit 9
+2| {"error":{"code":9,"kind":"merged","message":"pull request #7 is merged, so its branch is not updated","hint":""}}
+
+=== TestPRUpdateBranchStopsBeforeAWriteThatCannotWork/merged_and_up_to_date--dry-run
+$ ghm pr update-branch 7 --json --dry-run
+exit 9
+2| {"error":{"code":9,"kind":"merged","message":"pull request #7 is merged, so its branch is not updated","hint":""}}
+
+=== TestPRUpdateBranchStopsBeforeAWriteThatCannotWork/merged_and_up_to_date--rebase
+$ ghm pr update-branch 7 --json --rebase
+exit 9
+2| {"error":{"code":9,"kind":"merged","message":"pull request #7 is merged, so its branch is not updated","hint":""}}
+
+=== TestPRUpdateBranchSuggestsAMergeWhenOnlyTheRebaseConflicts
+$ ghm pr update-branch 7 --rebase
+exit 7
+2| the branch of pull request #7 conflicts with main, so GitHub cannot update it
+2| hint: a merge has no conflicts: run the same command without --rebase
+
+$ ghm pr update-branch 7 --rebase
+exit 7
+2| the branch of pull request #7 conflicts with main, so GitHub cannot update it
+2| hint: merge or rebase onto main in your clone, resolve the conflicts and push
+
+=== TestPRUpdateBranchUpToDateSucceedsWithoutAWrite
+$ ghm pr update-branch 7 --dry-run
+exit 0
+1| nothing to send
+
+$ ghm pr update-branch 7 --dry-run --rebase
+exit 0
+1| nothing to send
+
+$ ghm pr update-branch 7 --json status
+exit 0
+1| {"status":"up_to_date"}
+2| the branch is already up to date with main
+
+$ ghm pr update-branch 7 --json status --rebase
+exit 0
+1| {"status":"up_to_date"}
+2| the branch is already up to date with main
+
+=== TestPRUpdateBranchUpdatesTheHeadItRead/merge
+$ ghm pr update-branch 7
+exit 0
+1| https://github.com/o/r/pull/7
+2| GitHub is merging main into the branch in the background; to wait for its checks, run `ghm wait ci https://github.com/o/r/pull/7 --timeout 9m`
+
+=== TestPRUpdateBranchUpdatesTheHeadItRead/rebase
+$ ghm pr update-branch 7 --rebase
+exit 0
+1| https://github.com/o/r/pull/7
+2| GitHub is rebasing the branch onto main in the background; to wait for its checks, run `ghm wait ci https://github.com/o/r/pull/7 --timeout 9m`
