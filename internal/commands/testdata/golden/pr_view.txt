@@ -1,0 +1,235 @@
+=== TestJSONErrorHidesARedirectTargetsQuery
+$ ghm pr view 7 --json
+exit 1
+2| {"error":{"code":1,"kind":"redirect_refused","message":"Post \"https://logs.example/x\": GitHub redirected to another host: refusing to send credentials to a host other than the GitHub API: logs.example","hint":"ghm sends the credential to no other host; for the log of a failed CI job, use `ghm ci logs`"}}
+
+=== TestPRCheckoutFollowsThePullRequest/--branch
+$ ghm pr view --json number
+exit 0
+1| {"number":7}
+
+=== TestPRCheckoutFollowsThePullRequest/branch_of_the_base_repository
+$ ghm pr view --json number
+exit 0
+1| {"number":7}
+
+=== TestPRCheckoutFollowsThePullRequest/deleted_branch
+$ ghm pr view --json number
+exit 0
+1| {"number":7}
+
+=== TestPRCheckoutFollowsThePullRequest/deleted_fork
+$ ghm pr view --json number
+exit 0
+1| {"number":7}
+
+=== TestPRCheckoutFollowsThePullRequest/fork
+$ ghm pr view --json number
+exit 0
+1| {"number":7}
+
+=== TestPRCheckoutFollowsThePullRequest/fork's_default_branch
+$ ghm pr view --json number
+exit 0
+1| {"number":7}
+
+=== TestPRCheckoutFollowsThePullRequest/fork_that_maintainers_cannot_push_to
+$ ghm pr view --json number
+exit 0
+1| {"number":7}
+
+=== TestPRCheckoutFollowsThePullRequest/fork_with_a_remote
+$ ghm pr view --json number
+exit 0
+1| {"number":7}
+
+=== TestPRCheckoutFollowsThePullRequest/push_goes_elsewhere_by_default
+$ ghm pr view --json number
+exit 0
+1| {"number":7}
+
+=== TestPRCheckoutLeavesABranchThatFollowsAnotherOne/another_pull_request
+$ ghm pr view --json number
+exit 0
+1| {"number":7}
+
+=== TestPRCheckoutLeavesABranchThatFollowsAnotherOne/another_pull_request_with_its_branch
+$ ghm pr view --json number
+exit 0
+1| {"number":7}
+
+=== TestPRCheckoutLeavesABranchThatFollowsAnotherOne/same_name_in_another_fork
+$ ghm pr view --json number
+exit 0
+1| {"number":7}
+
+=== TestPRCheckoutLeavesABranchThatFollowsAnotherOne/same_name_in_the_base_repository
+$ ghm pr view --json number
+exit 0
+1| {"number":7}
+
+=== TestPRContextNamesOnlyCommandsThatWork
+$ ghm pr view 7 -R o/r --json body --jq .body
+exit 0
+1| First line
+1| second line
+
+=== TestPRViewErrors/forbidden
+$ ghm pr view 7
+exit 4
+2| GraphQL said FORBIDDEN
+2| hint: the credential lacks a permission this request needs
+
+=== TestPRViewErrors/issue_URL
+$ ghm pr view https://github.com/o/r/issues/7
+exit 2
+2| "https://github.com/o/r/issues/7" is not a URL of the form https://github.com/OWNER/REPO/pull/NUMBER
+
+=== TestPRViewErrors/missing_pull_request
+$ ghm pr view 999
+exit 5
+2| GraphQL said NOT_FOUND
+2| hint: check the number or name; a private repository also looks missing when the credential cannot read it
+
+=== TestPRViewErrors/other_host
+$ ghm pr view https://example.com/o/r/pull/7
+exit 2
+2| only github.com is supported: example.com
+
+=== TestPRViewErrors/two_arguments
+$ ghm pr view 7 8
+exit 2
+2| accepts at most 1 arg(s), received 2
+2| hint: see `ghm pr view --help`
+
+=== TestPRViewFindsThePullRequest/URL_names_the_repository
+$ ghm pr view --json number https://github.com/up/other/pull/9/files
+exit 0
+1| {"number":7}
+
+=== TestPRViewFindsThePullRequest/branch_falls_back_to_the_newest
+$ ghm pr view --json number feat/x
+exit 0
+1| {"number":7}
+
+=== TestPRViewFindsThePullRequest/branch_prefers_the_open_one
+$ ghm pr view --json number feat/x
+exit 0
+1| {"number":7}
+
+=== TestPRViewFindsThePullRequest/current_branch
+$ ghm pr view --json number
+exit 0
+1| {"number":7}
+
+=== TestPRViewFindsThePullRequest/number
+$ ghm pr view --json number 7
+exit 0
+1| {"number":7}
+
+=== TestPRViewFindsThePullRequest/number_with_a_hash
+$ ghm pr view --json number #7
+exit 0
+1| {"number":7}
+
+=== TestPRViewFollowsWhereGitPushesTheCurrentBranch/fork_by_URL
+$ ghm pr view --json number
+exit 0
+1| {"number":7}
+
+=== TestPRViewFollowsWhereGitPushesTheCurrentBranch/fork_by_remote
+$ ghm pr view --json number
+exit 0
+1| {"number":7}
+
+=== TestPRViewFollowsWhereGitPushesTheCurrentBranch/pull_request_ref
+$ ghm pr view --json number
+exit 0
+1| {"number":7}
+
+=== TestPRViewFollowsWhereGitPushesTheCurrentBranch/pull_request_ref_of_another_repository
+$ ghm pr view --json number
+exit 0
+1| {"number":7}
+
+=== TestPRViewFollowsWhereGitPushesTheCurrentBranch/push_to_a_fork,_pull_from_the_base
+$ ghm pr view --json number
+exit 0
+1| {"number":7}
+
+=== TestPRViewFollowsWhereGitPushesTheCurrentBranch/tracks_what_it_was_started_from
+$ ghm pr view --json number
+exit 0
+1| {"number":7}
+
+=== TestPRViewForHumansShowsMergeability
+$ ghm pr view 7
+exit 0
+1| title:	Fix the thing
+1| number:	7
+1| state:	OPEN
+1| author:	alice
+1| url:	https://github.com/o/r/pull/7
+1| baseRefName:	main
+1| headRefName:	feat/x
+1| isDraft:	false
+1| labels:	bug
+1| assignees:	
+1| milestone:	
+1| reviewDecision:	REVIEW_REQUIRED
+1| mergeable:	MERGEABLE
+1| mergeStateStatus:	BLOCKED
+1| checks:	1 pass, 1 fail, 1 pending
+1| required checks:	1 pass, 1 fail
+1| --
+1| First line
+1| second line
+
+$ ghm pr view 7 --comments
+exit 0
+1| title:	Fix the thing
+1| number:	7
+1| state:	OPEN
+1| author:	alice
+1| url:	https://github.com/o/r/pull/7
+1| baseRefName:	main
+1| headRefName:	feat/x
+1| isDraft:	false
+1| labels:	bug
+1| assignees:	
+1| milestone:	
+1| reviewDecision:	REVIEW_REQUIRED
+1| mergeable:	MERGEABLE
+1| mergeStateStatus:	BLOCKED
+1| checks:	1 pass, 1 fail, 1 pending
+1| required checks:	1 pass, 1 fail
+1| --
+1| First line
+1| second line
+1| --
+1| author:	bob
+1| createdAt:	2026-01-01T00:00:00Z
+1| url:	https://github.com/o/r/pull/7#issuecomment-1
+1| 
+1| Looks good
+
+=== TestPRViewJSONIsOneObjectWithGHShapes
+$ ghm pr view 7 --json number,title,author,statusCheckRollup,comments
+exit 0
+1| {"title":"Fix the thing","number":7,"author":{"id":"U_1","is_bot":false,"login":"alice","name":"Alice"},"statusCheckRollup":[{"__typename":"CheckRun","completedAt":"2026-01-01T00:01:00Z","conclusion":"SUCCESS","detailsUrl":"https://ci.example/test","name":"test","startedAt":"2026-01-01T00:00:00Z","status":"COMPLETED","workflowName":"CI"},{"__typename":"CheckRun","completedAt":"0001-01-01T00:00:00Z","conclusion":"","detailsUrl":"https://ci.example/lint","name":"lint","startedAt":"2026-01-01T00:00:00Z","status":"IN_PROGRESS","workflowName":"CI"},{"__typename":"StatusContext","context":"ci/external","startedAt":"2026-01-01T00:02:00Z","state":"FAILURE","targetUrl":"https://ci.example/ext"}],"comments":[{"id":"IC_1","author":{"login":"bob"},"authorAssociation":"MEMBER","body":"Looks good","createdAt":"2026-01-01T00:00:00Z","includesCreatedEdit":false,"isMinimized":false,"minimizedReason":"","reactionGroups":[{"content":"THUMBS_UP","users":{"totalCount":1}}],"url":"https://github.com/o/r/pull/7#issuecomment-1","viewerDidAuthor":false}]}
+
+=== TestPRViewOnDetachedHeadIsUsageError
+$ ghm pr view --json
+exit 2
+2| {"error":{"code":2,"kind":"detached_head","message":"HEAD is detached, so there is no current branch","hint":"pass a pull request number, URL or branch"}}
+
+=== TestPRViewWebOpensTheBrowser
+$ ghm pr view 7 --web
+exit 0
+2| Opening https://github.com/o/r/pull/7 in your browser.
+
+=== TestPRViewWithoutAPullRequestForTheBranchExitsNotFound
+$ ghm pr view
+exit 5
+2| no pull request found for branch "lonely"
+2| hint: push the branch and open a pull request for it, or pass a pull request number or URL

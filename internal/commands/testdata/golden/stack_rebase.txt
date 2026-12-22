@@ -1,0 +1,92 @@
+=== TestStackRebaseDropsTheCommitsOfAMergedBranch
+$ ghm stack rebase --json
+exit 0
+1| {"rebased":["b","c"],"pulled":[],"branch":"c"}
+
+=== TestStackRebaseDryRunChangesNothing
+$ ghm stack rebase --dry-run
+exit 0
+1| git fetch --quiet --no-tags origin +refs/heads/main:refs/remotes/origin/main +refs/heads/a:refs/remotes/origin/a +refs/heads/b:refs/remotes/origin/b +refs/heads/c:refs/remotes/origin/c
+1| git update-ref -m 'ghm stack: fast-forward' refs/heads/main 38f888b8e7fd61c4f7e8a7097f0b2ed4264fbf90 a6d501f7826d00019e9006d1d8720c527bf87156
+1| git rebase --interactive --onto main (38f888b), with this todo list:
+1|   pick 7cf1ed8
+1|   update-ref refs/heads/a
+1|   pick 7a62d86
+1|   update-ref refs/heads/b
+1|   pick e670579
+
+=== TestStackRebaseLeavesTheOldCommitsOfAnAmendedBranchBehind
+$ ghm stack rebase --json
+exit 0
+1| {"rebased":["b"],"pulled":[],"branch":"a"}
+
+=== TestStackRebaseNoTrunkFetchesNothing
+$ ghm stack rebase --no-trunk --json
+exit 0
+1| {"rebased":["b","c"],"pulled":[],"branch":"a"}
+
+=== TestStackRebasePutsEachBranchOnTheOneBelow
+$ ghm stack rebase --json
+exit 0
+1| {"rebased":["a","b","c"],"pulled":[],"branch":"b"}
+
+$ ghm stack rebase --json
+exit 0
+1| {"rebased":[],"pulled":[],"branch":"b"}
+
+=== TestStackRebaseRefuses
+$ ghm stack rebase --abort --json
+exit 9
+2| {"error":{"code":9,"kind":"no_rebase","message":"no rebase of a stack is in progress here","hint":"start one with `ghm stack rebase`"}}
+
+$ ghm stack rebase --json
+exit 5
+2| {"error":{"code":5,"kind":"not_in_stack","message":"branch \"x\" is in no stack","hint":"start a stack with `ghm stack init <branch>`, or check one out with `ghm stack checkout <number>`"}}
+
+$ ghm stack rebase --json
+exit 9
+2| {"error":{"code":9,"kind":"checked_out_elsewhere","message":"branch \"b\" is checked out in the worktree /tmp/test/wt","hint":"switch that worktree to another branch, and run the same command again","branch":"b","worktree":"/tmp/test/wt"}}
+
+$ ghm stack rebase --json
+exit 9
+2| {"error":{"code":9,"kind":"uncommitted_changes","message":"there are uncommitted changes here","hint":"commit or stash them, and run the same command again"}}
+
+=== TestStackRebaseStopsAtAConflict
+$ ghm stack rebase
+exit 7
+2| rebasing b stopped; resolve the conflicts in b.txt
+2| hint: edit the files, `git add` them, and run `ghm stack rebase --continue`; or put every branch back with `ghm stack rebase --abort`
+
+$ ghm stack rebase --abort --json
+exit 0
+1| {"rebased":[],"pulled":[],"branch":"c"}
+
+$ ghm stack rebase --continue --json
+exit 0
+1| {"rebased":["a","b","c"],"pulled":[],"branch":"c"}
+
+$ ghm stack rebase --continue --json
+exit 9
+2| {"error":{"code":9,"kind":"no_rebase","message":"no rebase of a stack is in progress here","hint":"start one with `ghm stack rebase`"}}
+
+$ ghm stack rebase --json
+exit 7
+2| {"error":{"code":7,"kind":"conflict","message":"rebasing b stopped; resolve the conflicts in b.txt","hint":"edit the files, `git add` them, and run `ghm stack rebase --continue`; or put every branch back with `ghm stack rebase --abort`","branch":"b","files":["b.txt"],"operation":"rebase"}}
+
+$ ghm stack rebase --json
+exit 9
+2| {"error":{"code":9,"kind":"operation_in_progress","message":"a rebase of the stack is in progress here","hint":"finish it with `ghm stack rebase --continue`, or undo it with `ghm stack rebase --abort`","operation":"rebase"}}
+
+=== TestStackRebaseUpstackAndDownstack
+$ ghm stack rebase --downstack --json
+exit 0
+1| {"rebased":["a","b"],"pulled":[],"branch":"b"}
+
+$ ghm stack rebase --upstack --json
+exit 0
+1| {"rebased":["c"],"pulled":[],"branch":"b"}
+
+=== TestStackSyncPutsEveryBranchBackOnAConflict
+$ ghm stack rebase --no-trunk --json
+exit 0
+1| {"rebased":[],"pulled":[],"branch":"c"}

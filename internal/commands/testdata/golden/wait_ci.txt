@@ -1,0 +1,319 @@
+=== TestWaitCIAfterAPushFromElsewhereWaitsForTheNewHead/failed
+$ ghm wait ci --json 7 --timeout 10m
+exit 8
+1| {"state":"failed","head_sha":"2222222222222222222222222222222222222222","checks":[{"bucket":"fail","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/test","name":"test","startedAt":"2026-01-01T00:00:00Z","state":"FAILURE","workflow":"CI"}],"number":7,"no_checks":false,"elapsed_seconds":60}
+2| {"error":{"code":8,"kind":"ci_failed","message":"1 of 1 checks failed","hint":""}}
+
+=== TestWaitCIAfterAPushFromElsewhereWaitsForTheNewHead/no_checks,_no_grace
+$ ghm wait ci --json 7 --timeout 10m --grace 0
+exit 8
+1| {"state":"failed","head_sha":"2222222222222222222222222222222222222222","checks":[{"bucket":"fail","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/test","name":"test","startedAt":"2026-01-01T00:00:00Z","state":"FAILURE","workflow":"CI"}],"number":7,"no_checks":false,"elapsed_seconds":60}
+2| {"error":{"code":8,"kind":"ci_failed","message":"1 of 1 checks failed","hint":""}}
+
+=== TestWaitCIAfterAPushFromElsewhereWaitsForTheNewHead/passed
+$ ghm wait ci --json 7 --timeout 10m
+exit 8
+1| {"state":"failed","head_sha":"2222222222222222222222222222222222222222","checks":[{"bucket":"fail","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/test","name":"test","startedAt":"2026-01-01T00:00:00Z","state":"FAILURE","workflow":"CI"}],"number":7,"no_checks":false,"elapsed_seconds":60}
+2| {"error":{"code":8,"kind":"ci_failed","message":"1 of 1 checks failed","hint":""}}
+
+=== TestWaitCIAfterAPushFromElsewhereWaitsForTheNewHead/passed,_no_grace
+$ ghm wait ci --json 7 --timeout 10m --grace 0
+exit 8
+1| {"state":"failed","head_sha":"2222222222222222222222222222222222222222","checks":[{"bucket":"fail","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/test","name":"test","startedAt":"2026-01-01T00:00:00Z","state":"FAILURE","workflow":"CI"}],"number":7,"no_checks":false,"elapsed_seconds":60}
+2| {"error":{"code":8,"kind":"ci_failed","message":"1 of 1 checks failed","hint":""}}
+
+=== TestWaitCIAfterAPushFromElsewhereWaitsForTheNewHead/passed,_required
+$ ghm wait ci --json 7 --timeout 10m --required
+exit 8
+1| {"state":"failed","head_sha":"2222222222222222222222222222222222222222","checks":[{"bucket":"fail","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/test","name":"test","startedAt":"2026-01-01T00:00:00Z","state":"FAILURE","workflow":"CI"}],"number":7,"no_checks":false,"elapsed_seconds":60}
+2| {"error":{"code":8,"kind":"ci_failed","message":"1 of 1 checks failed","hint":""}}
+
+=== TestWaitCIAfterAPushWaitsForTheNewHead/[7]
+$ ghm wait ci --json 7 --timeout 10m
+exit 0
+1| {"state":"passed","head_sha":"5d1d2ce51c039953994f256a99ddb1e2495a8e43","checks":[{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/test","name":"test","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"}],"number":7,"no_checks":false,"elapsed_seconds":30}
+
+=== TestWaitCIAfterAPushWaitsForTheNewHead/[]
+$ ghm wait ci --json --timeout 10m
+exit 0
+1| {"state":"passed","head_sha":"5d1d2ce51c039953994f256a99ddb1e2495a8e43","checks":[{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/test","name":"test","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"}],"number":7,"no_checks":false,"elapsed_seconds":30}
+
+=== TestWaitCIAfterAPushWaitsForTheNewHead/[feat/x]
+$ ghm wait ci --json feat/x --timeout 10m
+exit 0
+1| {"state":"passed","head_sha":"5d1d2ce51c039953994f256a99ddb1e2495a8e43","checks":[{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/test","name":"test","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"}],"number":7,"no_checks":false,"elapsed_seconds":30}
+
+=== TestWaitCIAfterAPushWaitsForTheNewHead/[https://github.com/o/r/pull/7]
+$ ghm wait ci --json https://github.com/o/r/pull/7 --timeout 10m
+exit 0
+1| {"state":"passed","head_sha":"5d1d2ce51c039953994f256a99ddb1e2495a8e43","checks":[{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/test","name":"test","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"}],"number":7,"no_checks":false,"elapsed_seconds":30}
+
+=== TestWaitCICheckRowsHaveTheShapeOfCIStatus
+$ ghm wait ci 7 --timeout 1m --json checks
+exit 0
+1| {"checks":[{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/test","name":"test","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"from cla","event":"","link":"https://status.example/cla","name":"cla","startedAt":"0001-01-01T00:00:00Z","state":"SUCCESS","workflow":""}]}
+
+=== TestWaitCIConflictIsUnmet
+$ ghm wait ci --json 7 --timeout 10m
+exit 9
+1| {"state":"conflict","head_sha":"2222222222222222222222222222222222222222","checks":[],"number":7,"no_checks":false,"elapsed_seconds":10}
+2| {"error":{"code":9,"kind":"conflict","message":"pull request #7 has conflicts with main, and GitHub starts no CI until they are resolved","hint":"merge main into the branch, resolve the conflicts and push, then run the same command again"}}
+
+=== TestWaitCIDoesNotHoldAnotherBranchToTheCurrentOne
+$ ghm wait ci --json 7 --timeout 10m
+exit 0
+1| {"state":"passed","head_sha":"2222222222222222222222222222222222222222","checks":[{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/test","name":"test","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"}],"number":7,"no_checks":false,"elapsed_seconds":0}
+
+=== TestWaitCIDoesNotTrustAPassBeforeEveryCheckHadTimeToAppear/[--required]
+$ ghm wait ci --json 7 --timeout 10m --required
+exit 8
+1| {"state":"failed","head_sha":"2222222222222222222222222222222222222222","checks":[{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/fast","name":"fast","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"fail","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/slow","name":"slow","startedAt":"2026-01-01T00:00:00Z","state":"FAILURE","workflow":"CI"}],"number":7,"no_checks":false,"elapsed_seconds":60}
+2| {"error":{"code":8,"kind":"ci_failed","message":"1 of 2 checks failed","hint":""}}
+
+=== TestWaitCIDoesNotTrustAPassBeforeEveryCheckHadTimeToAppear/[]
+$ ghm wait ci --json 7 --timeout 10m
+exit 8
+1| {"state":"failed","head_sha":"2222222222222222222222222222222222222222","checks":[{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/fast","name":"fast","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"fail","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/slow","name":"slow","startedAt":"2026-01-01T00:00:00Z","state":"FAILURE","workflow":"CI"}],"number":7,"no_checks":false,"elapsed_seconds":60}
+2| {"error":{"code":8,"kind":"ci_failed","message":"1 of 2 checks failed","hint":""}}
+
+=== TestWaitCIFailsAsSoonAsOneCheckFails/cancelled
+$ ghm wait ci --json 7 --timeout 10m
+exit 8
+1| {"state":"failed","head_sha":"2222222222222222222222222222222222222222","checks":[{"bucket":"pending","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/test","name":"test","startedAt":"2026-01-01T00:00:00Z","state":"IN_PROGRESS","workflow":"CI"},{"bucket":"cancel","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/lint","name":"lint","startedAt":"2026-01-01T00:00:00Z","state":"CANCELLED","workflow":"CI"}],"number":7,"no_checks":false,"elapsed_seconds":10}
+2| {"error":{"code":8,"kind":"ci_failed","message":"1 of 2 checks failed","hint":""}}
+
+=== TestWaitCIFailsAsSoonAsOneCheckFails/failure
+$ ghm wait ci --json 7 --timeout 10m
+exit 8
+1| {"state":"failed","head_sha":"2222222222222222222222222222222222222222","checks":[{"bucket":"pending","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/test","name":"test","startedAt":"2026-01-01T00:00:00Z","state":"IN_PROGRESS","workflow":"CI"},{"bucket":"fail","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/lint","name":"lint","startedAt":"2026-01-01T00:00:00Z","state":"FAILURE","workflow":"CI"}],"number":7,"no_checks":false,"elapsed_seconds":10}
+2| {"error":{"code":8,"kind":"ci_failed","message":"1 of 2 checks failed","hint":""}}
+
+=== TestWaitCIFailureAndConflictNeedNoGrace/conflict
+$ ghm wait ci --json 7 --timeout 10m
+exit 9
+1| {"state":"conflict","head_sha":"2222222222222222222222222222222222222222","checks":[],"number":7,"no_checks":false,"elapsed_seconds":0}
+2| {"error":{"code":9,"kind":"conflict","message":"pull request #7 has conflicts with main, and GitHub starts no CI until they are resolved","hint":"merge main into the branch, resolve the conflicts and push, then run the same command again"}}
+
+=== TestWaitCIFailureAndConflictNeedNoGrace/failure
+$ ghm wait ci --json 7 --timeout 10m
+exit 8
+1| {"state":"failed","head_sha":"2222222222222222222222222222222222222222","checks":[{"bucket":"fail","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/test","name":"test","startedAt":"2026-01-01T00:00:00Z","state":"FAILURE","workflow":"CI"}],"number":7,"no_checks":false,"elapsed_seconds":0}
+2| {"error":{"code":8,"kind":"ci_failed","message":"1 of 1 checks failed","hint":""}}
+
+=== TestWaitCIFollowsALaterPushOnceItsOwnHeadWasSeen
+$ ghm wait ci --json --timeout 10m
+exit 0
+1| {"state":"passed","head_sha":"2222222222222222222222222222222222222222","checks":[{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/test","name":"test","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"}],"number":7,"no_checks":false,"elapsed_seconds":40}
+
+=== TestWaitCIFollowsGitHubWhenSomeoneElsePushedLater
+$ ghm wait ci --json --timeout 10m
+exit 0
+1| {"state":"passed","head_sha":"2222222222222222222222222222222222222222","checks":[{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/test","name":"test","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"}],"number":7,"no_checks":false,"elapsed_seconds":30}
+
+=== TestWaitCIIntervalsGrowToAMinute
+$ ghm wait ci --json 7 --timeout 5m
+exit 124
+1| {"state":"pending","head_sha":"2222222222222222222222222222222222222222","checks":[{"bucket":"pending","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/test","name":"test","startedAt":"2026-01-01T00:00:00Z","state":"IN_PROGRESS","workflow":"CI"}],"number":7,"no_checks":false,"elapsed_seconds":300}
+2| {"error":{"code":124,"kind":"timeout","message":"timed out after 5m0s","hint":"run the same command again to keep waiting"}}
+
+=== TestWaitCIKeepsTheSameRunAsCIStatusOnATie
+$ ghm wait ci --json 7 --timeout 1m
+exit 0
+1| {"state":"passed","head_sha":"2222222222222222222222222222222222222222","checks":[{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/test","name":"test","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"}],"number":7,"no_checks":false,"elapsed_seconds":30}
+
+=== TestWaitCILeavesOutWhatGitHubHides
+$ ghm wait ci --json 7 --timeout 1m
+exit 0
+1| {"state":"passed","head_sha":"2222222222222222222222222222222222222222","checks":[{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"dynamic","link":"https://ci.example/Analyze (go)","name":"Analyze (go)","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CodeQL"}],"number":7,"no_checks":false,"elapsed_seconds":30}
+
+=== TestWaitCINeedsAUsableTimeoutAndGrace
+$ ghm wait ci 7
+exit 2
+2| required flag(s) "timeout" not set
+2| hint: see `ghm wait ci --help`
+
+$ ghm wait ci 7 --timeout 0
+exit 2
+2| invalid --timeout 0s
+2| hint: use a duration of more than 0, such as 9m
+
+$ ghm wait ci 7 --timeout 1m --grace -1s
+exit 2
+2| invalid --grace -1s
+2| hint: use a duration of 0 or more, such as 30s
+
+=== TestWaitCIPassesOnceEveryCheckPassed
+$ ghm wait ci --json 7 --timeout 10m
+exit 0
+1| {"state":"passed","head_sha":"2222222222222222222222222222222222222222","checks":[{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/test","name":"test","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"skipping","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/docs","name":"docs","startedAt":"2026-01-01T00:00:00Z","state":"SKIPPED","workflow":"CI"}],"number":7,"no_checks":false,"elapsed_seconds":60}
+
+=== TestWaitCIPassesWhenTheBranchSaysNothingOfThePullRequest/it_cannot_be_read
+$ ghm wait ci --json 7 --timeout 10m
+exit 0
+1| {"state":"passed","head_sha":"2222222222222222222222222222222222222222","checks":[{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/test","name":"test","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"}],"number":7,"no_checks":false,"elapsed_seconds":0}
+
+=== TestWaitCIPassesWhenTheBranchSaysNothingOfThePullRequest/the_pull_request_is_closed
+$ ghm wait ci --json 7 --timeout 10m
+exit 0
+1| {"state":"passed","head_sha":"2222222222222222222222222222222222222222","checks":[{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/test","name":"test","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"}],"number":7,"no_checks":false,"elapsed_seconds":0}
+
+=== TestWaitCIReadsEveryPage
+$ ghm wait ci --json 7 --timeout 1m
+exit 8
+1| {"state":"failed","head_sha":"2222222222222222222222222222222222222222","checks":[{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-0","name":"job-0","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-1","name":"job-1","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-2","name":"job-2","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-3","name":"job-3","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-4","name":"job-4","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-5","name":"job-5","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-6","name":"job-6","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-7","name":"job-7","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-8","name":"job-8","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-9","name":"job-9","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-10","name":"job-10","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-11","name":"job-11","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-12","name":"job-12","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-13","name":"job-13","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-14","name":"job-14","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-15","name":"job-15","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-16","name":"job-16","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-17","name":"job-17","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-18","name":"job-18","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-19","name":"job-19","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-20","name":"job-20","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-21","name":"job-21","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-22","name":"job-22","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-23","name":"job-23","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-24","name":"job-24","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-25","name":"job-25","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-26","name":"job-26","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-27","name":"job-27","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-28","name":"job-28","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-29","name":"job-29","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-30","name":"job-30","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-31","name":"job-31","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-32","name":"job-32","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-33","name":"job-33","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-34","name":"job-34","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-35","name":"job-35","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-36","name":"job-36","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-37","name":"job-37","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-38","name":"job-38","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-39","name":"job-39","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-40","name":"job-40","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-41","name":"job-41","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-42","name":"job-42","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-43","name":"job-43","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-44","name":"job-44","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-45","name":"job-45","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-46","name":"job-46","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-47","name":"job-47","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-48","name":"job-48","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-49","name":"job-49","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-50","name":"job-50","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-51","name":"job-51","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-52","name":"job-52","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-53","name":"job-53","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-54","name":"job-54","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-55","name":"job-55","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-56","name":"job-56","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-57","name":"job-57","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-58","name":"job-58","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-59","name":"job-59","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-60","name":"job-60","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-61","name":"job-61","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-62","name":"job-62","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-63","name":"job-63","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-64","name":"job-64","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-65","name":"job-65","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-66","name":"job-66","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-67","name":"job-67","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-68","name":"job-68","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-69","name":"job-69","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-70","name":"job-70","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-71","name":"job-71","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-72","name":"job-72","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-73","name":"job-73","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-74","name":"job-74","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-75","name":"job-75","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-76","name":"job-76","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-77","name":"job-77","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-78","name":"job-78","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-79","name":"job-79","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-80","name":"job-80","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-81","name":"job-81","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-82","name":"job-82","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-83","name":"job-83","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-84","name":"job-84","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-85","name":"job-85","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-86","name":"job-86","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-87","name":"job-87","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-88","name":"job-88","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-89","name":"job-89","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-90","name":"job-90","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-91","name":"job-91","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-92","name":"job-92","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-93","name":"job-93","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-94","name":"job-94","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-95","name":"job-95","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-96","name":"job-96","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-97","name":"job-97","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-98","name":"job-98","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-99","name":"job-99","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-100","name":"job-100","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-101","name":"job-101","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-102","name":"job-102","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-103","name":"job-103","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-104","name":"job-104","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-105","name":"job-105","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-106","name":"job-106","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-107","name":"job-107","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-108","name":"job-108","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-109","name":"job-109","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-110","name":"job-110","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-111","name":"job-111","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-112","name":"job-112","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-113","name":"job-113","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-114","name":"job-114","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-115","name":"job-115","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-116","name":"job-116","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-117","name":"job-117","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-118","name":"job-118","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-119","name":"job-119","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-120","name":"job-120","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-121","name":"job-121","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-122","name":"job-122","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-123","name":"job-123","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-124","name":"job-124","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-125","name":"job-125","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-126","name":"job-126","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-127","name":"job-127","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-128","name":"job-128","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-129","name":"job-129","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-130","name":"job-130","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-131","name":"job-131","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-132","name":"job-132","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-133","name":"job-133","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-134","name":"job-134","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-135","name":"job-135","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-136","name":"job-136","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-137","name":"job-137","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-138","name":"job-138","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-139","name":"job-139","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-140","name":"job-140","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-141","name":"job-141","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-142","name":"job-142","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-143","name":"job-143","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-144","name":"job-144","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-145","name":"job-145","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-146","name":"job-146","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-147","name":"job-147","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-148","name":"job-148","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"fail","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/job-149","name":"job-149","startedAt":"2026-01-01T00:00:00Z","state":"FAILURE","workflow":"CI"}],"number":7,"no_checks":false,"elapsed_seconds":0}
+2| {"error":{"code":8,"kind":"ci_failed","message":"1 of 150 checks failed","hint":""}}
+
+=== TestWaitCIReadsStatusesToo
+$ ghm wait ci --json 7 --timeout 1m
+exit 8
+1| {"state":"failed","head_sha":"2222222222222222222222222222222222222222","checks":[{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/test","name":"test","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"fail","completedAt":"0001-01-01T00:00:00Z","description":"","event":"","link":"","name":"cla","startedAt":"0001-01-01T00:00:00Z","state":"ERROR","workflow":""}],"number":7,"no_checks":false,"elapsed_seconds":0}
+2| {"error":{"code":8,"kind":"ci_failed","message":"1 of 2 checks failed","hint":""}}
+
+=== TestWaitCIReportsProgressOnlyToATerminal/false
+$ ghm wait ci 7 --timeout 10m
+exit 0
+1| state:	passed
+1| head_sha:	2222222222222222222222222222222222222222
+1| checks:	1 pass
+
+=== TestWaitCIRequiredJudgesOnlyRequiredChecks
+$ ghm wait ci --json 7 --timeout 10m --required
+exit 0
+1| {"state":"passed","head_sha":"2222222222222222222222222222222222222222","checks":[{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/test","name":"test","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"}],"number":7,"no_checks":false,"elapsed_seconds":100}
+
+=== TestWaitCIRequiredKnowsCodeScanning
+$ ghm wait ci --json 7 --timeout 1m --required
+exit 8
+1| {"state":"failed","head_sha":"2222222222222222222222222222222222222222","checks":[{"bucket":"fail","completedAt":"0001-01-01T00:00:00Z","description":"","event":"dynamic","link":"https://ci.example/Analyze (go)","name":"Analyze (go)","startedAt":"2026-01-01T00:00:00Z","state":"FAILURE","workflow":"CodeQL"}],"number":7,"no_checks":false,"elapsed_seconds":0}
+2| {"error":{"code":8,"kind":"ci_failed","message":"1 of 1 checks failed","hint":""}}
+
+=== TestWaitCIRequiredWithNoRequiredChecks
+$ ghm wait ci --json 7 --timeout 10m --required
+exit 0
+1| {"state":"none","head_sha":"2222222222222222222222222222222222222222","checks":[],"number":7,"no_checks":true,"elapsed_seconds":30}
+
+=== TestWaitCIRetriesFailuresThatMayPass/502
+$ ghm wait ci --json 7 --timeout 10m
+exit 0
+1| {"state":"passed","head_sha":"2222222222222222222222222222222222222222","checks":[{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/test","name":"test","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"}],"number":7,"no_checks":false,"elapsed_seconds":60}
+
+=== TestWaitCIRetriesFailuresThatMayPass/a_dropped_connection
+$ ghm wait ci --json 7 --timeout 10m
+exit 0
+1| {"state":"passed","head_sha":"2222222222222222222222222222222222222222","checks":[{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/test","name":"test","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"}],"number":7,"no_checks":false,"elapsed_seconds":60}
+
+=== TestWaitCIStopsAtOnceOnFailuresThatStay/401
+$ ghm wait ci --json 7 --timeout 10m
+exit 3
+2| {"error":{"code":3,"kind":"unauthorized","message":"GET http://127.0.0.1:0/repos/o/r/pulls/7: 401 no []","hint":"GitHub rejected the credential from git; log in again, for example by running `git fetch`"}}
+
+=== TestWaitCIStopsAtOnceOnFailuresThatStay/403
+$ ghm wait ci --json 7 --timeout 10m
+exit 4
+2| {"error":{"code":4,"kind":"missing_scope","message":"GET http://127.0.0.1:0/repos/o/r/pulls/7: 403 no []","hint":"the credential lacks a permission this request needs"}}
+
+=== TestWaitCIStopsAtOnceOnFailuresThatStay/404
+$ ghm wait ci --json 7 --timeout 10m
+exit 5
+2| {"error":{"code":5,"kind":"not_found","message":"GET http://127.0.0.1:0/repos/o/r/pulls/7: 404 no []","hint":"check the name; a private repository also looks missing when the credential cannot read it"}}
+
+=== TestWaitCIStopsAtOnceOnFailuresThatStay/rate_limit
+$ ghm wait ci --json 7 --timeout 10m
+exit 6
+2| {"error":{"code":6,"kind":"rate_limited","message":"GET http://127.0.0.1:0/repos/o/r/pulls/7: 403 no [rate reset in 0m00s]","hint":"wait until 2100-01-01T00:00:00Z and try again","reset":"2100-01-01T00:00:00Z"}}
+
+=== TestWaitCIStopsWhenCancelled
+$ ghm wait ci 7 --timeout 10m
+exit 1
+2| context canceled
+
+=== TestWaitCISwitchesToANewHead
+$ ghm wait ci --json 7 --timeout 10m
+exit 0
+1| {"state":"passed","head_sha":"2222222222222222222222222222222222222222","checks":[{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/test","name":"test","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"}],"number":7,"no_checks":false,"elapsed_seconds":100}
+
+=== TestWaitCITellsChecksApartAsCIStatusDoes/a_job_of_the_same_name_in_another_workflow_does_not
+$ ghm wait ci --json 7 --timeout 1m
+exit 8
+1| {"state":"failed","head_sha":"2222222222222222222222222222222222222222","checks":[{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/test","name":"test","startedAt":"2026-01-01T01:00:00Z","state":"SUCCESS","workflow":"Nightly"},{"bucket":"fail","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/test","name":"test","startedAt":"2026-01-01T00:00:00Z","state":"FAILURE","workflow":"CI"}],"number":7,"no_checks":false,"elapsed_seconds":0}
+2| {"error":{"code":8,"kind":"ci_failed","message":"1 of 2 checks failed","hint":""}}
+
+=== TestWaitCITellsChecksApartAsCIStatusDoes/a_later_run_of_the_same_workflow_replaces_the_first
+$ ghm wait ci --json 7 --timeout 1m
+exit 0
+1| {"state":"passed","head_sha":"2222222222222222222222222222222222222222","checks":[{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/test","name":"test","startedAt":"2026-01-01T01:00:00Z","state":"SUCCESS","workflow":"CI"}],"number":7,"no_checks":false,"elapsed_seconds":30}
+
+=== TestWaitCITellsChecksApartAsCIStatusDoes/nor_does_the_same_workflow_for_another_event
+$ ghm wait ci --json 7 --timeout 1m
+exit 8
+1| {"state":"failed","head_sha":"2222222222222222222222222222222222222222","checks":[{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"push","link":"https://ci.example/test","name":"test","startedAt":"2026-01-01T01:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"fail","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/test","name":"test","startedAt":"2026-01-01T00:00:00Z","state":"FAILURE","workflow":"CI"}],"number":7,"no_checks":false,"elapsed_seconds":0}
+2| {"error":{"code":8,"kind":"ci_failed","message":"1 of 2 checks failed","hint":""}}
+
+=== TestWaitCITimeoutKeepsWhatItLastSaw
+$ ghm wait ci --json 7 --timeout 20s
+exit 124
+1| {"state":"pending","head_sha":"2222222222222222222222222222222222222222","checks":[{"bucket":"pending","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/test","name":"test","startedAt":"2026-01-01T00:00:00Z","state":"IN_PROGRESS","workflow":"CI"}],"number":7,"no_checks":false,"elapsed_seconds":20}
+2| {"error":{"code":124,"kind":"timeout","message":"timed out after 20s: GET http://127.0.0.1:0/repos/o/r/commits/2222222222222222222222222222222222222222/check-runs: 502  []","hint":"run the same command again to keep waiting"}}
+
+=== TestWaitCITimeoutSaysWhatKeptFailing
+$ ghm wait ci --json 7 --timeout 20s
+exit 124
+1| {"state":"none","head_sha":"","checks":[],"number":7,"no_checks":false,"elapsed_seconds":20}
+2| {"error":{"code":124,"kind":"timeout","message":"timed out after 20s: GET http://127.0.0.1:0/repos/o/r/pulls/7: 503  []","hint":"run the same command again to keep waiting"}}
+
+=== TestWaitCITimesOutAfterALastLook
+$ ghm wait ci --json 7 --timeout 45s
+exit 124
+1| {"state":"pending","head_sha":"2222222222222222222222222222222222222222","checks":[{"bucket":"pending","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/test","name":"test","startedAt":"2026-01-01T00:00:00Z","state":"IN_PROGRESS","workflow":"CI"}],"number":7,"no_checks":false,"elapsed_seconds":45}
+2| {"error":{"code":124,"kind":"timeout","message":"timed out after 45s","hint":"run the same command again to keep waiting"}}
+
+=== TestWaitCITimesOutPendingBeforeAPassIsTrusted
+$ ghm wait ci --json 7 --timeout 20s
+exit 124
+1| {"state":"pending","head_sha":"2222222222222222222222222222222222222222","checks":[{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/test","name":"test","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"}],"number":7,"no_checks":false,"elapsed_seconds":20}
+2| {"error":{"code":124,"kind":"timeout","message":"timed out after 20s","hint":"run the same command again to keep waiting"}}
+
+=== TestWaitCITrustsAPassOnceTheGraceHasGoneBy/just_pushed
+$ ghm wait ci --json 7 --timeout 10m
+exit 0
+1| {"state":"passed","head_sha":"2222222222222222222222222222222222222222","checks":[{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/test","name":"test","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"}],"number":7,"no_checks":false,"elapsed_seconds":30}
+
+=== TestWaitCITrustsAPassOnceTheGraceHasGoneBy/just_pushed,_no_grace
+$ ghm wait ci --json 7 --timeout 10m --grace 0
+exit 0
+1| {"state":"passed","head_sha":"2222222222222222222222222222222222222222","checks":[{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/test","name":"test","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"}],"number":7,"no_checks":false,"elapsed_seconds":0}
+
+=== TestWaitCITrustsAPassOnceTheGraceHasGoneBy/just_pushed,_shorter_grace
+$ ghm wait ci --json 7 --timeout 10m --grace 5s
+exit 0
+1| {"state":"passed","head_sha":"2222222222222222222222222222222222222222","checks":[{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/test","name":"test","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"}],"number":7,"no_checks":false,"elapsed_seconds":5}
+
+=== TestWaitCITrustsAPassOnceTheGraceHasGoneBy/pushed_20_seconds_ago
+$ ghm wait ci --json 7 --timeout 10m
+exit 0
+1| {"state":"passed","head_sha":"2222222222222222222222222222222222222222","checks":[{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/test","name":"test","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"}],"number":7,"no_checks":false,"elapsed_seconds":10}
+
+=== TestWaitCITrustsAPassOnceTheGraceHasGoneBy/pushed_long_ago
+$ ghm wait ci --json 7 --timeout 10m
+exit 0
+1| {"state":"passed","head_sha":"2222222222222222222222222222222222222222","checks":[{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/test","name":"test","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"}],"number":7,"no_checks":false,"elapsed_seconds":0}
+
+=== TestWaitCIWaitsForJobsThatHaveNotStarted
+$ ghm wait ci --json 7 --timeout 10m
+exit 0
+1| {"state":"passed","head_sha":"2222222222222222222222222222222222222222","checks":[{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/build","name":"build","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/test","name":"test","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"}],"number":7,"no_checks":false,"elapsed_seconds":30}
+
+=== TestWaitCIWithoutChecksSucceedsAfterTheGrace/[--grace_0]
+$ ghm wait ci --json 7 --timeout 10m --grace 0
+exit 0
+1| {"state":"none","head_sha":"2222222222222222222222222222222222222222","checks":[],"number":7,"no_checks":true,"elapsed_seconds":0}
+
+=== TestWaitCIWithoutChecksSucceedsAfterTheGrace/[--grace_5s]
+$ ghm wait ci --json 7 --timeout 10m --grace 5s
+exit 0
+1| {"state":"none","head_sha":"2222222222222222222222222222222222222222","checks":[],"number":7,"no_checks":true,"elapsed_seconds":5}
+
+=== TestWaitCIWithoutChecksSucceedsAfterTheGrace/[]
+$ ghm wait ci --json 7 --timeout 10m
+exit 0
+1| {"state":"none","head_sha":"2222222222222222222222222222222222222222","checks":[],"number":7,"no_checks":true,"elapsed_seconds":30}

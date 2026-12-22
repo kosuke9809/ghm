@@ -1,0 +1,94 @@
+=== TestStackCheckoutByPullRequestOrBranch/branch
+$ ghm stack checkout c --json
+exit 0
+1| {"branch":"c","number":20,"trunk":"main","branches":["a","b","c"],"created":["b","c"],"worktree":"/tmp/test/work"}
+
+=== TestStackCheckoutByPullRequestOrBranch/hash
+$ ghm stack checkout #12 --json
+exit 0
+1| {"branch":"b","number":20,"trunk":"main","branches":["a","b","c"],"created":["b","c"],"worktree":"/tmp/test/work"}
+
+=== TestStackCheckoutByPullRequestOrBranch/number
+$ ghm stack checkout 12 --json
+exit 0
+1| {"branch":"b","number":20,"trunk":"main","branches":["a","b","c"],"created":["b","c"],"worktree":"/tmp/test/work"}
+
+=== TestStackCheckoutByPullRequestOrBranch/url
+$ ghm stack checkout https://github.com/o/r/pull/12 --json
+exit 0
+1| {"branch":"b","number":20,"trunk":"main","branches":["a","b","c"],"created":["b","c"],"worktree":"/tmp/test/work"}
+
+=== TestStackCheckoutByStackNumber
+$ ghm stack checkout 20 --json
+exit 0
+1| {"branch":"c","number":20,"trunk":"main","branches":["a","b","c"],"created":["b","c"],"worktree":"/tmp/test/work"}
+
+$ ghm stack checkout 20 --json
+exit 0
+1| {"branch":"c","number":20,"trunk":"main","branches":["a","b","c"],"created":[],"worktree":"/tmp/test/work"}
+
+=== TestStackCheckoutDryRunChangesNothing
+$ ghm stack checkout 20 --dry-run
+exit 0
+1| git fetch --quiet --no-tags origin +refs/heads/main:refs/remotes/origin/main +refs/heads/b:refs/remotes/origin/b +refs/heads/c:refs/remotes/origin/c
+1| git branch --track b refs/remotes/origin/b
+1| git branch --track c refs/remotes/origin/c
+1| write the stacks to /tmp/test/work/.git/ghm/stacks.json:
+1|   #20 main ← a ← b ← c
+1| git switch --no-overwrite-ignore --no-guess c
+
+=== TestStackCheckoutOfALocalStackAsksNothing
+$ ghm stack checkout 12 --json
+exit 0
+1| {"branch":"b","number":20,"trunk":"main","branches":["a","b","c"],"created":[],"worktree":"/tmp/test/work"}
+
+$ ghm stack checkout 20 --json
+exit 0
+1| {"branch":"c","number":20,"trunk":"main","branches":["a","b","c"],"created":["b","c"],"worktree":"/tmp/test/work"}
+
+$ ghm stack checkout b --json
+exit 0
+1| {"branch":"b","number":20,"trunk":"main","branches":["a","b","c"],"created":[],"worktree":"/tmp/test/work"}
+
+$ ghm stack checkout main --json
+exit 0
+1| {"branch":"b","number":20,"trunk":"main","branches":["a","b","c"],"created":[],"worktree":"/tmp/test/work"}
+
+=== TestStackCheckoutRefuses
+$ ghm stack checkout 20 --json
+exit 9
+2| {"error":{"code":9,"kind":"checked_out_elsewhere","message":"branch \"c\" is checked out in the worktree /tmp/test/wt","hint":"work in that worktree, or pass --print-path to get its path","branch":"c","worktree":"/tmp/test/wt"}}
+
+$ ghm stack checkout 20 --print-path
+exit 0
+1| /tmp/test/wt
+
+$ ghm stack checkout 99 --json
+exit 5
+2| {"error":{"code":5,"kind":"not_found","message":"no local stack has 99, and no stack on GitHub has it either","hint":"pass the number of a stack, or of a pull request in one, or the branch of one"}}
+
+$ ghm stack checkout nowhere --json
+exit 5
+2| {"error":{"code":5,"kind":"not_found","message":"no pull request found for branch \"nowhere\"","hint":"push the branch and open a pull request for it, or pass a pull request number or URL"}}
+
+=== TestStackCheckoutRefusesADivergedStack
+$ ghm stack checkout 20 --json
+exit 9
+2| {"error":{"code":9,"kind":"stack_diverged","message":"the local stack main ← a ← x and stack #20 on GitHub, main ← a ← b ← c, have each got branches that the other lacks","hint":"check out a branch of the local stack by its name, or make the local stack match GitHub's","local":["a","x"],"remote":["a","b","c"]}}
+
+=== TestStackCheckoutSendsTheStacksAPIVersion
+$ ghm stack checkout 20 --json
+exit 0
+1| {"branch":"c","number":20,"trunk":"main","branches":["a","b","c"],"created":["b","c"],"worktree":"/tmp/test/work"}
+
+=== TestStackCheckoutTakesInWhatGitHubHasOnTop
+$ ghm stack checkout 20
+exit 0
+1| took 1 branch of stack #20 from GitHub
+1| made the branch c
+1| on c in the stack #20 main ← a ← b ← c
+
+=== TestStackCheckoutWithoutStacksOnGitHub
+$ ghm stack checkout 5 --json
+exit 9
+2| {"error":{"code":9,"kind":"stacks_unavailable","message":"o/r has no stacks of pull requests","hint":"stacked pull requests are not available for this repository"}}
