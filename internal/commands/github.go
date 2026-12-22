@@ -230,6 +230,18 @@ func searchValue(s string) string {
 	return s
 }
 
+// none says that no what in base passed f.
+func (f listFilter) none(what string, base repo.Repo) string {
+	if f.state != "all" {
+		what = f.state + " " + what
+	}
+	s := fmt.Sprintf("No %s in %s", what, base)
+	if f.needsSearch() || f.base != "" || f.head != "" {
+		s += " match these filters"
+	}
+	return s
+}
+
 func (f listFilter) check(states map[string][]string) error {
 	if _, ok := states[f.state]; !ok {
 		return output.UsageError(fmt.Sprintf("invalid --state %q", f.state), "use one of "+strings.Join(slices.Sorted(maps.Keys(states)), ", "))
@@ -262,7 +274,7 @@ func tableOf[T any](fields []output.Field[T], names ...string) []output.Field[T]
 func fieldsOf[T, U any](fields []output.Field[T], get func(U) T) []output.Field[U] {
 	out := make([]output.Field[U], len(fields))
 	for i, f := range fields {
-		out[i] = output.Field[U]{Name: f.Name, Table: f.Table, Get: func(u U) any { return f.Get(get(u)) }}
+		out[i] = output.Field[U]{Name: f.Name, Table: f.Table, Spare: f.Spare, Get: func(u U) any { return f.Get(get(u)) }}
 	}
 	return out
 }

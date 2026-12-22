@@ -130,7 +130,7 @@ func (r statusReport) print(io output.IO) error {
 			continue
 		}
 		shown := s.items[:min(s.limit, len(s.items))]
-		if err := output.Table(io, tableOf(statusColumns, s.columns...), shown); err != nil {
+		if err := output.Table(io, tableOf(statusColumns, s.columns...), shown, ""); err != nil {
 			return err
 		}
 		if more := len(s.items) - len(shown); more > 0 {

@@ -121,6 +121,7 @@ func (a *app) watch(ctx context.Context, out *output.List[ciCheck], interval int
 	if interval < 1 {
 		return output.UsageError(fmt.Sprintf("invalid --interval %d", interval), "use a number of seconds of 1 or more")
 	}
+	out.Empty = "No checks"
 	s := &watchScreen{io: a.io, out: out, interval: interval, live: a.io.Terminal && !out.JSON()}
 	if s.live {
 		// Ctrl+C has to give back the screen before it ends ghm.
@@ -220,7 +221,9 @@ func (s *watchScreen) trouble(v watchView, err error) {
 func (s *watchScreen) draw(v watchView, note string) {
 	var b bytes.Buffer
 	fmt.Fprintf(&b, "%s%s %.7s: %s\nLooking again every %d seconds. Press Ctrl+C to stop.\n%s\n\n", clearScreen, v.title, v.sha, summary(v.checks), s.interval, note)
-	_ = s.out.Print(output.IO{Out: &b, Terminal: true}, v.checks)
+	io := s.io
+	io.Out = &b
+	_ = s.out.Print(io, v.checks)
 	_, _ = b.WriteTo(s.io.Out)
 }
 
