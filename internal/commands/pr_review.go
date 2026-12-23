@@ -74,7 +74,7 @@ func newPRReview(a *app) *cobra.Command {
 		cmd.Flags().BoolVarP(&chosen[i], k.flag, k.short, false, k.usage)
 	}
 	cmd.MarkFlagsMutuallyExclusive("approve", "request-changes", "comment")
-	flags := bindBody(cmd)
+	flags := bindBody(cmd, "The comment body")
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
 		var kind *reviewKind
 		for i := range reviewKinds {

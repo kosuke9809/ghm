@@ -72,6 +72,7 @@ ghm wait ci 123                     # CI が終わるまで待つ
 | `ghm ci watch` | Show the CI checks of a pull request until they have all finished | read |
 | `ghm doctor` | Check git, the base repository, the credential and the GitHub API | read |
 | `ghm issue comment` | Add a comment to an issue or pull request | remote-write |
+| `ghm issue edit` | Change an issue's title, body or labels | remote-write |
 | `ghm issue list` | List issues in the base repository | read |
 | `ghm issue view` | Show an issue | read |
 | `ghm pr checkout` | Check out a pull request in the local repository | local-write |

@@ -9,12 +9,14 @@ import (
 	"github.com/kosuke9809/ghm/internal/output"
 )
 
-// bodyFlags are gh's flags for the text of a comment.
+// bodyFlags are gh's flags for the text of a comment or an issue.
 type bodyFlags struct{ text, file string }
 
-func bindBody(cmd *cobra.Command) *bodyFlags {
+// bindBody adds the flags for a text that what describes, such as "The comment
+// body".
+func bindBody(cmd *cobra.Command, what string) *bodyFlags {
 	var f bodyFlags
-	cmd.Flags().StringVarP(&f.text, "body", "b", "", "The comment body `text`")
+	cmd.Flags().StringVarP(&f.text, "body", "b", "", what+" `text`")
 	cmd.Flags().StringVarP(&f.file, "body-file", "F", "", "Read body text from `file` (use \"-\" to read from standard input)")
 	cmd.MarkFlagsMutuallyExclusive("body", "body-file")
 	return &f
