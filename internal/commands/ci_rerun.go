@@ -55,16 +55,17 @@ var failedRunFields = tableOf([]output.Field[failedRun]{
 
 const rerunHelp = "Ask GitHub to run the failed and cancelled jobs again, together with the jobs that need them. Only GitHub Actions " +
 	"can do that: a failed check of another service is listed with the note that it cannot.\n\n" +
-	"GitHub takes failed jobs only once their whole run has finished. `ghm ci status` can show a failure before that.\n\n" +
-	"Exits 0 when GitHub took every failed job, or none failed; 10 when a run with a failed job, or a check while none " +
-	"failed, has not finished; and 9 when GitHub refuses, as for a run from over a month ago, or when only checks of " +
-	"other services failed. It does not wait for the jobs; use `ghm wait ci` for that, not `ghm ci status`."
+	"GitHub takes failed jobs only once their whole run has finished. `ghm ci status` can show a failure before that.\n\n"
+
+const rerunExits = "Exits 0 when GitHub took every failed job, or none failed; 10 when a run with a failed job, or a check while none " +
+	"failed, has not finished; and 9 when GitHub refuses, as for a run over a month old, or when only other services' " +
+	"checks failed. It does not wait for the jobs; `ghm wait ci` does."
 
 func newCIRerun(a *app) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "rerun [<number> | <url> | <branch>]",
 		Short: "Run the failed CI jobs of a pull request again",
-		Long:  rerunHelp + "\n\nWithout an argument, use the pull request whose head is the current branch.",
+		Long:  rerunHelp + rerunExits + "\n\nWithout an argument, use the pull request whose head is the current branch.",
 		Example: "  ghm ci rerun\n" +
 			"  ghm ci rerun 123 --dry-run\n" +
 			"  ghm ci rerun 123 --json run_id,jobs,requested\n" +

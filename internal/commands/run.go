@@ -30,7 +30,7 @@ func newRunRerun(a *app) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "rerun [<run-id>] --failed",
 		Short: "Run the failed jobs of a workflow run again",
-		Long:  rerunHelp + "\n\nWithout a run ID, this is `ghm ci rerun` for the pull request whose head is the current branch.",
+		Long:  rerunHelp + "Exits as `ghm ci rerun` does.\n\nWithout a run ID, this is `ghm ci rerun` for the pull request whose head is the current branch.",
 		Example: "  ghm run rerun 12345 --failed\n" +
 			"  ghm run rerun 12345 --failed --dry-run",
 		Args:        cobra.MaximumNArgs(1),

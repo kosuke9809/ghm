@@ -277,9 +277,9 @@ func newPRMerge(a *app) *cobra.Command {
 			"moves you from the branch to the base branch first, and -R leaves your branches alone. A branch stays, with a warning, " +
 			"when it is the default branch, another open pull request uses it, it has commits that did not merge, or it is in a fork.\n\n" +
 			"Exits 0 when it merged, also before (already_merged); 124 with state pending after the 90 seconds, and the same " +
-			"command waits on; 2 without a method or a terminal. Otherwise nothing merged: 8 ci_failed, a required check " +
-			"failed; 9 conflict, behind, draft, closed, blocked, head_moved, merge_in_progress, not_mergeable or " +
-			"merge_failed, with GitHub's reason; 10 pending, a required check is running.",
+			"command waits on; 2 without a method or a terminal. Otherwise nothing merged: 8 ci_failed and 10 pending, " +
+			"for a required check; 9 conflict, behind, draft, closed, blocked, head_moved, merge_in_progress, not_mergeable or " +
+			"merge_failed, with GitHub's reason.",
 		Example: "  ghm pr merge 123 --squash --delete-branch --yes\n" +
 			"  ghm pr merge 123 --squash --dry-run --json\n" +
 			"  ghm pr merge 123 --merge --subject \"Add the thing (#123)\" --body \"\" --yes\n" +

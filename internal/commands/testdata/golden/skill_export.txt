@@ -75,7 +75,7 @@ exit 0
 1| | `gh pr checks --watch` | `ghm ci watch` | Exits 8, not 1, when a check failed. |
 1| | `gh issue list` | `ghm issue list` | Lists 20 by default, not 30. |
 1| | `gh pr checks` | `ghm pr checks` | Exits 8, not 1, when a check failed, and 10, not 8, while one is pending. |
-1| | `gh pr create` | `ghm pr create` | Returns the open pull request of the branch instead of failing. Never pushes. |
+1| | `gh pr create` | `ghm pr create` | Returns the open pull request of the branch instead of failing. |
 1| | `gh pr list` | `ghm pr list` | Lists 20 by default, not 30. |
 1| | `gh pr merge` | `ghm pr merge` | Needs --yes without a terminal. |
 1| | `gh pr view --web` | `ghm pr open` | The same, under another name. |
@@ -98,7 +98,7 @@ exit 0
 1| - `ghm branch clean`: Delete the local branches that are merged.
 1| - `ghm doctor`: Check git, the base repository, the credential and the GitHub API.
 1| - `ghm pr context`: Show all it takes to fix a pull request, in one bounded result.
-1| - `ghm pr sync`: Take the base branch into the current branch's pull request, locally. gh pr update-branch takes in the base on GitHub. This does it in the clone and stops at a conflict.
+1| - `ghm pr sync`: Take the base branch into the current branch's pull request, locally. gh pr update-branch works on GitHub, this in the clone.
 1| - `ghm review comments`: List the unresolved review threads of a pull request.
 1| - `ghm review reply`: Reply in a review thread.
 1| - `ghm review resolve`: Resolve a review thread.
