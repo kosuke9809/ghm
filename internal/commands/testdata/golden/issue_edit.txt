@@ -1,0 +1,99 @@
+=== TestIssueEditDryRunWritesNothing
+$ ghm issue edit 7 --title New --add-label bug --remove-label question --dry-run --json
+exit 0
+1| {"operations":[{"method":"PATCH","path":"/repos/o/r/issues/7","body":{"title":"New"}},{"method":"POST","path":"/repos/o/r/issues/7/labels","body":{"labels":["bug"]}},{"method":"DELETE","path":"/repos/o/r/issues/7/labels/question"}]}
+
+=== TestIssueEditExpectBodyFile/someone_changed_it_before_the_read
+$ ghm issue edit 7 --body-file /tmp/test/new.md --expect-body-file /tmp/test/old.md --json
+exit 9
+2| {"error":{"code":9,"kind":"body_changed","message":"the body of issue #7 is not the one in --expect-body-file; nothing was written","hint":"read the body again, make your change to it, and pass that one with --expect-body-file","number":7,"url":"https://github.com/o/r/issues/7"}}
+
+=== TestIssueEditExpectBodyFile/someone_changes_it_just_after_the_write
+$ ghm issue edit 7 --body-file /tmp/test/new.md --expect-body-file /tmp/test/old.md --json
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/issues/7","title":"","state":"OPEN","stateReason":"","labels":[]}
+
+=== TestIssueEditExpectBodyFile/someone_changes_it_just_before_the_write
+$ ghm issue edit 7 --body-file /tmp/test/new.md --expect-body-file /tmp/test/old.md --json
+exit 9
+2| {"error":{"code":9,"kind":"body_overwritten","message":"the new body of issue #7 is written, but someone else changed the body just before, and that change is lost","hint":"open the issue on GitHub, see the edit history of its body, and add the lost change again","number":7,"url":"https://github.com/o/r/issues/7"}}
+
+=== TestIssueEditExpectBodyFile/the_body_is_still_the_expected_one
+$ ghm issue edit 7 --body-file /tmp/test/new.md --expect-body-file /tmp/test/old.md --json
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/issues/7","title":"","state":"OPEN","stateReason":"","labels":[]}
+
+=== TestIssueEditExpectBodyFile/the_new_body_is_there_already
+$ ghm issue edit 7 --body-file /tmp/test/new.md --expect-body-file /tmp/test/old.md --json
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/issues/7","title":"","state":"OPEN","stateReason":"","labels":[]}
+
+=== TestIssueEditExpectBodyFile/the_same,_on_a_body_edited_before
+$ ghm issue edit 7 --body-file /tmp/test/new.md --expect-body-file /tmp/test/old.md --json
+exit 9
+2| {"error":{"code":9,"kind":"body_overwritten","message":"the new body of issue #7 is written, but someone else changed the body just before, and that change is lost","hint":"open the issue on GitHub, see the edit history of its body, and add the lost change again","number":7,"url":"https://github.com/o/r/issues/7"}}
+
+=== TestIssueEditPrintsTheIssueAsItIsAfterwards
+$ ghm issue edit https://github.com/o/r/issues/7 --title New --add-label bug --json number,title,labels
+exit 0
+1| {"number":7,"title":"New","labels":[{"id":"","name":"bug","description":"","color":""}]}
+
+=== TestIssueEditRefusals/--expect-body-file_without_a_body
+$ ghm issue edit --json 7 --title x --expect-body-file old.md
+exit 2
+2| {"error":{"code":2,"kind":"usage","message":"--expect-body-file needs a new body from somewhere else","hint":"pass --body or --body-file with a file"}}
+
+=== TestIssueEditRefusals/a_pull_request_URL
+$ ghm issue edit --json https://github.com/o/r/pull/7 --title x
+exit 2
+2| {"error":{"code":2,"kind":"usage","message":"\"https://github.com/o/r/pull/7\" is not a URL of the form https://github.com/OWNER/REPO/issues/NUMBER","hint":""}}
+
+=== TestIssueEditRefusals/an_empty_title
+$ ghm issue edit --json 7 --title  
+exit 2
+2| {"error":{"code":2,"kind":"usage","message":"the title is empty","hint":"pass some text with --title"}}
+
+=== TestIssueEditRefusals/an_unknown_label
+$ ghm issue edit --json 7 --title x --add-label bug,tpyo
+exit 5
+2| {"error":{"code":5,"kind":"label_not_found","message":"o/r has no label \"tpyo\"; nothing was written","hint":"list its labels with `ghm api repos/o/r/labels --paginate --jq '.[].name'`"}}
+
+=== TestIssueEditRefusals/both_bodies_from_stdin
+$ ghm issue edit --json 7 --body-file - --expect-body-file -
+exit 2
+2| {"error":{"code":2,"kind":"usage","message":"--expect-body-file needs a new body from somewhere else","hint":"pass --body or --body-file with a file"}}
+
+=== TestIssueEditRefusals/no_such_issue
+$ ghm issue edit --json 8 --title x
+exit 5
+2| {"error":{"code":5,"kind":"not_found","message":"Could not resolve to an Issue","hint":"check the number or name; a private repository also looks missing when the credential cannot read it"}}
+
+=== TestIssueEditRefusals/nothing_to_change
+$ ghm issue edit --json 7
+exit 2
+2| {"error":{"code":2,"kind":"usage","message":"nothing to change","hint":"pass --title, --body, --body-file, --add-label or --remove-label"}}
+
+=== TestIssueEditSendsOnlyWhatDiffers/all_as_it_is_already
+$ ghm issue edit 7 -t Old -b Line 1\u{a}Line 2\u{a} --add-label BUG --remove-label wontfix
+exit 0
+1| https://github.com/o/r/issues/7
+
+=== TestIssueEditSendsOnlyWhatDiffers/an_empty_body
+$ ghm issue edit 7 --body 
+exit 0
+1| https://github.com/o/r/issues/7
+
+=== TestIssueEditSendsOnlyWhatDiffers/labels_one_by_one
+$ ghm issue edit 7 --add-label bug,help wanted --remove-label question
+exit 0
+1| https://github.com/o/r/issues/7
+
+=== TestIssueEditSendsOnlyWhatDiffers/title
+$ ghm issue edit 7 --title New
+exit 0
+1| https://github.com/o/r/issues/7
+
+=== TestIssueEditSendsOnlyWhatDiffers/title_and_body_in_one_request
+$ ghm issue edit 7 -t New -b Text
+exit 0
+1| https://github.com/o/r/issues/7

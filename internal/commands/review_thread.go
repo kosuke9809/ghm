@@ -157,7 +157,7 @@ func newReviewReply(a *app) *cobra.Command {
 		Annotations: map[string]string{categoryKey: categoryRemoteWrite},
 	}
 	out := output.BindObject(cmd, threadReplyFields)
-	flags := bindBody(cmd)
+	flags := bindBody(cmd, "The comment body")
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
 		body, err := a.commentBody(cmd, flags)
 		if err != nil {

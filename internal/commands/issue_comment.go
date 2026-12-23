@@ -38,7 +38,7 @@ func newIssueComment(a *app) *cobra.Command {
 		Annotations: map[string]string{categoryKey: categoryRemoteWrite},
 	}
 	out := output.BindObject(cmd, issueCommentFields)
-	flags := bindBody(cmd)
+	flags := bindBody(cmd, "The comment body")
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
 		r, ok, err := parseRef(args[0], "pull")
 		if err != nil && !ok {

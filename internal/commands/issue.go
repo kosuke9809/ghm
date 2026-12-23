@@ -17,11 +17,12 @@ import (
 
 func newIssue(a *app) *cobra.Command {
 	cmd := &cobra.Command{
-		Use:     "issue",
-		Short:   "Work with issues",
-		Example: "  ghm issue list --assignee @me\n  ghm issue view 123\n  ghm issue comment 123 --body \"Fixed in v1.2\"",
+		Use:   "issue",
+		Short: "Work with issues",
+		Example: "  ghm issue list --assignee @me\n  ghm issue view 123\n  ghm issue comment 123 --body \"Fixed in v1.2\"\n" +
+			"  ghm issue edit 123 --body-file body.md",
 	}
-	cmd.AddCommand(newIssueList(a), newIssueView(a), newIssueComment(a))
+	cmd.AddCommand(newIssueList(a), newIssueView(a), newIssueComment(a), newIssueEdit(a))
 	return cmd
 }
 
@@ -36,6 +37,7 @@ type issue struct {
 	Assignees                                connection[user]
 	Milestone                                *milestone
 	Comments                                 connection[comment]
+	UserContentEdits                         struct{ TotalCount int }
 }
 
 var issueFields = []output.Field[issue]{
@@ -69,7 +71,7 @@ const (
 	issueSearchQuery = `query($q:String!,$first:Int!,$after:String){search(query:$q,type:ISSUE,first:$first,after:$after){` +
 		`nodes{...on Issue{` + issueSelection + `}} ` + pageInfoFields + `}}`
 	issueViewQuery = `query($owner:String!,$repo:String!,$number:Int!){repository(owner:$owner,name:$repo){issue(number:$number){` +
-		issueSelection + ` ` + commentsFields + `}}}`
+		issueSelection + ` ` + commentsFields + ` userContentEdits(first:1){totalCount}}}}`
 	milestoneQuery = `query($owner:String!,$repo:String!,$number:Int!){repository(owner:$owner,name:$repo){milestone(number:$number){title}}}`
 )
 
@@ -172,25 +174,19 @@ func newIssueView(a *app) *cobra.Command {
 		"labels", "assignees", "milestone"))
 	cmd.Flags().BoolVarP(&comments, "comments", "c", false, "Show the comments after the body")
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
-		r, ok, err := parseRef(args[0], "issues")
+		r, err := parseIssue(args[0])
 		if err != nil {
 			return err
-		}
-		if !ok {
-			return output.UsageError(fmt.Sprintf("%q is not an issue number or URL", args[0]),
-				"pass a number, or a URL such as https://github.com/OWNER/REPO/issues/123")
 		}
 		ctx := cmd.Context()
 		base, c, err := a.baseClient(ctx, r.base)
 		if err != nil {
 			return err
 		}
-		var data struct{ Repository struct{ Issue issue } }
-		vars := map[string]any{"owner": base.Owner, "repo": base.Name, "number": r.number}
-		if err := ghclient.GraphQL(ctx, c, issueViewQuery, vars, &data); err != nil {
+		i, err := fetchIssue(ctx, c, base, r.number)
+		if err != nil {
 			return err
 		}
-		i := data.Repository.Issue
 		if err := out.Print(a.io, i); err != nil || out.JSON() {
 			return err
 		}
@@ -201,4 +197,20 @@ func newIssueView(a *app) *cobra.Command {
 		return nil
 	}
 	return cmd
+}
+
+func parseIssue(arg string) (ref, error) {
+	r, ok, err := parseRef(arg, "issues")
+	if err == nil && !ok {
+		err = output.UsageError(fmt.Sprintf("%q is not an issue number or URL", arg),
+			"pass a number, or a URL such as https://github.com/OWNER/REPO/issues/123")
+	}
+	return r, err
+}
+
+func fetchIssue(ctx context.Context, c *github.Client, base repo.Repo, number int) (issue, error) {
+	var data struct{ Repository struct{ Issue issue } }
+	vars := map[string]any{"owner": base.Owner, "repo": base.Name, "number": number}
+	err := ghclient.GraphQL(ctx, c, issueViewQuery, vars, &data)
+	return data.Repository.Issue, err
 }
