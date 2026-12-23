@@ -27,8 +27,8 @@ import (
 
 const (
 	ptyAPI = "GHM_TEST_PTY_API"
-	// ptySince is when the test's clock started, if ghm is to go by that one.
-	ptySince = "GHM_TEST_PTY_SINCE"
+	// ptyFast makes ghm go by a clock that runs ptySpeed times as fast.
+	ptyFast  = "GHM_TEST_PTY_FAST"
 	ptySpeed = 60
 )
 
@@ -38,8 +38,8 @@ func init() {
 	if url := os.Getenv(ptyAPI); url != "" {
 		os.Unsetenv(ptyAPI)
 		cfg := commands.Config{Version: "test", ClientOptions: []ghclient.Option{ghclient.WithURLs(url+"/", url+"/")}}
-		if since, err := time.Parse(time.RFC3339Nano, os.Getenv(ptySince)); err == nil {
-			cfg.Clock = &fakeClock{since: since}
+		if os.Getenv(ptyFast) != "" {
+			cfg.Clock = &fakeClock{since: time.Now()}
 		}
 		os.Exit(int(commands.Run(context.Background(), output.System(), os.Args[1:], cfg)))
 	}
@@ -293,14 +293,14 @@ func TestWaitCITellsAPersonHowItEnded(t *testing.T) {
 			"Stopped before CI finished for #7 at 2222222\n\nStill running: fast\nStill running: slow\n\nKeep waiting:  ghm wait ci 7 --timeout 1m\n"},
 		{"stopped with Ctrl+C", nil, "\x03", 1,
 			"Stopped before CI finished for #7 at 2222222\n\nStill running: fast\nStill running: slow\n\nKeep waiting:  ghm wait ci 7 --timeout 1m\n"},
-		{"in conflict", []change{{10 * time.Second, func(g *ciWorld) { g.mergeable = "dirty" }}}, "", 9,
+		{"in conflict", []change{{20 * time.Second, func(g *ciWorld) { g.mergeable = "dirty" }}}, "", 9,
 			"pull request #7 has conflicts with main, and GitHub starts no CI until they are resolved\nhint: merge main into the branch, resolve the conflicts and push, then run the same command again\n"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			clock := &fakeClock{since: time.Now()}
+			clock := &fakeClock{runs: true}
 			api := waitAPI(t, clock, append([]change{{0, both(headIs(newSHA), ci(newSHA, "in_progress", check("fast", "in_progress", ""), slow))}}, tt.changes...)...)
 			cmd := ghmProcess(t, api.URL, "xterm-256color", "wait", "ci", "7", "--timeout", "1m")
-			cmd.Env = append(cmd.Env, ptySince+"="+clock.since.Format(time.RFC3339Nano), "NO_COLOR=1")
+			cmd.Env = append(cmd.Env, ptyFast+"=1", "NO_COLOR=1")
 			typed := false
 
 			seen := inTerminal(t, cmd, func(seen string, keys io.Writer) {
@@ -320,11 +320,11 @@ func TestWaitCITellsAPersonHowItEnded(t *testing.T) {
 
 func TestWaitCIShowsAPersonProgressWhileItsOutputGoesElsewhere(t *testing.T) {
 	githubRepo(t)
-	clock := &fakeClock{since: time.Now()}
+	clock := &fakeClock{runs: true}
 	api := waitAPI(t, clock, change{0, both(headIs(newSHA), ci(newSHA, "in_progress", check("fast", "in_progress", "")))},
 		change{20 * time.Second, ci(newSHA, "completed", check("fast", "completed", "failure"))})
 	cmd := ghmProcess(t, api.URL, "xterm-256color", "wait", "ci", "7", "--timeout", "1m")
-	cmd.Env = append(cmd.Env, ptySince+"="+clock.since.Format(time.RFC3339Nano))
+	cmd.Env = append(cmd.Env, ptyFast+"=1")
 	var stdout bytes.Buffer
 	cmd.Stdout = &stdout
 
@@ -338,11 +338,11 @@ func TestWaitCIShowsAPersonProgressWhileItsOutputGoesElsewhere(t *testing.T) {
 // The kernel stops a process in the background that sets up the terminal.
 func TestWaitCIInTheBackgroundLeavesTheTerminalAlone(t *testing.T) {
 	githubRepo(t)
-	clock := &fakeClock{since: time.Now()}
+	clock := &fakeClock{runs: true}
 	api := waitAPI(t, clock, change{0, both(headIs(newSHA), ci(newSHA, "in_progress", check("fast", "in_progress", "")))},
 		change{40 * time.Second, ci(newSHA, "completed", check("fast", "completed", "success"))})
 	cmd := exec.CommandContext(t.Context(), "bash", "-c", `set -m; "$0" "$@" & wait $!`, os.Args[0], "wait", "ci", "7", "--timeout", "3m")
-	cmd.Env = append(os.Environ(), ptyAPI+"="+api.URL, "TERM=xterm-256color", ptySince+"="+clock.since.Format(time.RFC3339Nano), "NO_COLOR=1")
+	cmd.Env = append(os.Environ(), ptyAPI+"="+api.URL, "TERM=xterm-256color", ptyFast+"=1", "NO_COLOR=1")
 
 	seen := inTerminal(t, cmd, func(string, io.Writer) {})
 

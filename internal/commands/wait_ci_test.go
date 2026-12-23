@@ -29,6 +29,9 @@ type fakeClock struct {
 	// since is set for a clock that runs by itself, ptySpeed times as fast as a
 	// real one.
 	since time.Time
+	// runs starts such a clock when it is first read, so that a ghm that is slow
+	// to start does not find that its CI has moved on.
+	runs bool
 }
 
 func (c *fakeClock) Now() time.Time {
@@ -53,6 +56,9 @@ func (c *fakeClock) Sleep(ctx context.Context, d time.Duration) error {
 func (c *fakeClock) elapsed() time.Duration {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	if c.runs && c.since.IsZero() {
+		c.since = time.Now()
+	}
 	if !c.since.IsZero() {
 		return time.Since(c.since) * ptySpeed
 	}
