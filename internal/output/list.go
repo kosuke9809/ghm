@@ -25,9 +25,11 @@ type IO struct {
 	In                                 io.Reader
 	Out, Err                           io.Writer
 	Interactive, Terminal, ErrTerminal bool
+	// Redraw reports whether a terminal among Out and Err can be redrawn: TERM
+	// does not say that it is a dumb one, and ghm runs in the foreground.
+	Redraw bool
 	// ErrSize is the size that Err has now, and nil when Err cannot be redrawn:
-	// it is no terminal, TERM says that it is a dumb one, or ghm runs in the
-	// background.
+	// it is no terminal, or Redraw is false.
 	ErrSize func() (width, height int, ok bool)
 	// Width is how many columns Out has now. Nil cuts nothing to fit.
 	Width func() (columns int, ok bool)
@@ -48,7 +50,8 @@ func System() IO {
 		}}
 	name := os.Getenv("TERM")
 	smart := name != "" && name != "dumb"
-	if io.ErrTerminal && smart && inForeground(os.Stderr) {
+	io.Redraw = smart && (io.Terminal && inForeground(os.Stdout) || io.ErrTerminal && inForeground(os.Stderr))
+	if io.ErrTerminal && io.Redraw {
 		io.ErrSize = func() (width, height int, ok bool) {
 			width, height, err := term.GetSize(int(os.Stderr.Fd()))
 			return width, height, err == nil && width > 0 && height > 0

@@ -3,6 +3,7 @@ package commands_test
 import (
 	"context"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
@@ -162,25 +163,57 @@ func TestCIWatchAwayFromATerminalWritesOnlyChanges(t *testing.T) {
 	}
 }
 
-func TestCIWatchRedrawsTheTerminalAndGivesItBack(t *testing.T) {
+func TestCIWatchTellsAPersonHowItEnded(t *testing.T) {
 	githubRepo(t)
-	const enter, clear, leave = "\x1b[?1049h", "\x1b[H\x1b[J", "\x1b[?1049l"
-	clock := &fakeClock{}
+	for _, tt := range []struct {
+		name, args, key string
+		// changes is how many of aFailureThenTheRest happen.
+		changes int
+		code    int
+		left    string
+	}{
+		{"to the end", "ci watch 7", "", 4, 8,
+			"CI failed for #7 at 2222222\n\n✗ fast failed\n  not a GitHub Actions job; its log is on the external service at https://ci.example/fast\n\nShow more of the log:         ghm ci logs 7\nRun the failed checks again:  ghm ci rerun 7\n"},
+		{"as gh spells it", "pr checks 7 --watch --fail-fast -R o/r", "", 3, 8,
+			"CI failed for #7 at 2222222\n\n✗ fast failed\n  not a GitHub Actions job; its log is on the external service at https://ci.example/fast\n\nStill running: slow\n\nShow more of the log:  ghm ci logs 7 --repo o/r\n"},
+		{"stopped", "ci watch 7 --interval 5", "q", 2, 1,
+			"Stopped before CI finished for #7 at 2222222\n\nStill queued: fast\nStill queued: slow\n\nKeep waiting:  ghm ci watch 7 --interval 5\n"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			clock := &fakeClock{runs: true}
+			api := waitAPI(t, clock, aFailureThenTheRest()[:tt.changes]...)
+			cmd := ghmProcess(t, api.URL, "xterm-256color", strings.Fields(tt.args)...)
+			cmd.Env = append(cmd.Env, ptyFast+"=1", "NO_COLOR=1")
+			typed := false
 
-	got := run(t, opts{api: waitAPI(t, clock, aFailureThenTheRest()...).Server, clock: clock, terminal: true, errTerminal: true}, "ci", "watch", "7")
+			seen := inTerminal(t, cmd, func(seen string, keys io.Writer) {
+				if !typed && tt.key != "" && strings.Contains(seen, "slow") {
+					typed = true
+					_, _ = io.WriteString(keys, tt.key)
+				}
+			})
 
-	drawn, rest, left := strings.Cut(got.stdout, leave)
-	screens := strings.Split(strings.TrimPrefix(drawn, enter), clear)[1:]
-	if !left || !strings.HasPrefix(drawn, enter) || len(screens) != 7 || got.stderr != "1 of 2 checks failed\n" {
-		t.Fatalf("got %d screens, stdout %q, stderr %q", len(screens), got.stdout, got.stderr)
+			shown, left := liveScreen(t, seen)
+			if cmd.ProcessState.ExitCode() != tt.code || left != tt.left {
+				t.Errorf("got %d\n%s\nwant %d\n%s", cmd.ProcessState.ExitCode(), left, tt.code, tt.left)
+			}
+			if tt.args == "ci watch 7" && !strings.Contains(shown, "external service") {
+				t.Errorf("the reason of the failure did not show while the other check ran: %q", shown)
+			}
+		})
 	}
-	for i, want := range []string{"#7 2222222: none\n", "#7 2222222: 2 pending\n", "#7 2222222: 1 fail, 1 pending\n"} {
-		if !strings.HasPrefix(screens[i], want) || !strings.Contains(screens[i], "every 10 seconds") {
-			t.Errorf("screen %d = %q, want it to start with %q", i, screens[i], want)
-		}
-	}
-	if !strings.HasPrefix(rest, "NAME  BUCKET") || strings.Contains(rest, "\x1b") {
-		t.Errorf("left %q on the terminal", rest)
+}
+
+func TestCIWatchAddsLinesToADumbTerminal(t *testing.T) {
+	githubRepo(t)
+	clock := &fakeClock{runs: true}
+	cmd := ghmProcess(t, waitAPI(t, clock, aFailureThenTheRest()...).URL, "dumb", "ci", "watch", "7")
+	cmd.Env = append(cmd.Env, ptyFast+"=1")
+
+	seen := inTerminal(t, cmd, func(string, io.Writer) {})
+
+	if strings.Contains(seen, "\x1b") || !strings.HasPrefix(seen, "2222222 pending CI / fast\r\n") || !strings.HasSuffix(seen, "1 of 2 checks failed\r\n") {
+		t.Errorf("got %q", seen)
 	}
 }
 
@@ -193,18 +226,6 @@ type interruptingClock struct {
 func (c *interruptingClock) Sleep(ctx context.Context, d time.Duration) error {
 	c.cancel()
 	return c.fakeClock.Sleep(ctx, d)
-}
-
-func TestCIWatchGivesBackTheTerminalWhenInterrupted(t *testing.T) {
-	githubRepo(t)
-	ctx, cancel := context.WithCancel(t.Context())
-	clock := &interruptingClock{cancel: cancel}
-
-	got := run(t, opts{api: waitAPI(t, &clock.fakeClock, aFailureThenTheRest()...).Server, clock: clock, ctx: ctx, terminal: true}, "ci", "watch", "7")
-
-	if got.code != output.Unexpected || !strings.HasSuffix(got.stdout, "\x1b[?1049l") || got.stderr != "interrupted\n" {
-		t.Errorf("got %d, stdout %q, stderr %q", got.code, got.stdout, got.stderr)
-	}
 }
 
 func TestCIWatchPutsUpWithAnOutage(t *testing.T) {
