@@ -1,0 +1,62 @@
+=== TestIssueCloseAndReopen/a_closed_one_for_another_reason
+$ ghm issue close 7 --reason duplicate --json
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/issues/7","title":"Crash","state":"CLOSED","stateReason":"DUPLICATE","labels":[]}
+
+=== TestIssueCloseAndReopen/a_closed_one_for_the_same_reason
+$ ghm issue close 7 --reason completed --json
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/issues/7","title":"Crash","state":"CLOSED","stateReason":"COMPLETED","labels":null}
+2| issue #7 is closed already
+
+=== TestIssueCloseAndReopen/a_closed_one_keeps_the_comment
+$ ghm issue close 7 --comment Fixed --json
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/issues/7","title":"Crash","state":"CLOSED","stateReason":"COMPLETED","labels":null}
+2| issue #7 is closed already
+
+=== TestIssueCloseAndReopen/close
+$ ghm issue close 7 --json
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/issues/7","title":"Crash","state":"CLOSED","stateReason":"","labels":[]}
+
+=== TestIssueCloseAndReopen/close_for_a_reason,_then_comment
+$ ghm issue close 7 -r not planned -c See #1 --json
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/issues/7","title":"Crash","state":"CLOSED","stateReason":"NOT_PLANNED","labels":[]}
+
+=== TestIssueCloseDryRunWritesNothing
+$ ghm issue close 7 --comment Fixed --dry-run
+exit 0
+1| PATCH /repos/o/r/issues/7
+1| {
+1|   "state": "closed"
+1| }
+1| POST /repos/o/r/issues/7/comments
+1| {
+1|   "body": "Fixed"
+1| }
+
+=== TestIssueCloseRefusals/an_empty_comment
+$ ghm issue close 7 --comment 
+exit 2
+2| the comment is empty
+2| hint: pass some text with --comment
+
+=== TestIssueCloseRefusals/an_unknown_reason
+$ ghm issue close 7 --reason done
+exit 2
+2| invalid --reason "done"
+2| hint: use completed, "not planned" or duplicate
+
+=== TestIssueCloseRetriesOnlyTheComment
+$ ghm issue close 7 --comment Fixed
+exit 1
+2| issue #7 is closed already
+2| issue #7 is closed, but the comment failed
+2| POST http://127.0.0.1:0/repos/o/r/issues/7/comments: 502 answer []
+
+$ ghm issue close 7 --comment Fixed
+exit 1
+2| issue #7 is closed, but the comment failed
+2| POST http://127.0.0.1:0/repos/o/r/issues/7/comments: 502 answer []

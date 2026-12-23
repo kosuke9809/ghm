@@ -1,0 +1,16 @@
+=== TestIssueCloseAndReopen/reopen
+$ ghm issue reopen https://github.com/o/r/issues/7 -c Back --json
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/issues/7","title":"Crash","state":"OPEN","stateReason":"","labels":[]}
+
+=== TestIssueCloseAndReopen/reopen_an_open_one
+$ ghm issue reopen 7 --json
+exit 0
+1| {"number":7,"url":"https://github.com/o/r/issues/7","title":"Crash","state":"OPEN","stateReason":"","labels":null}
+2| issue #7 is open already
+
+=== TestIssueCloseRefusals/not_an_issue
+$ ghm issue reopen main
+exit 2
+2| "main" is not an issue number or URL
+2| hint: pass a number, or a URL such as https://github.com/OWNER/REPO/issues/123
