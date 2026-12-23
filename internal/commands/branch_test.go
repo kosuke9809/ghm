@@ -426,3 +426,33 @@ func TestBranchCleanOutsideAGitRepository(t *testing.T) {
 		t.Errorf("got %d %v", got.code, e)
 	}
 }
+
+func TestBranchCleanSaysWhatItWouldDeleteBeforeItAsks(t *testing.T) {
+	lab := newCleanLab(t)
+	lab.merged(7, "feat/x", lab.branch("feat/x", 1)[1])
+	lab.merged(8, "feat/y", lab.branch("feat/y", 1)[1])
+	question := "Delete from this repository:\n  feat/x (pull request #7 is merged)\n  feat/y (pull request #8 is merged)\n" +
+		"This prints how to get each one back. Continue? [y/N] "
+
+	no := run(t, opts{api: lab.api.Server, interactive: true, stdin: "n\n"}, "branch", "clean")
+
+	if no.code != output.Usage || no.stderr != question+"cancelled\n" || !hasBranch("feat/x") || !hasBranch("feat/y") {
+		t.Fatalf("got %d %q, branches:\n%s", no.code, no.stderr, localBranches(t))
+	}
+
+	yes := run(t, opts{api: lab.api.Server, interactive: true, stdin: "y\n"}, "branch", "clean")
+
+	if yes.code != output.OK || yes.stderr != question || hasBranch("feat/x") || hasBranch("feat/y") {
+		t.Errorf("got %d %q, branches:\n%s", yes.code, yes.stderr, localBranches(t))
+	}
+}
+
+func TestBranchCleanAsksNothingWhenThereIsNothingToDelete(t *testing.T) {
+	lab := newCleanLab(t)
+
+	got := run(t, opts{api: lab.api.Server, interactive: true}, "branch", "clean")
+
+	if got.code != output.OK || strings.Contains(got.stderr, "Continue?") {
+		t.Errorf("got %d %q", got.code, got.stderr)
+	}
+}

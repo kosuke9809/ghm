@@ -42,7 +42,7 @@ func newBranchClean(a *app) *cobra.Command {
 			"  ghm branch clean --yes\n" +
 			"  ghm branch clean --yes --json branch,action,reason,restore",
 		Args:        cobra.NoArgs,
-		Annotations: map[string]string{categoryKey: categoryIrreversible},
+		Annotations: map[string]string{categoryKey: categoryIrreversible, asksLaterKey: ""},
 	}
 	out := output.BindList(cmd, cleanedFields)
 	cmd.RunE = func(cmd *cobra.Command, _ []string) error {
@@ -145,6 +145,9 @@ func (a *app) cleanBranches(ctx context.Context) ([]cleanedBranch, error) {
 	if err != nil {
 		return nil, err
 	}
+	if err := a.consentToDelete(branches); err != nil {
+		return nil, err
+	}
 	for i := range branches {
 		if b := &branches[i]; b.action == deleted {
 			if err := a.deleteBranch(ctx, *b); err != nil {
@@ -154,6 +157,21 @@ func (a *app) cleanBranches(ctx context.Context) ([]cleanedBranch, error) {
 		}
 	}
 	return branches, nil
+}
+
+// consentToDelete names the branches that would go, and asks nothing when none
+// would.
+func (a *app) consentToDelete(branches []cleanedBranch) error {
+	lines := []string{"Delete from this repository:"}
+	for _, b := range branches {
+		if b.action == deleted {
+			lines = append(lines, fmt.Sprintf("  %s (%s)", b.name, b.merged()))
+		}
+	}
+	if len(lines) == 1 {
+		return nil
+	}
+	return a.consent(plainLines(lines) + "\nThis prints how to get each one back.")
 }
 
 // deleteBranch deletes b unless it moved since ghm looked at it.

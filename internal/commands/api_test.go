@@ -117,8 +117,19 @@ func TestAPIAsksAtATerminal(t *testing.T) {
 
 	got := run(t, opts{api: api.Server, interactive: true, stdin: "y\n"}, "api", "-X", "DELETE", "repos/o/r/labels/x")
 
-	if got.code != output.OK || !strings.Contains(got.stderr, "[y/N]") || len(api.Writes()) != 1 {
+	if got.code != output.OK || got.stderr != "Send DELETE repos/o/r/labels/x.\nThis cannot be undone. Continue? [y/N] " || len(api.Writes()) != 1 {
 		t.Errorf("got %d %q, writes %q", got.code, got.stderr, api.Writes())
+	}
+}
+
+func TestAPISendsNothingWithoutAYes(t *testing.T) {
+	githubRepo(t)
+	api := restAPI(t, apiWorld())
+
+	got := run(t, opts{api: api.Server, interactive: true, stdin: "n\n"}, "api", "-X", "DELETE", "repos/o/r/labels/x")
+
+	if got.code != output.Usage || len(api.Calls()) != 0 {
+		t.Errorf("got %d %q, calls %v", got.code, got.stderr, api.Calls())
 	}
 }
 
