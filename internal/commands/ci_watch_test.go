@@ -167,21 +167,23 @@ func TestCIWatchTellsAPersonHowItEnded(t *testing.T) {
 	githubRepo(t)
 	for _, tt := range []struct {
 		name, args, key string
-		code            int
-		left            string
+		// changes is how many of aFailureThenTheRest happen.
+		changes int
+		code    int
+		left    string
 	}{
-		{"to the end", "ci watch 7", "", 8,
+		{"to the end", "ci watch 7", "", 4, 8,
 			"CI failed for #7 at 2222222\n\n✗ fast failed\n  not a GitHub Actions job; its log is on the external service at https://ci.example/fast\n\nShow more of the log:         ghm ci logs 7\nRun the failed checks again:  ghm ci rerun 7\n"},
-		{"as gh spells it", "pr checks 7 --watch --fail-fast -R o/r", "", 8,
+		{"as gh spells it", "pr checks 7 --watch --fail-fast -R o/r", "", 3, 8,
 			"CI failed for #7 at 2222222\n\n✗ fast failed\n  not a GitHub Actions job; its log is on the external service at https://ci.example/fast\n\nStill running: slow\n\nShow more of the log:  ghm ci logs 7 --repo o/r\n"},
-		{"stopped", "ci watch 7 --interval 5", "q", 1,
+		{"stopped", "ci watch 7 --interval 5", "q", 2, 1,
 			"Stopped before CI finished for #7 at 2222222\n\nStill queued: fast\nStill queued: slow\n\nKeep waiting:  ghm ci watch 7 --interval 5\n"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			clock := &fakeClock{since: time.Now()}
-			api := waitAPI(t, clock, aFailureThenTheRest()...)
+			clock := &fakeClock{runs: true}
+			api := waitAPI(t, clock, aFailureThenTheRest()[:tt.changes]...)
 			cmd := ghmProcess(t, api.URL, "xterm-256color", strings.Fields(tt.args)...)
-			cmd.Env = append(cmd.Env, ptySince+"="+clock.since.Format(time.RFC3339Nano), "NO_COLOR=1")
+			cmd.Env = append(cmd.Env, ptyFast+"=1", "NO_COLOR=1")
 			typed := false
 
 			seen := inTerminal(t, cmd, func(seen string, keys io.Writer) {
@@ -204,9 +206,9 @@ func TestCIWatchTellsAPersonHowItEnded(t *testing.T) {
 
 func TestCIWatchAddsLinesToADumbTerminal(t *testing.T) {
 	githubRepo(t)
-	clock := &fakeClock{since: time.Now()}
+	clock := &fakeClock{runs: true}
 	cmd := ghmProcess(t, waitAPI(t, clock, aFailureThenTheRest()...).URL, "dumb", "ci", "watch", "7")
-	cmd.Env = append(cmd.Env, ptySince+"="+clock.since.Format(time.RFC3339Nano))
+	cmd.Env = append(cmd.Env, ptyFast+"=1")
 
 	seen := inTerminal(t, cmd, func(string, io.Writer) {})
 
