@@ -81,9 +81,8 @@ func newWaitMergeable(a *app) *cobra.Command {
 			"GitHub's mergeable_state decides, together with the checks. It keeps waiting while checks run (unstable), " +
 			"a review or a required check is missing (blocked), or GitHub is still working it out (unknown).\n\n" +
 			"Exits 0 when the state is clean; 124 at --timeout; 9 when waiting cannot help, with the reason in state and " +
-			"kind: ci_failed (a check failed or was cancelled, required or not), conflict, behind (it must be up to date), " +
-			"draft (even when GitHub calls it clean), closed, merged, or has_hooks (pre-receive hooks decide, so it never " +
-			"becomes clean).\n\n" +
+			"kind: ci_failed (any check, required or not), conflict, behind (it must be up to date), draft, closed, merged, or " +
+			"has_hooks (pre-receive hooks decide).\n\n" +
 			"After a push, a pull request looks clean until its checks appear. So clean counts only 30 seconds after the " +
 			"pull request last changed, or after the wait first saw its head commit, whichever is earlier.",
 		Example: "  ghm wait mergeable --timeout 9m\n" +

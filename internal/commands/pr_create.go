@@ -60,10 +60,9 @@ func newPRCreate(a *app) *cobra.Command {
 		Use:   "create",
 		Short: "Create a pull request, or return the open one for the branch",
 		Long: "Create a pull request from the current branch, or from --head, into --base or the default branch.\n\n" +
-			"ghm never pushes: without the branch and all its commits on the work repository, where git push sends it, it " +
-			"exits 2 and says what to push.\n\n" +
-			"An open pull request of the branch is returned with existing: true instead. Its title, body, base and draft " +
-			"state stay; those that differ from the flags are in mismatches, and a different --base exits 9. The " +
+			"Exits 2, and says what to push, when the branch or a commit of it is not on GitHub yet: ghm never pushes.\n\n" +
+			"An open pull request of the branch is returned with existing: true instead. What differs from the flags " +
+			"stays as it is and is listed in mismatches; a different --base exits 9. The " +
 			"reviewers, labels, assignees and milestone it lacks are added.\n\n" +
 			"Without --body, --body-file or --fill, the body is --template, else pr.template from the config, " +
 			"else .github/pull_request_template.md. --closes adds \"Closes #N\" lines. --reviewer copilot asks " +

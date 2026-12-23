@@ -26,14 +26,15 @@ func newPRSync(a *app) *cobra.Command {
 			"your commits on top of it. pr.sync: rebase in the config makes --rebase the default, and --rebase=false merges then. " +
 			"Nothing is pushed without --push. git logs in by itself; ghm gives it no credential. To have GitHub do it without " +
 			"your clone, use `ghm pr update-branch`.\n\n" +
-			"On a conflict ghm stops with exit 7 and lists the files, which stay in the working tree for you to resolve. " +
+			"On a conflict ghm lists the files, which stay in the working tree for you to resolve. " +
 			"Edit them, `git add` them, and run ghm pr sync again, with --push to push. It commits the merge or goes on with " +
 			"the rebase that it stopped in. Doing that yourself with git first works too.\n\n" +
 			"--push sends the branch to the pull request. After a rebase it uses --force-with-lease with the commit that the " +
 			"pull request was at, and only when your branch had that commit before.\n\n" +
-			"ghm changes nothing and exits 9 when uncommitted or untracked files, ignored ones too, are in the way; when the " +
-			"pull request has commits that your branch lacks, is closed, or is in a GitHub stack; or when another operation " +
-			"is in progress. --dry-run does not fetch, so it cannot tell whether a " +
+			"Exits 7 on a conflict; and 9, with nothing changed, when uncommitted, untracked or ignored files are in the way, " +
+			"the pull request has commits that your branch lacks, is closed or is in a GitHub stack, or another " +
+			"operation is in progress.\n\n" +
+			"--dry-run does not fetch, so it cannot tell whether a " +
 			"conflict will come.",
 		Example: "  ghm pr sync\n" +
 			"  ghm pr sync --push\n" +

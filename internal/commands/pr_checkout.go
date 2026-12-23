@@ -22,10 +22,10 @@ func newPRCheckout(a *app) *cobra.Command {
 			"ghm's other commands go to the pull request. It works for a pull request from a fork too, even a deleted one. " +
 			"git logs in by itself; ghm gives it no credential.\n\n" +
 			"The local branch has the name of the pull request's branch, or OWNER/NAME when a fork's branch is named like " +
-			"the default branch. A branch that exists already only moves forward. When it has commits of its own and the " +
-			"pull request has others, or when it follows another branch or pull request, ghm leaves it as it is and exits 9. " +
-			"--force resets it to the pull request, and says how to get its commits back.\n\n" +
-			"Uncommitted changes and ignored files are never overwritten, even with --force: ghm changes nothing and exits 9. " +
+			"the default branch. A branch that exists already only moves forward. --force " +
+			"resets it to the pull request, and says how to get its commits back.\n\n" +
+			"Exits 9, with nothing changed, when both the branch and the pull request have commits that the other lacks, when " +
+			"the branch follows another one, or, even with --force, when uncommitted changes or ignored files are in the way.\n\n" +
 			"--dry-run does not fetch, so it cannot tell that.",
 		Example: "  ghm pr checkout 123\n" +
 			"  ghm pr checkout https://github.com/owner/repo/pull/123\n" +

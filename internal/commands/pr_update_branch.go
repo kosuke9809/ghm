@@ -78,8 +78,8 @@ func newPRUpdateBranch(a *app) *cobra.Command {
 			"the update.\n\n" +
 			"A branch that has all of the base branch already is left as it is, and that is a success with status up_to_date.\n\n" +
 			"Exits 7 when the branches conflict; 9 for a closed or merged pull request, or when someone pushed after ghm read " +
-			"the head (kind head_moved); and 4 when you may not push to the branch, such as a fork's (kind fork_not_writable) " +
-			"whose author does not let maintainers edit it.",
+			"the head (kind head_moved); and 4 when you may not push to the branch, such as a fork's that " +
+			"maintainers may not edit (kind fork_not_writable).",
 		Example: "  ghm pr update-branch\n" +
 			"  ghm pr update-branch 123 && ghm wait ci 123 --timeout 9m\n" +
 			"  ghm pr update-branch 123 --rebase\n" +
