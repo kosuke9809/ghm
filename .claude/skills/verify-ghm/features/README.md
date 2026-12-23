@@ -53,6 +53,7 @@ Each feature file starts with an H1 title and a paragraph that describes the beh
 - [Rebase and sync a stack](./stack.md#rebase-and-sync): `stack rebase` and `stack sync`, a conflict and going on, what the remote and GitHub's stack changed, merged branches, and unstacking.
 - [Comment on an issue](./issue-comment.md): `issue comment` on an issue or PR, its dry run, and the missing-body stop.
 - [Edit an issue](./issue-edit.md): `issue edit`, its dry run, `--expect-body-file` against other people's edits, and unknown labels.
+- [Create an issue](./issue-create.md): `issue create`, its dry run, the second run that makes no second issue, and unknown labels.
 - [CI status](./ci-status.md): `ci status` and its alias `pr checks`, with their exit codes.
 - [CI logs](./ci-logs.md): `ci logs`, the part of a failed job's log that says why, and the signed URL that stays out of errors.
 - [Run failed CI jobs again](./ci-rerun.md): `ci rerun` and `run rerun --failed`, with what they say when GitHub can't.

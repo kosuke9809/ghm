@@ -25,6 +25,7 @@ var ghCommands = map[string]ghCommand{
 	"ci watch":         {"pr checks --watch", "Exits 8, not 1, when a check failed."},
 	"doctor":           {},
 	"issue comment":    {"issue comment", ""},
+	"issue create":     {"issue create", "Returns your open issue with the same title and body instead."},
 	"issue edit":       {"issue edit", "Takes one issue."},
 	"issue list":       {"issue list", "Lists 20 by default, not 30."},
 	"issue view":       {"issue view", ""},

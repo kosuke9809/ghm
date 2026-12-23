@@ -22,7 +22,7 @@ func newIssue(a *app) *cobra.Command {
 		Example: "  ghm issue list --assignee @me\n  ghm issue view 123\n  ghm issue comment 123 --body \"Fixed in v1.2\"\n" +
 			"  ghm issue edit 123 --body-file body.md",
 	}
-	cmd.AddCommand(newIssueList(a), newIssueView(a), newIssueComment(a), newIssueEdit(a))
+	cmd.AddCommand(newIssueList(a), newIssueView(a), newIssueComment(a), newIssueEdit(a), newIssueCreate(a))
 	return cmd
 }
 
