@@ -1,0 +1,10 @@
+== 80 x 24
+⠋ CI of #182 at 85485b4
+All finished. Waiting a moment, since more checks may appear.
+✓ check (ubuntu-latest)  3m25s
+Press q to stop waiting. Gives up in 5m28s.
+== 40 x 12
+⠋ CI of #182 at 85485b4
+All finished. Waiting a moment, since …
+✓ check (ubuntu-latest)  3m25s
+Press q to stop waiting. Gives up in 5…

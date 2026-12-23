@@ -1,0 +1,10 @@
+== 80 x 24
+⠋ CI of #182 at 85485b4
+● check (macos-latest)   4m57s
+✓ check (ubuntu-latest)  3m25s
+Press q to stop waiting. Gives up in 4m00s.
+== 40 x 12
+⠋ CI of #182 at 85485b4
+● check (macos-latest)   4m57s
+✓ check (ubuntu-latest)  3m25s
+Press q to stop waiting. Gives up in 4…

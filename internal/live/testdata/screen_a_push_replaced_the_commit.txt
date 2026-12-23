@@ -1,0 +1,10 @@
+== 80 x 24
+⠋ CI of #182 at 85485b4
+A push replaced c04d5ca.
+● check (ubuntu-latest)  24s
+Press q to stop waiting. Gives up in 8m30s.
+== 40 x 12
+⠋ CI of #182 at 85485b4
+A push replaced c04d5ca.
+● check (ubuntu-latest)  24s
+Press q to stop waiting. Gives up in 8…

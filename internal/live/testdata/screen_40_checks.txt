@@ -1,0 +1,27 @@
+== 80 x 24
+⠋ CI of #182 at 85485b4, 30 of 40 finished
+● test / unit (shard 03)  3m13s
+● lint / unit (shard 08)  3m12s
+● test / unit (shard 13)  3m15s
+● lint / unit (shard 18)  3m14s
+● test / unit (shard 23)  3m13s
+● lint / unit (shard 28)  3m12s
+● test / unit (shard 33)  3m15s
+● lint / unit (shard 38)  3m14s
+○ test / unit (shard 39)  queued 3m13s
+○ lint / unit (shard 40)  queued 3m12s
+  and 29 passed, 1 skipped
+Press q to stop waiting. Gives up in 5m40s.
+== 40 x 12
+⠋ CI of #182 at 85485b4, 30 of 40 fini…
+● test / unit (shard 03)  3m13s
+● lint / unit (shard 08)  3m12s
+● test / unit (shard 13)  3m15s
+● lint / unit (shard 18)  3m14s
+● test / unit (shard 23)  3m13s
+● lint / unit (shard 28)  3m12s
+● test / unit (shard 33)  3m15s
+● lint / unit (shard 38)  3m14s
+○ test / unit (shard 39)  queued 3m13s
+  and 1 queued, 29 passed, 1 skipped
+Press q to stop waiting. Gives up in 5…

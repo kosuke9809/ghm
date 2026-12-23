@@ -1,0 +1,5 @@
+CI failed for #182 at 85485b4
+
+✗ ^[]52;c;ZXZpbA==^G^[[2J^[[8m\u009b31m  ^H^?\u202eevil\u2066 日本語 long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long  failed in ^[]52;c;ZXZpbA==^G^[[2J^[[8m\u009b31m  ^H^?\u202eevil\u2066 日本語  after 8s
+  ^[]52;c;ZXZpbA==^G^[[2J^[[8m\u009b31m  ^H^?\u202eevil\u2066 日本語 
+  ^[]52;c;ZXZpbA==^G^[[2J^[[8m\u009b31m  ^H^?\u202eevil\u2066 日本語 

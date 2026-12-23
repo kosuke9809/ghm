@@ -1,0 +1,38 @@
+== 80 x 24
+⠋ CI of #182 at 85485b4
+check (ubuntu-latest) failed in Run make check
+  line 28 of 50
+  line 29 of 50
+  line 30 of 50
+  line 31 of 50
+  line 32 of 50
+  line 33 of 50
+  line 34 of 50
+  line 35 of 50
+  line 36 of 50
+  line 37 of 50
+  line 38 of 50
+  line 39 of 50
+  line 40 of 50
+  line 41 of 50
+  line 42 of 50
+  line 43 of 50
+  line 44 of 50
+  line 45 of 50
+  line 46 of 50
+  line 47 of 50
+  line 48 of 50
+Press q to stop watching, up and down to scroll, Enter to go back.
+== 40 x 12
+⠋ CI of #182 at 85485b4
+check (ubuntu-latest) failed in Run ma…
+  line 40 of 50
+  line 41 of 50
+  line 42 of 50
+  line 43 of 50
+  line 44 of 50
+  line 45 of 50
+  line 46 of 50
+  line 47 of 50
+  line 48 of 50
+Press q to stop watching, up and down …
