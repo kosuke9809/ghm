@@ -58,16 +58,20 @@ const (
 	requestTimeout = 15 * time.Second
 )
 
+// lookFunc looks once at what is waited for, and says whether the wait is over,
+// and if not, how soon to look again at the latest.
+type lookFunc = func(context.Context) (done bool, again time.Duration, err error)
+
 // poll calls look at growing intervals until it is done, fails for good, or
 // timeout has passed, when it looks one last time. A look that is not done may
 // ask to be called again sooner than the interval, after again.
-func poll(ctx context.Context, clock Clock, timeout time.Duration, look func(context.Context) (done bool, again time.Duration, err error)) error {
+func poll(ctx context.Context, clock Clock, timeout time.Duration, look lookFunc) error {
 	return pollEvery(ctx, clock, 0, timeout, look)
 }
 
 // pollEvery is poll with a fixed interval, unless that is 0, and without end
 // when timeout is 0.
-func pollEvery(ctx context.Context, clock Clock, interval, timeout time.Duration, look func(context.Context) (done bool, again time.Duration, err error)) error {
+func pollEvery(ctx context.Context, clock Clock, interval, timeout time.Duration, look lookFunc) error {
 	deadline := clock.Now().Add(timeout)
 	for growing := pollStep; ; growing = min(growing+pollStep, maxInterval) {
 		done, again, err := look(ctx)
@@ -99,20 +103,28 @@ func pollEvery(ctx context.Context, clock Clock, interval, timeout time.Duration
 // waiter is one run of a wait command, with a result of type T.
 type waiter[T any] interface {
 	look(context.Context) (done bool, again time.Duration, err error)
-	// view is what the last look saw, for a person who waits.
-	view() waitView
 	// result is what the last look saw.
 	result() T
 	// outcome is the error a finished wait ends with.
 	outcome() error
 }
 
-// runWait polls w and prints its result, also when timeout passes first.
-func runWait[T any](ctx context.Context, a *app, out *output.Object[T], timeout time.Duration, w waiter[T]) error {
+func checkTimeout(timeout time.Duration) error {
 	if timeout <= 0 {
 		return output.UsageError(fmt.Sprintf("invalid --timeout %s", timeout), "use a duration of more than 0, such as 9m")
 	}
-	err := a.pollOnScreen(ctx, timeout, w.view, w.look)
+	return nil
+}
+
+// poller is poll, or poll that also shows a person what it waits for.
+type poller func(ctx context.Context, timeout time.Duration, look lookFunc) error
+
+// runWait polls w and prints its result, also when timeout passes first.
+func runWait[T any](ctx context.Context, a *app, out *output.Object[T], timeout time.Duration, w waiter[T], poll poller) error {
+	if err := checkTimeout(timeout); err != nil {
+		return err
+	}
+	err := poll(ctx, timeout, w.look)
 	if err != nil && output.Classify(err).Code != output.Timeout {
 		return err
 	}

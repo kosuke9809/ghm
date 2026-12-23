@@ -8,6 +8,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/kosuke9809/ghm/internal/live"
 	"github.com/kosuke9809/ghm/internal/output"
 )
 
@@ -80,7 +81,26 @@ func newWaitCI(a *app) *cobra.Command {
 		}
 		w := &ciWait{headWatch: a.watchHead(optionalArg(args), grace)}
 		w.requiredOnly = required
-		return runWait(cmd.Context(), a, out, timeout, w)
+		if a.io.ErrSize == nil {
+			return runWait(cmd.Context(), a, out, timeout, w, func(ctx context.Context, timeout time.Duration, look lookFunc) error {
+				return poll(ctx, a.cfg.Clock, timeout, look)
+			})
+		}
+		var reasons map[string]live.Reason
+		onScreen := func(ctx context.Context, timeout time.Duration, _ lookFunc) (err error) {
+			s := live.Screen{Out: output.Raw(a.io.Err), Color: a.io.ErrColor, Now: a.cfg.Clock.Now, Deadline: a.cfg.Clock.Now().Add(timeout)}
+			// A person who looks on should not learn of a failure a minute late.
+			reasons, err = a.pollLive(ctx, s, pollStep, timeout, w)
+			return err
+		}
+		if !a.io.Terminal || out.JSON() {
+			return runWait(cmd.Context(), a, out, timeout, w, onScreen)
+		}
+		if err := checkTimeout(timeout); err != nil {
+			return err
+		}
+		err := onScreen(cmd.Context(), timeout, w.look)
+		return a.tell(w, reasons, err, a.waysOfPR(cmd, args, w.target.number))
 	}
 	return cmd
 }
@@ -118,17 +138,6 @@ func (w *ciWait) state() ciState {
 		return ciPending
 	}
 	return state
-}
-
-func (w *ciWait) view() waitView {
-	state := summary(w.seen.checks)
-	switch {
-	case len(w.seen.checks) == 0:
-		state = "none yet"
-	case w.state() == ciPending && countBuckets(w.seen.checks)["pending"] == 0:
-		state += ", and more may still appear"
-	}
-	return w.headWatch.view("the checks", state)
 }
 
 func (w *ciWait) result() waitCIResult {

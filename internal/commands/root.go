@@ -61,6 +61,9 @@ type app struct {
 	// and URL; it is recorded when wrote is set.
 	log   audit.Entry
 	wrote bool
+	// told is set once a person has read why the command fails, so that the
+	// error need not say it again.
+	told bool
 }
 
 // Run runs ghm with args, prints any error to io.Err, and returns the exit
@@ -101,7 +104,9 @@ func (a *app) execute(ctx context.Context, root *cobra.Command, argv []string) o
 	if failure == nil {
 		return output.OK
 	}
-	output.PrintError(a.io.Err, failure, asJSON)
+	if !a.told {
+		output.PrintError(a.io.Err, failure, asJSON)
+	}
 	return failure.Code
 }
 

@@ -26,6 +26,12 @@ type fakeClock struct {
 	mu     sync.Mutex
 	passed time.Duration
 	sleeps []time.Duration
+	// since is set for a clock that runs by itself, ptySpeed times as fast as a
+	// real one.
+	since time.Time
+	// runs starts such a clock when it is first read, so that a ghm that is slow
+	// to start does not find that its CI has moved on.
+	runs bool
 }
 
 func (c *fakeClock) Now() time.Time {
@@ -35,6 +41,13 @@ func (c *fakeClock) Now() time.Time {
 func (c *fakeClock) Sleep(ctx context.Context, d time.Duration) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	if !c.since.IsZero() {
+		select {
+		case <-time.After(d / ptySpeed):
+		case <-ctx.Done():
+		}
+		return ctx.Err()
+	}
 	c.passed += d
 	c.sleeps = append(c.sleeps, d)
 	return ctx.Err()
@@ -43,6 +56,12 @@ func (c *fakeClock) Sleep(ctx context.Context, d time.Duration) error {
 func (c *fakeClock) elapsed() time.Duration {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	if c.runs && c.since.IsZero() {
+		c.since = time.Now()
+	}
+	if !c.since.IsZero() {
+		return time.Since(c.since) * ptySpeed
+	}
 	return c.passed
 }
 
@@ -986,31 +1005,23 @@ func TestWaitCIReportsProgressOnlyToATerminal(t *testing.T) {
 // wideTerminal is the size of a terminal that the test never resizes.
 func wideTerminal() (width, height int, ok bool) { return 80, 24, true }
 
-func TestWaitCIShowsWhatItWaitsForAtATerminal(t *testing.T) {
+func TestWaitMergeableShowsWhatItWaitsForAtATerminal(t *testing.T) {
 	githubRepo(t)
 	clock := &fakeClock{}
 	api := waitAPI(t, clock,
-		change{0, headIs(newSHA)},
+		change{0, both(headIs(newSHA), func(g *ciWorld) { g.mergeable = "blocked" })},
 		change{10 * time.Second, ci(newSHA, "in_progress", check("fast", "completed", "success"), check("slow", "in_progress", ""))},
-		change{60 * time.Second, ci(newSHA, "completed", check("fast", "completed", "success"), check("slow", "completed", "success"))},
+		change{60 * time.Second, both(ci(newSHA, "completed", check("fast", "completed", "success"), check("slow", "completed", "success")), func(g *ciWorld) { g.mergeable = "clean" })},
 	)
 
-	got := run(t, opts{api: api.Server, clock: clock, errTerminal: true, errSize: wideTerminal}, "wait", "ci", "7", "--timeout", "10m")
+	got := run(t, opts{api: api.Server, clock: clock, errTerminal: true, errSize: wideTerminal}, "wait", "mergeable", "7", "--timeout", "10m")
 
 	screens := strings.Split(got.stderr, "\r\x1b[J")
 	if got.code != output.OK || screens[len(screens)-1] != "" {
 		t.Fatalf("got %d, and this stays on the terminal: %q", got.code, screens[len(screens)-1])
 	}
-	for _, want := range []string{
-		"\x1b[?7lWaiting for the checks of #7 at 2222222: none yet\nWaited 5s, giving up in 9m55s. Press Ctrl+C to stop.\x1b[?7h\x1b[1A\r",
-		"Waiting for the checks of #7 at 2222222: 1 pass, 1 pending\n  pending ",
-	} {
-		if !strings.Contains(got.stderr, want) {
-			t.Errorf("no screen has %q; the first are %q", want, screens[:min(len(screens), 3)])
-		}
-	}
-	if got.stdout != "state:\tpassed\nhead_sha:\t"+newSHA+"\nchecks:\t2 pass\n" {
-		t.Errorf("stdout = %q", got.stdout)
+	if want := "\n  pending "; !strings.Contains(got.stderr, want) || !strings.Contains(got.stderr, "giving up in 9m55s. Press Ctrl+C to stop.\x1b[?7h") {
+		t.Errorf("the first screens are %q", screens[:min(len(screens), 3)])
 	}
 }
 
@@ -1024,7 +1035,7 @@ func TestWaitScreenFitsTheTerminal(t *testing.T) {
 	api := waitAPI(t, clock, change{0, headIs(newSHA)}, change{0, ci(newSHA, "in_progress", checks...)})
 	small := func() (int, int, bool) { return 40, 10, true }
 
-	got := run(t, opts{api: api.Server, clock: clock, errTerminal: true, errSize: small}, "wait", "ci", "7", "--timeout", "3s")
+	got := run(t, opts{api: api.Server, clock: clock, errTerminal: true, errSize: small}, "wait", "mergeable", "7", "--timeout", "3s")
 
 	screen, _, _ := strings.Cut(strings.Split(got.stderr, "\x1b[?7l")[1], "\x1b[?7h")
 	lines := strings.Split(screen, "\n")
@@ -1044,7 +1055,7 @@ func TestWaitGivesBackTheTerminalWhenInterrupted(t *testing.T) {
 	clock := &interruptingClock{cancel: cancel}
 	api := waitAPI(t, &clock.fakeClock, change{0, headIs(newSHA)})
 
-	got := run(t, opts{api: api.Server, clock: clock, ctx: ctx, errTerminal: true, errSize: wideTerminal}, "wait", "ci", "7", "--timeout", "10m")
+	got := run(t, opts{api: api.Server, clock: clock, ctx: ctx, errTerminal: true, errSize: wideTerminal}, "wait", "mergeable", "7", "--timeout", "10m")
 
 	if got.code != output.Unexpected || !strings.HasSuffix(got.stderr, "\r\x1b[Jinterrupted\n") {
 		t.Errorf("got %d, stderr %q", got.code, got.stderr)
