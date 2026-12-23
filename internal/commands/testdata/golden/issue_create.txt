@@ -1,0 +1,87 @@
+=== TestIssueCreate/a_body_from_stdin
+$ ghm issue create --title Crash --body-file -
+exit 0
+1| https://github.com/o/r/issues/2
+
+=== TestIssueCreate/all_flags
+$ ghm issue create -t Crash -b It crashes -l bug,question -l BUG
+exit 0
+1| https://github.com/o/r/issues/2
+
+=== TestIssueCreate/only_a_title
+$ ghm issue create --title Crash
+exit 0
+1| https://github.com/o/r/issues/2
+
+=== TestIssueCreateDryRunWritesNothing
+$ ghm issue create --title Crash --label bug --dry-run --json
+exit 0
+1| {"operations":[{"method":"POST","path":"/repos/o/r/issues","body":{"body":"","labels":["bug"],"title":"Crash"}}]}
+
+=== TestIssueCreateMakesOneIssueWhateverGitHubAnswers/a_502_after_it_is_created
+$ ghm issue create --title Crash --body It crashes --json number
+exit 0
+1| {"number":1}
+
+=== TestIssueCreateMakesOneIssueWhateverGitHubAnswers/it_is_not_created
+$ ghm issue create --title Crash --body It crashes --json number
+exit 0
+1| {"number":1}
+
+$ ghm issue create --title Crash --body It crashes --json number
+exit 1
+2| GitHub did not say whether it created the issue; run the same command again, which makes no second one
+2| {"error":{"code":1,"kind":"unexpected","message":"POST http://127.0.0.1:0/repos/o/r/issues: 502 Server Error []","hint":""}}
+
+=== TestIssueCreateMakesOneIssueWhateverGitHubAnswers/it_shows_up_only_after_ghm_gave_up
+$ ghm issue create --title Crash --body It crashes --json number
+exit 0
+1| {"number":1}
+2| issue #1 with this title and body already exists: https://github.com/o/r/issues/1
+
+$ ghm issue create --title Crash --body It crashes --json number
+exit 1
+2| GitHub did not say whether it created the issue; run the same command again, which makes no second one
+2| {"error":{"code":1,"kind":"unexpected","message":"POST http://127.0.0.1:0/repos/o/r/issues: 502 Server Error []","hint":""}}
+
+=== TestIssueCreateMakesOneIssueWhateverGitHubAnswers/it_shows_up_only_at_the_last_look
+$ ghm issue create --title Crash --body It crashes --json number
+exit 0
+1| {"number":1}
+
+=== TestIssueCreateMakesOneIssueWhateverGitHubAnswers/the_answer_is_cut_off
+$ ghm issue create --title Crash --body It crashes --json number
+exit 0
+1| {"number":1}
+
+=== TestIssueCreateRefusals/GitHub_refuses
+$ ghm issue create --json --title x
+exit 1
+2| {"error":{"code":1,"kind":"unexpected","message":"POST http://127.0.0.1:0/repos/o/r/issues: 410 Issues are disabled for this repo []","hint":""}}
+
+=== TestIssueCreateRefusals/an_empty_title
+$ ghm issue create --json --title  
+exit 2
+2| {"error":{"code":2,"kind":"usage","message":"the title is empty","hint":"pass --title"}}
+
+=== TestIssueCreateRefusals/an_unknown_label
+$ ghm issue create --json --title x --label tpyo
+exit 5
+2| {"error":{"code":5,"kind":"label_not_found","message":"o/r has no label \"tpyo\"; nothing was written","hint":"list its labels with `ghm api repos/o/r/labels --paginate --jq '.[].name'`"}}
+
+=== TestIssueCreateRefusals/no_title
+$ ghm issue create --json --body x
+exit 2
+2| {"error":{"code":2,"kind":"usage","message":"--title is required when stdin is not a terminal","hint":"pass --title"}}
+
+=== TestIssueCreateReturnsTheIssueThatIsThere
+$ ghm issue create --title Crash --body Line 1\u{a}Line 2\u{a} --label bug,question --json
+exit 0
+1| {"number":1,"url":"https://github.com/o/r/issues/1","title":"Crash","state":"OPEN","stateReason":"","labels":[{"id":"","name":"bug","description":"","color":""},{"id":"","name":"question","description":"","color":""}],"existing":true,"warnings":[]}
+2| issue #1 with this title and body already exists: https://github.com/o/r/issues/1
+
+=== TestIssueCreateWarnsOfDroppedLabels
+$ ghm issue create --title Crash --label bug --json
+exit 0
+1| {"number":1,"url":"https://github.com/o/r/issues/1","title":"Crash","state":"OPEN","stateReason":"","labels":[],"existing":false,"warnings":[{"step":"label","error":"GitHub dropped bug, as it does without permission to set labels"}]}
+2| warning: could not add label: GitHub dropped bug, as it does without permission to set labels

@@ -73,6 +73,7 @@ exit 0
 1| | `gh run rerun --failed` | `ghm ci rerun` | Takes a pull request instead of a run ID. |
 1| | `gh pr checks` | `ghm ci status` | Exits 8, not 1, when a check failed, and 10, not 8, while one is pending. |
 1| | `gh pr checks --watch` | `ghm ci watch` | Exits 8, not 1, when a check failed. |
+1| | `gh issue create` | `ghm issue create` | Returns your open issue with the same title and body instead. |
 1| | `gh issue edit` | `ghm issue edit` | Takes one issue. |
 1| | `gh issue list` | `ghm issue list` | Lists 20 by default, not 30. |
 1| | `gh pr checks` | `ghm pr checks` | Exits 8, not 1, when a check failed, and 10, not 8, while one is pending. |
@@ -173,6 +174,7 @@ exit 0
 2|       "Bash(ghm branch clean *)",
 2|       "Bash(ghm ci rerun *)",
 2|       "Bash(ghm issue comment *)",
+2|       "Bash(ghm issue create *)",
 2|       "Bash(ghm issue edit *)",
 2|       "Bash(ghm pr create *)",
 2|       "Bash(ghm pr merge *)",
