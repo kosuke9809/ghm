@@ -54,6 +54,10 @@ func atTerminal(t *testing.T, apiURL, term string, args ...string) string {
 }
 
 func ghmProcess(t *testing.T, apiURL, term string, args ...string) *exec.Cmd {
+	if os.Getenv("XDG_STATE_HOME") == "" {
+		// The log and the drafts of whoever runs the tests are not for them.
+		t.Setenv("XDG_STATE_HOME", t.TempDir())
+	}
 	cmd := exec.CommandContext(t.Context(), os.Args[0], args...)
 	cmd.Env = append(os.Environ(), ptyAPI+"="+apiURL, "TERM="+term)
 	return cmd
