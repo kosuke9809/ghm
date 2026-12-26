@@ -75,7 +75,7 @@ ghm wait ci 123                     # CI が終わるまで待つ
 | `ghm issue comment` | Add a comment to an issue or pull request | remote-write |
 | `ghm issue create` | Create an issue, or return your open one with the same text | remote-write |
 | `ghm issue edit` | Change an issue's title, body or labels | remote-write |
-| `ghm issue list` | List issues in the base repository | read |
+| `ghm issue list` | List issues in the base repository | read; remote-write with `--interactive` |
 | `ghm issue reopen` | Reopen a closed issue | remote-write |
 | `ghm issue view` | Show an issue | read |
 | `ghm pr checkout` | Check out a pull request in the local repository | local-write |

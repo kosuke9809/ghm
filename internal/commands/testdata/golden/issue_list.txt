@@ -14,6 +14,21 @@ $ ghm issue list --state all --label bug
 exit 0
 1| NUMBER  TITLE  STATE  LABELS  UPDATEDAT
 
+=== TestIssueListInteractiveNeedsAPerson
+$ ghm issue list -i -R o/r
+exit 2
+2| --interactive needs a terminal that can show a screen
+2| hint: leave it out for a table, and use `ghm issue view`, `ghm issue comment` and `ghm issue close`
+
+$ ghm issue list -i -R o/r --dry-run
+exit 2
+2| --interactive shows a screen, so --json and --dry-run do not go with it
+2| hint: leave one of them out
+
+$ ghm issue list -i -R o/r --json number
+exit 2
+2| {"error":{"code":2,"kind":"usage","message":"--interactive shows a screen, so --json and --dry-run do not go with it","hint":"leave one of them out"}}
+
 === TestIssueListJSONHasGHShapes
 $ ghm issue list --json number,state,stateReason,closedAt,author,assignees,milestone
 exit 0

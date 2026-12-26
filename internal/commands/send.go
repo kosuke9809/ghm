@@ -117,13 +117,17 @@ func writeJSON(w io.Writer, v any, indent string) error {
 }
 
 // record adds the run to the audit log, without the values of -H/--header.
-// A failure only warns, because the write it records has happened.
-func (a *app) record(args []string, failure *output.Error) {
-	a.log.Time, a.log.Command = time.Now(), withoutHeaders(args)
+// A failure should only warn, because the write it records has happened.
+func (a *app) record(failure *output.Error) error {
+	a.log.Time, a.log.Command = time.Now(), withoutHeaders(a.argv)
 	if failure != nil {
 		a.log.Error = failure.Kind
 	}
-	if err := audit.Append(a.log); err != nil {
+	return audit.Append(a.log)
+}
+
+func (a *app) warnUnlogged(err error) {
+	if err != nil {
 		fmt.Fprintf(a.io.Err, "warning: could not write the audit log: %v\n", err)
 	}
 }
