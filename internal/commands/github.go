@@ -144,8 +144,9 @@ func (l list[T]) String() string {
 }
 
 type connection[T any] struct {
-	Nodes    []T
-	PageInfo struct {
+	Nodes      []T
+	TotalCount int
+	PageInfo   struct {
 		HasNextPage bool
 		EndCursor   string
 	}

@@ -61,6 +61,8 @@ type app struct {
 	// and URL; it is recorded when wrote is set.
 	log   audit.Entry
 	wrote bool
+	// argv is what ghm was run with.
+	argv []string
 	// told is set once a person has read why the command fails, so that the
 	// error need not say it again.
 	told bool
@@ -78,6 +80,7 @@ func Run(ctx context.Context, io output.IO, args []string, cfg Config) output.Ex
 }
 
 func (a *app) execute(ctx context.Context, root *cobra.Command, argv []string) output.ExitCode {
+	a.argv = argv
 	args := argv
 	if cmd, _, err := root.Find(args); err == nil {
 		args = output.JSONArgs(cmd, args)
@@ -93,7 +96,7 @@ func (a *app) execute(ctx context.Context, root *cobra.Command, argv []string) o
 		failure = classify(cmd, err)
 	}
 	if a.wrote {
-		a.record(argv, failure)
+		a.warnUnlogged(a.record(failure))
 	}
 	if err == nil && a.dryRun && (len(a.plan) > 0 || a.idle != "" || sendsRequests(invocationCategory(cmd))) {
 		err = a.printPlan(asJSON)

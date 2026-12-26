@@ -98,7 +98,7 @@ const helpAbout = "exits: what the exit codes mean beyond exit_codes. category: 
 	"categories); flag_categories: that with a flag; category_unflagged: that without any of them. output: array or " +
 	"object with the fields --json takes, or json for GitHub's body. gh: the gh command that does the same, with the " +
 	"flags listed, if any; gh_note: how ghm differs. same_as: a command that this one is. flags are without what they " +
-	"do; `<command> --help --json` has that. In a recipe, run each ghm command in backquotes as written."
+	"do; `<command> --help --json` has that. Run a recipe's commands in backquotes as written."
 
 var categoryMeanings = map[string]string{
 	categoryRead:         "changes nothing, here or on GitHub",
@@ -130,8 +130,8 @@ var commonFlags = []string{
 		`as {"error":{"code","kind","message","hint",...}}. On every command with fields`,
 	"--jq expression  Filter the JSON with a jq expression. Needs --json",
 	"-R, --repo [HOST/]OWNER/REPO  Select the base repository. On every command",
-	"--dry-run  Show what would change without changing anything. On every command whose category, or a flag's, is not read",
-	"--yes  Run without asking; needed without a terminal. On every command whose category, or a flag's, is irreversible",
+	"--dry-run  Show what would change without changing anything. On every command that can write",
+	"--yes  Run without asking; needed without a terminal. On every command that can be irreversible",
 	"-h, --help  With --json, this document for the command, or the commands under it",
 }
 

@@ -67,9 +67,9 @@ const (
 		labelsFields + ` ` + assigneesFields + ` ` + milestoneFields
 	issueListQuery = `query($owner:String!,$repo:String!,$states:[IssueState!],$first:Int!,$after:String){` +
 		`repository(owner:$owner,name:$repo){issues(states:$states,first:$first,after:$after,orderBy:{field:CREATED_AT,direction:DESC}){` +
-		`nodes{` + issueSelection + `} ` + pageInfoFields + `}}}`
+		`nodes{` + issueSelection + ` comments{totalCount}} ` + pageInfoFields + `}}}`
 	issueSearchQuery = `query($q:String!,$first:Int!,$after:String){search(query:$q,type:ISSUE,first:$first,after:$after){` +
-		`nodes{...on Issue{` + issueSelection + `}} ` + pageInfoFields + `}}`
+		`nodes{...on Issue{` + issueSelection + ` comments{totalCount}}} ` + pageInfoFields + `}}`
 	issueViewQuery = `query($owner:String!,$repo:String!,$number:Int!){repository(owner:$owner,name:$repo){issue(number:$number){` +
 		issueSelection + ` ` + commentsFields + ` userContentEdits(first:1){totalCount}}}}`
 	milestoneQuery = `query($owner:String!,$repo:String!,$number:Int!){repository(owner:$owner,name:$repo){milestone(number:$number){title}}}`
@@ -83,13 +83,17 @@ var issueStates = map[string][]string{
 
 func newIssueList(a *app) *cobra.Command {
 	var f listFilter
+	var interactive bool
 	cmd := &cobra.Command{
 		Use:   "list",
 		Short: "List issues in the base repository",
 		Long: "List issues in the base repository, newest first. Without flags, list the 20 most recent open ones.\n\n" +
 			"--assignee, --author, --mention, --label, --milestone and --search go through GitHub search with gh's " +
-			"query semantics, where @me stands for you.",
+			"query semantics, where @me stands for you.\n\n" +
+			"With --interactive, go through them on a screen: read an issue and its comments, comment on it, close or reopen it. " +
+			"It is for a person at a terminal.",
 		Example: "  ghm issue list\n" +
+			"  ghm issue list -i\n" +
 			"  ghm issue list --assignee @me\n" +
 			"  ghm issue list --label bug --label \"help wanted\"\n" +
 			"  ghm issue list --milestone \"The big 1.0\" --state all\n" +
@@ -107,9 +111,16 @@ func newIssueList(a *app) *cobra.Command {
 	flags.StringVarP(&f.milestone, "milestone", "m", "", "Filter by milestone number or title")
 	flags.StringVarP(&f.query, "search", "S", "", "Search issues with a GitHub search `query`")
 	flags.IntVarP(&f.limit, "limit", "L", 20, "Maximum number of issues to fetch")
+	flags.BoolVarP(&interactive, "interactive", "i", false, "Read, comment on and close them on a screen")
+	_ = flags.SetAnnotation("interactive", categoryKey, []string{categoryRemoteWrite})
 	cmd.RunE = func(cmd *cobra.Command, _ []string) error {
 		if err := f.check(issueStates); err != nil {
 			return err
+		}
+		if interactive {
+			if err := a.canShowIssues(out.JSON()); err != nil {
+				return err
+			}
 		}
 		ctx := cmd.Context()
 		base, c, err := a.baseClient(ctx, repo.Repo{})
@@ -119,6 +130,9 @@ func newIssueList(a *app) *cobra.Command {
 		issues, err := listIssues(ctx, c, base, f)
 		if err != nil {
 			return err
+		}
+		if interactive && len(issues) > 0 {
+			return a.showIssues(cmd, &issueScreen{app: a, client: c, base: base, filter: f}, issues)
 		}
 		out.Empty = f.none("issues", base)
 		return out.Print(a.io, issues)

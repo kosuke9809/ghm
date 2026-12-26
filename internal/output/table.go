@@ -164,3 +164,6 @@ func ago(now time.Time, s string) string {
 	}
 	return "just now"
 }
+
+// Ago is how long before now t was, such as 3 days ago.
+func Ago(now, t time.Time) string { return ago(now, t.Format(time.RFC3339)) }
