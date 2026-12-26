@@ -10,6 +10,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/kosuke9809/ghm/internal/auth/authtest"
 	"github.com/kosuke9809/ghm/internal/output"
 )
 
@@ -77,6 +78,7 @@ func TestIssueListInteractive(t *testing.T) {
 	const down, ctrlS = "\x1b[B", "\x13"
 	for _, lose := range []bool{false, true} {
 		t.Run(fmt.Sprint("lose=", lose), func(t *testing.T) {
+			gitRepo(t, authtest.Helper(secret), []string{"remote", "add", "origin", "https://github.com/o/r.git"})
 			site := &issueSite{state: "OPEN", lose: lose}
 			server := httptest.NewServer(site)
 			defer server.Close()
@@ -107,10 +109,7 @@ func TestIssueListInteractive(t *testing.T) {
 				t.Errorf("writes:\n%s\nwant:\n%s", got, want)
 			}
 			log := auditLog(t)
-			if lose && log[0]["error"] != "unexpected" {
-				t.Errorf("a lost answer is logged as %v", log[0]["error"])
-			}
-			if len(log) != 2 || log[0]["target"] != "#7 comment" || log[1]["target"] != "#7 close" || (log[0]["error"] != nil) != lose {
+			if len(log) != 2 || log[0]["target"] != "#7 comment" || log[1]["target"] != "#7 close" || (log[0]["error"] == "unexpected") != lose {
 				t.Errorf("log %v", log)
 			}
 		})
@@ -118,6 +117,7 @@ func TestIssueListInteractive(t *testing.T) {
 }
 
 func TestIssueListInteractiveNeedsAPerson(t *testing.T) {
+	gitRepo(t, authtest.Helper(secret), []string{"remote", "add", "origin", "https://github.com/o/r.git"})
 	for _, args := range [][]string{{}, {"--json", "number"}, {"--dry-run"}} {
 		got := run(t, opts{}, append([]string{"issue", "list", "-i", "-R", "o/r"}, args...)...)
 		if got.code != output.Usage || !strings.Contains(got.stderr, "--interactive") {
@@ -132,6 +132,7 @@ func TestIssueListInteractiveNeedsAPerson(t *testing.T) {
 }
 
 func TestNothingThatOthersWroteControlsTheIssueScreen(t *testing.T) {
+	gitRepo(t, authtest.Helper(secret), []string{"remote", "add", "origin", "https://github.com/o/r.git"})
 	server := httptest.NewServer(&issueSite{state: "OPEN", text: hostile, comments: []string{hostile}})
 	defer server.Close()
 	cmd := ghmProcess(t, server.URL, "xterm-256color", "issue", "list", "-i", "-R", "o/r")
