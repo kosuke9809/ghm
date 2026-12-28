@@ -58,7 +58,8 @@ func (s *issueSite) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	_ = json.NewEncoder(w).Encode(map[string]any{"data": map[string]any{"viewer": map[string]any{"login": "me"}, "repository": repository}})
 }
 
-// script presses each key once the terminal has shown the text before it.
+// script presses each key once the terminal has shown the text before it. That
+// must not be text that was typed: the screen may draw it a letter at a time.
 func script(steps ...string) func(string, io.Writer) {
 	from := 0
 	return func(seen string, keys io.Writer) {
@@ -86,8 +87,7 @@ func TestIssueListInteractive(t *testing.T) {
 			seen := inTerminal(t, cmd, script(
 				"Open issues in o/r", "\r",
 				"The body", "c",
-				"Your comment on", "hi",
-				"hi", ctrlS,
+				"Your comment on", "hi"+ctrlS,
 				"Go on writing", down,
 				"> ", "\r",
 				"posted your comment on", "x",

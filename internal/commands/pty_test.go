@@ -99,11 +99,18 @@ func inTerminal(t *testing.T, cmd *exec.Cmd, react func(seen string, keys io.Wri
 			react(seen.String(), master)
 		}
 	}()
+	// A ghm that waits for a key which react never presses would take until the
+	// time limit of all the tests, and not say what it showed.
+	stuck := time.AfterFunc(2*time.Minute, func() { _ = cmd.Process.Kill() })
 	_ = cmd.Wait()
+	inTime := stuck.Stop()
 	// Only once ghm has ended, since macOS drops what is unread when the last
 	// one closes the terminal.
 	terminal.Close()
 	<-read
+	if !inTime {
+		t.Fatalf("ghm did not end; the terminal has seen %q", seen.String())
+	}
 	return seen.String()
 }
 
