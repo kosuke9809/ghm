@@ -147,7 +147,7 @@ func TestHelpJSONDescribesTheCommandsUnderOne(t *testing.T) {
 	}{
 		{[]string{"pr", "create", "--help", "--json"}, []string{"pr create"}},
 		{[]string{"pr", "diff", "-h", "--json"}, []string{"pr diff"}},
-		{[]string{"wait", "--json", "--help"}, []string{"wait ci", "wait mergeable", "wait review"}},
+		{[]string{"wait", "--json", "--help"}, []string{"wait ci", "wait event", "wait mergeable", "wait review"}},
 	} {
 		stdout, code := runGHM(t, tc.args...)
 

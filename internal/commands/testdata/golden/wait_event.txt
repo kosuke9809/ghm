@@ -1,0 +1,87 @@
+=== TestWaitEventDoesNotTellOfCIThatHadFinished
+$ ghm wait event 7 --json --timeout 9m
+exit 0
+1| {"events":[{"kind":"ci","state":"failed","author":null,"at":"2026-01-01T00:00:50Z","body":"1 fail","url":"https://github.com/o/r/pull/7/checks","comments":[]}],"checks":[{"bucket":"fail","completedAt":"2026-01-01T00:00:50Z","description":"","event":"pull_request","link":"https://ci.example/test","name":"test","startedAt":"2026-01-01T00:00:00Z","state":"FAILURE","workflow":"CI"}],"since":"2026-01-01T00:00:51Z","number":7,"head_sha":"2222222222222222222222222222222222222222","elapsed_seconds":60}
+
+=== TestWaitEventGivesAReviewWithItsLineComments
+$ ghm wait event 7 --json --timeout 9m
+exit 0
+1| {"events":[{"kind":"review","state":"commented","author":"octocat","at":"2026-01-01T00:00:05Z","body":"","url":"https://github.com/o/r/pull/7#pullrequestreview-9","comments":[{"path":"a.go","line":3,"body":"Rename","url":""},{"path":"b.go","line":null,"body":"Gone","url":""}]}],"checks":[],"since":"2026-01-01T00:00:06Z","number":7,"head_sha":"2222222222222222222222222222222222222222","elapsed_seconds":10}
+
+=== TestWaitEventGoesOnFromSince
+$ ghm wait event 7 --json --timeout 1m --since 2026-01-01T00:00:09Z
+exit 124
+1| {"events":[],"checks":[{"bucket":"pass","completedAt":"2026-01-01T00:00:08Z","description":"","event":"pull_request","link":"https://ci.example/test","name":"test","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"}],"since":"2026-01-01T00:00:09Z","number":7,"head_sha":"2222222222222222222222222222222222222222","elapsed_seconds":60}
+2| {"error":{"code":124,"kind":"timeout","message":"timed out after 1m0s","hint":"run the same command again with --since 2026-01-01T00:00:09Z to keep waiting"}}
+
+$ ghm wait event 7 --json --timeout 9m
+exit 0
+1| {"events":[{"kind":"comment","state":null,"author":"octocat","at":"2026-01-01T00:00:07Z","body":"First","url":"https://github.com/o/r/pull/7#issuecomment-2","comments":[]}],"checks":[{"bucket":"pass","completedAt":"2026-01-01T00:00:08Z","description":"","event":"pull_request","link":"https://ci.example/test","name":"test","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"}],"since":"2026-01-01T00:00:08Z","number":7,"head_sha":"2222222222222222222222222222222222222222","elapsed_seconds":10}
+
+$ ghm wait event 7 --json --timeout 9m --since 2026-01-01T00:00:08Z
+exit 0
+1| {"events":[{"kind":"ci","state":"passed","author":null,"at":"2026-01-01T00:00:08Z","body":"1 pass","url":"https://github.com/o/r/pull/7/checks","comments":[]}],"checks":[{"bucket":"pass","completedAt":"2026-01-01T00:00:08Z","description":"","event":"pull_request","link":"https://ci.example/test","name":"test","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"}],"since":"2026-01-01T00:00:09Z","number":7,"head_sha":"2222222222222222222222222222222222222222","elapsed_seconds":28}
+
+=== TestWaitEventOnlyWaitsForTheKindsAskedFor
+$ ghm wait event 7 --json --timeout 9m --only review,state
+exit 0
+1| {"events":[{"kind":"review","state":"approved","author":"octocat","at":"2026-01-01T00:00:25Z","body":"Good","url":"https://github.com/o/r/pull/7#pullrequestreview-2","comments":[]}],"checks":[],"since":"2026-01-01T00:00:26Z","number":7,"head_sha":"1111111111111111111111111111111111111111","elapsed_seconds":30}
+
+$ ghm wait event 7 --json --timeout 9m --only reviews
+exit 2
+2| {"error":{"code":2,"kind":"usage","message":"invalid --only \"reviews\"","hint":"use one or more of comment, review, state, push, ci, conflict"}}
+
+=== TestWaitEventRejectsASinceInTheFuture
+$ ghm wait event 7 --json --timeout 9m --since 2026-01-01T01:00:00Z
+exit 2
+2| {"error":{"code":2,"kind":"usage","message":"--since 2026-01-01T01:00:00Z is in the future","hint":"use a time up to 2026-01-01T00:00:00Z, which it is now on GitHub's clock"}}
+
+=== TestWaitEventSaysWhatHappened/CI_failed
+$ ghm wait event 7 --json --timeout 9m
+exit 0
+1| {"events":[{"kind":"ci","state":"failed","author":null,"at":"2026-01-01T00:00:15Z","body":"1 fail, 1 pending","url":"https://github.com/o/r/pull/7/checks","comments":[]}],"checks":[{"bucket":"fail","completedAt":"2026-01-01T00:00:15Z","description":"","event":"pull_request","link":"https://ci.example/test","name":"test","startedAt":"2026-01-01T00:00:00Z","state":"FAILURE","workflow":"CI"},{"bucket":"pending","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/lint","name":"lint","startedAt":"2026-01-01T00:00:00Z","state":"IN_PROGRESS","workflow":"CI"}],"since":"2026-01-01T00:00:16Z","number":7,"head_sha":"2222222222222222222222222222222222222222","elapsed_seconds":30}
+
+=== TestWaitEventSaysWhatHappened/CI_passed
+$ ghm wait event 7 --json --timeout 9m
+exit 0
+1| {"events":[{"kind":"ci","state":"passed","author":null,"at":"2026-01-01T00:00:15Z","body":"1 pass","url":"https://github.com/o/r/pull/7/checks","comments":[]}],"checks":[{"bucket":"pass","completedAt":"2026-01-01T00:00:15Z","description":"","event":"pull_request","link":"https://ci.example/test","name":"test","startedAt":"2026-01-01T00:00:00Z","state":"SUCCESS","workflow":"CI"}],"since":"2026-01-01T00:00:16Z","number":7,"head_sha":"2222222222222222222222222222222222222222","elapsed_seconds":30}
+
+=== TestWaitEventSaysWhatHappened/closed
+$ ghm wait event 7 --json --timeout 9m
+exit 0
+1| {"events":[{"kind":"state","state":"closed","author":"octocat","at":"2026-01-01T00:00:15Z","body":null,"url":"https://github.com/o/r/pull/7","comments":[]}],"checks":[{"bucket":"pending","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/test","name":"test","startedAt":"2026-01-01T00:00:00Z","state":"IN_PROGRESS","workflow":"CI"}],"since":"2026-01-01T00:00:16Z","number":7,"head_sha":"2222222222222222222222222222222222222222","elapsed_seconds":30}
+
+=== TestWaitEventSaysWhatHappened/comment
+$ ghm wait event 7 --json --timeout 9m
+exit 0
+1| {"events":[{"kind":"comment","state":null,"author":"octocat","at":"2026-01-01T00:00:15Z","body":"Please rename it.","url":"https://github.com/o/r/pull/7#issuecomment-1","comments":[]}],"checks":[{"bucket":"pending","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/test","name":"test","startedAt":"2026-01-01T00:00:00Z","state":"IN_PROGRESS","workflow":"CI"}],"since":"2026-01-01T00:00:16Z","number":7,"head_sha":"2222222222222222222222222222222222222222","elapsed_seconds":30}
+
+=== TestWaitEventSaysWhatHappened/conflict
+$ ghm wait event 7 --json --timeout 9m
+exit 0
+1| {"events":[{"kind":"conflict","state":null,"author":null,"at":null,"body":null,"url":"https://github.com/o/r/pull/7","comments":[]}],"checks":[{"bucket":"pending","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/test","name":"test","startedAt":"2026-01-01T00:00:00Z","state":"IN_PROGRESS","workflow":"CI"}],"since":"2026-01-01T00:00:00Z","number":7,"head_sha":"2222222222222222222222222222222222222222","elapsed_seconds":30}
+
+=== TestWaitEventSaysWhatHappened/merged
+$ ghm wait event 7 --json --timeout 9m
+exit 0
+1| {"events":[{"kind":"state","state":"merged","author":"octocat","at":"2026-01-01T00:00:15Z","body":null,"url":"https://github.com/o/r/pull/7","comments":[]}],"checks":[{"bucket":"pending","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/test","name":"test","startedAt":"2026-01-01T00:00:00Z","state":"IN_PROGRESS","workflow":"CI"}],"since":"2026-01-01T00:00:16Z","number":7,"head_sha":"2222222222222222222222222222222222222222","elapsed_seconds":30}
+
+=== TestWaitEventSaysWhatHappened/push
+$ ghm wait event 7 --json --timeout 9m
+exit 0
+1| {"events":[{"kind":"push","state":null,"author":null,"at":null,"body":null,"url":"https://github.com/o/r/commit/1111111111111111111111111111111111111111","comments":[]}],"checks":[],"since":"2026-01-01T00:00:00Z","number":7,"head_sha":"1111111111111111111111111111111111111111","elapsed_seconds":30}
+
+=== TestWaitEventSaysWhatHappened/ready_for_review
+$ ghm wait event 7 --json --timeout 9m
+exit 0
+1| {"events":[{"kind":"state","state":"ready_for_review","author":"octocat","at":"2026-01-01T00:00:15Z","body":null,"url":"https://github.com/o/r/pull/7","comments":[]}],"checks":[{"bucket":"pending","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/test","name":"test","startedAt":"2026-01-01T00:00:00Z","state":"IN_PROGRESS","workflow":"CI"}],"since":"2026-01-01T00:00:16Z","number":7,"head_sha":"2222222222222222222222222222222222222222","elapsed_seconds":30}
+
+=== TestWaitEventSaysWhatHappened/review
+$ ghm wait event 7 --json --timeout 9m
+exit 0
+1| {"events":[{"kind":"review","state":"changes_requested","author":"octocat","at":"2026-01-01T00:00:15Z","body":"No","url":"https://github.com/o/r/pull/7#pullrequestreview-1","comments":[]}],"checks":[{"bucket":"pending","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/test","name":"test","startedAt":"2026-01-01T00:00:00Z","state":"IN_PROGRESS","workflow":"CI"}],"since":"2026-01-01T00:00:16Z","number":7,"head_sha":"2222222222222222222222222222222222222222","elapsed_seconds":30}
+
+=== TestWaitEventSaysWhatHappened/two_at_once
+$ ghm wait event 7 --json --timeout 9m
+exit 0
+1| {"events":[{"kind":"comment","state":null,"author":"octocat","at":"2026-01-01T00:00:14Z","body":"One","url":"https://github.com/o/r/pull/7#issuecomment-1","comments":[]},{"kind":"comment","state":null,"author":"octocat","at":"2026-01-01T00:00:15Z","body":"Two","url":"https://github.com/o/r/pull/7#issuecomment-2","comments":[]}],"checks":[{"bucket":"pending","completedAt":"0001-01-01T00:00:00Z","description":"","event":"pull_request","link":"https://ci.example/test","name":"test","startedAt":"2026-01-01T00:00:00Z","state":"IN_PROGRESS","workflow":"CI"}],"since":"2026-01-01T00:00:16Z","number":7,"head_sha":"2222222222222222222222222222222222222222","elapsed_seconds":30}

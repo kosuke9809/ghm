@@ -318,8 +318,7 @@ func (w *reviewWait) look(ctx context.Context) (done bool, again time.Duration, 
 	}
 	if w.reviewers == nil {
 		if !now.IsZero() && w.since.After(now) {
-			return false, 0, output.UsageError(fmt.Sprintf("--since %s is in the future", w.resume()),
-				"use a time up to "+now.Format(time.RFC3339)+", which it is now on GitHub's clock")
+			return false, 0, futureSince(w.since, now)
 		}
 		if w.reviewers, err = w.awaited(ctx, all, since); err != nil {
 			return false, 0, err
@@ -330,6 +329,12 @@ func (w *reviewWait) look(ctx context.Context) (done bool, again time.Duration, 
 	}
 	w.progress()
 	return w.reviewers.state() != reviewWaiting, 0, nil
+}
+
+// futureSince is the error for a since past now, the time on GitHub's clock.
+func futureSince(since, now time.Time) error {
+	return output.UsageError(fmt.Sprintf("--since %s is in the future", since.Format(time.RFC3339)),
+		"use a time up to "+now.Format(time.RFC3339)+", which it is now on GitHub's clock")
 }
 
 // resume is the --since with which another run continues this one, or empty

@@ -53,6 +53,8 @@ type reviewWorld struct {
 	requested []person
 	teams     []string
 	events    []requestEvent
+	// timeline and lineComments are what those endpoints list, as JSON.
+	timeline, lineComments []string
 	// users are what GET /users answers with, by path.
 	users map[string]string
 }
@@ -73,6 +75,12 @@ func (g *reviewWorld) rest(r *http.Request) (string, bool) {
 		}
 		// Most events are about something else.
 		return listPage(append(events, `{"id":1,"event":"labeled","created_at":"2026-01-01T00:00:00Z"}`), r), true
+	}
+	switch r.URL.Path {
+	case "/repos/o/r/issues/7/timeline":
+		return listPage(g.timeline, r), true
+	case "/repos/o/r/pulls/7/comments":
+		return listPage(g.lineComments, r), true
 	}
 	body, ok := g.users[r.URL.Path]
 	return body, ok

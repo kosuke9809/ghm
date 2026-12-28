@@ -70,6 +70,7 @@ var ghCommands = map[string]ghCommand{
 	"stack view":       {"stack view", ""},
 	"status":           {"status", ""},
 	"wait ci":          {},
+	"wait event":       {"event listen", "Prints what was said too."},
 	"wait mergeable":   {},
 	"wait review":      {},
 	"workflow run":     {"workflow run", ""},

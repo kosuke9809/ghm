@@ -76,6 +76,7 @@ type workflowRun struct {
 type checkRunOf struct {
 	id, suite                           int
 	name, status, conclusion, startedAt string
+	completedAt                         string
 	required                            bool
 }
 
@@ -213,8 +214,8 @@ func (g *ciWorld) rest(r *http.Request, clock *fakeClock) (string, bool) {
 	case strings.HasSuffix(path, "/check-runs"):
 		var checks []string
 		for _, c := range g.commits[commitIn(path)].checks {
-			checks = append(checks, fmt.Sprintf(`{"id":%d,"name":%q,"status":%q,"conclusion":%s,"started_at":%q,"completed_at":null,"details_url":"https://ci.example/%s","check_suite":{"id":%d}}`,
-				c.id, c.name, c.status, nullable(c.conclusion), c.startedAt, c.name, c.suite))
+			checks = append(checks, fmt.Sprintf(`{"id":%d,"name":%q,"status":%q,"conclusion":%s,"started_at":%q,"completed_at":%s,"details_url":"https://ci.example/%s","check_suite":{"id":%d}}`,
+				c.id, c.name, c.status, nullable(c.conclusion), c.startedAt, nullable(c.completedAt), c.name, c.suite))
 		}
 		return restPage("check_runs", checks, r), true
 	case strings.HasSuffix(path, "/status"):

@@ -27,9 +27,9 @@ func newWait(a *app) *cobra.Command {
 		Long: "Wait for a pull request to get somewhere.\n\n" +
 			"A wait looks after 10 seconds, and then ever less often, up to every minute. With gh 2.105 or later installed " +
 			"and logged in, it also hears from GitHub through `gh event listen`, and looks within seconds of a change.",
-		Example: "  ghm wait ci --timeout 9m\n  ghm wait review --from copilot --timeout 9m\n  ghm wait mergeable --timeout 9m",
+		Example: "  ghm wait ci --timeout 9m\n  ghm wait review --from copilot --timeout 9m\n  ghm wait mergeable --timeout 9m\n  ghm wait event --timeout 9m --json",
 	}
-	cmd.AddCommand(newWaitCI(a), newWaitReview(a), newWaitMergeable(a))
+	cmd.AddCommand(newWaitCI(a), newWaitReview(a), newWaitMergeable(a), newWaitEvent(a))
 	return cmd
 }
 
