@@ -90,26 +90,38 @@ func TestAgentHelpFitsInOneRead(t *testing.T) {
 	}
 }
 
-func TestAgentHelpSaysWhatExitCodesMean(t *testing.T) {
-	stdout, _ := runGHM(t, "agent-help")
-
-	exits := map[string]string{}
-	for _, c := range decodeHelp(t, stdout).Commands {
-		exits[c.Command] = c.Exits
-	}
+func TestHelpJSONSaysWhatExitCodesMean(t *testing.T) {
 	for name, want := range map[string]string{
 		"ci status": "10 while any is still pending",
 		"wait ci":   "124 at --timeout",
 		"pr create": "a different --base exits 9",
 		"pr ready":  "A pull request that is in the wanted state already is left as it is, and that is a success. A closed or merged one exits 9.",
 	} {
-		if !strings.Contains(exits[name], want) {
-			t.Errorf("%s: exits %q, want it to say %q", name, exits[name], want)
+		stdout, _ := runGHM(t, append(strings.Fields(name), "--help", "--json")...)
+
+		if exits := decodeHelp(t, stdout).Commands[0].Exits; !strings.Contains(exits, want) {
+			t.Errorf("%s: exits %q, want it to say %q", name, exits, want)
 		}
 	}
 }
 
-func TestAgentHelpGivesFlagsCategoriesAndFields(t *testing.T) {
+// agent-help is for choosing a command. What only a caller of one needs is in
+// that command's --help --json, so that agent-help has room for new commands.
+func TestAgentHelpLeavesFieldsAndExitsToHelpJSON(t *testing.T) {
+	stdout, _ := runGHM(t, "agent-help")
+
+	for _, c := range decodeHelp(t, stdout).Commands {
+		if c.Fields != nil || c.Exits != "" {
+			t.Errorf("%s: fields %v, exits %q, want neither", c.Command, c.Fields, c.Exits)
+		}
+	}
+	stdout, _ = runGHM(t, "pr", "create", "--help", "--json")
+	if c := decodeHelp(t, stdout).Commands[0]; !slices.Contains(c.Fields, "existing") || c.Exits == "" {
+		t.Errorf("pr create --help --json: fields %v, exits %q, want both", c.Fields, c.Exits)
+	}
+}
+
+func TestAgentHelpGivesFlagsAndCategories(t *testing.T) {
 	stdout, _ := runGHM(t, "agent-help")
 
 	var create, api commandHelp
@@ -121,7 +133,7 @@ func TestAgentHelpGivesFlagsCategoriesAndFields(t *testing.T) {
 			api = c
 		}
 	}
-	if create.Output != "object" || !slices.Contains(create.Fields, "existing") || !slices.Contains(create.Flags, "-t, --title string") ||
+	if create.Output != "object" || !slices.Contains(create.Flags, "-t, --title string") ||
 		create.FlagCategories["--web"] != categoryRead || slices.ContainsFunc(create.Flags, func(f string) bool { return strings.HasPrefix(f, "--dry-run") }) {
 		t.Errorf("pr create: %+v", create)
 	}

@@ -6,7 +6,7 @@ exit 2
 === TestHelpExitCodesListsEveryCode
 $ ghm help exit-codes
 exit 0
-1| ghm exits with one of these codes (schema_version 1):
+1| ghm exits with one of these codes (schema_version 2):
 1| 
 1|   0    success
 1|   1    unexpected error
@@ -36,4 +36,4 @@ exit 2
 $ ghm --version
 exit 0
 1| ghm version test
-1| schema_version 1
+1| schema_version 2
