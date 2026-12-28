@@ -40,18 +40,16 @@ func (c *fakeClock) Now() time.Time {
 
 func (c *fakeClock) Sleep(ctx context.Context, d time.Duration) error {
 	c.mu.Lock()
-	runs := !c.since.IsZero()
-	if !runs {
-		c.passed += d
-		c.sleeps = append(c.sleeps, d)
-	}
-	c.mu.Unlock()
-	if runs {
+	defer c.mu.Unlock()
+	if !c.since.IsZero() {
 		select {
 		case <-time.After(d / ptySpeed):
 		case <-ctx.Done():
 		}
+		return ctx.Err()
 	}
+	c.passed += d
+	c.sleeps = append(c.sleeps, d)
 	return ctx.Err()
 }
 
