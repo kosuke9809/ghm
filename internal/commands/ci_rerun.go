@@ -59,7 +59,7 @@ const rerunHelp = "Ask GitHub to run the failed and cancelled jobs again, togeth
 
 const rerunExits = "Exits 0 when GitHub took every failed job, or none failed; 10 when a run with a failed job, or a check while none " +
 	"failed, has not finished; and 9 when GitHub refuses, as for a run over a month old, or when only other services' " +
-	"checks failed. It does not wait for the jobs; `ghm wait ci` does."
+	"checks failed.\n\nIt does not wait for the jobs; `ghm wait ci` does."
 
 func newCIRerun(a *app) *cobra.Command {
 	cmd := &cobra.Command{

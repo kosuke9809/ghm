@@ -63,6 +63,7 @@ Each feature file starts with an H1 title and a paragraph that describes the beh
 - [Wait for CI](./wait-ci.md): `wait ci` until the checks pass, fail, conflict or time out.
 - [Wait for a review](./wait-review.md): `wait review` until a login, Copilot or everyone requested has reviewed.
 - [Wait for anything to happen on a pull request](./wait-event.md): `wait event` until there is a comment, a review, a push, CI or a change of state.
+- [Listen to the events of a pull request](./event-listen.md): `event listen`, which is `gh event listen`.
 - [Wait for a mergeable pull request](./wait-mergeable.md): `wait mergeable` until a PR is clean, cannot become so, or time runs out.
 - [Search](./search.md): `search prs`, `search issues` and `search code`, their quoting, and the limits of GitHub search.
 - [Run a workflow](./workflow-run.md): `workflow run`, what names a workflow, its inputs, `--json` as input, and what GitHub refuses.

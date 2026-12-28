@@ -68,7 +68,7 @@ func newPRUpdateBranch(a *app) *cobra.Command {
 	var rebase bool
 	cmd := &cobra.Command{
 		Use:   "update-branch [<number> | <url> | <branch>]",
-		Short: "Bring a pull request's branch up to date with its base branch, on GitHub",
+		Short: "Take the base branch into a pull request's branch, on GitHub",
 		Long: "Have GitHub merge the base branch into a pull request's branch, or with --rebase put the branch on top of the " +
 			"base branch, and print the pull request's URL. Without an argument, use the pull request whose head is the " +
 			"current branch. Nothing changes in your clone; run `git pull` there afterwards, " +

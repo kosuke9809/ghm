@@ -1,0 +1,26 @@
+=== TestEventListenExitsWithGHMsCodes/1
+$ ghm event listen --subscription x
+exit 1
+2| No such type
+
+=== TestEventListenExitsWithGHMsCodes/124
+$ ghm event listen --subscription x
+exit 124
+2| Timed out
+
+=== TestEventListenExitsWithGHMsCodes/3
+$ ghm event listen --subscription x
+exit 3
+2| Not logged in
+
+=== TestEventListenIsGHs
+$ ghm event listen --resource https://github.com/o/r/pull/7 --event a,b --event c --follow -q .id | "x y"
+exit 0
+1| {"id":"1"}
+2| Listening for events.
+
+=== TestEventListenNeedsAGHThatCan
+$ ghm event listen --subscription x
+exit 9
+2| there is no gh that has `gh event listen`
+2| hint: install or update gh to 2.105 or later, or use `ghm wait event`, which works without it

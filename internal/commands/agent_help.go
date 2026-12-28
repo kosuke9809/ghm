@@ -94,8 +94,8 @@ type commandHelp struct {
 	GHNote            string            `json:"gh_note,omitempty"`
 }
 
-const helpAbout = "exits: what the exit codes mean beyond exit_codes. category: what the command changes (see " +
-	"categories); flag_categories: that with a flag; category_unflagged: that without any of them. output: array or " +
+const helpAbout = "exits: what the exit codes mean beyond exit_codes. category: see categories; " +
+	"flag_categories: that with a flag; category_unflagged: that without any of them. output: array or " +
 	"object with the fields --json takes, or json for GitHub's body. gh: the gh command that does the same, with the " +
 	"flags listed, if any; gh_note: how ghm differs. same_as: a command that this one is. `<command> --help --json` " +
 	"says what the flags do. PR: a number, URL or branch, or else the current branch's. Run a recipe's commands in " +
@@ -127,13 +127,13 @@ var helpDocFields = []output.Field[helpDoc]{
 
 // commonFlags are the flags that commandHelp.Flags leaves out.
 var commonFlags = []string{
-	"--json[=fields]  Print JSON with the comma-separated fields, or all of them. An error then goes to stderr " +
+	"--json[=fields]  Print JSON with these comma-separated fields, or all. Errors then go to stderr " +
 		`as {"error":{"code","kind","message","hint",...}}. On every command with fields`,
-	"--jq expression  Filter the JSON with a jq expression. Needs --json",
+	"--jq expression  Filter the JSON. Needs --json",
 	"-R, --repo [HOST/]OWNER/REPO  Select the base repository. On every command",
-	"--dry-run  Show what would change without changing anything. On every command that can write",
+	"--dry-run  Show what would change, changing nothing. On every command that can write",
 	"--yes  Run without asking; needed without a terminal. On every command that can be irreversible",
-	"-h, --help  With --json, this document for the command, or the commands under it",
+	"-h, --help  With --json, this document for the command, or those under it",
 }
 
 // helpOf describes the commands under top. Under the root, which is all of
