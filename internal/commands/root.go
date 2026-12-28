@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"strings"
 	"text/tabwriter"
+	"time"
 
 	"github.com/spf13/cobra"
 
@@ -37,6 +38,9 @@ type Config struct {
 	Browse func(url string) error
 	// Clock is what wait measures time with. Nil is the system clock.
 	Clock Clock
+	// Listen tells when the pull request at url changes, as events.Listen does.
+	// Nil leaves wait to look at its intervals.
+	Listen func(ctx context.Context, url string, timeout time.Duration, changed func())
 	// LogHost reaches the host that GitHub keeps job logs on, without the
 	// credential. Nil is http.DefaultTransport.
 	LogHost http.RoundTripper

@@ -1,3 +1,15 @@
+=== TestWaitLooksAsSoonAsThePullRequestChanges/listening_ends_at_once/mergeable
+$ ghm wait mergeable 7 --timeout 9m --json state
+exit 9
+1| {"state":"ci_failed"}
+2| {"error":{"code":9,"kind":"ci_failed","message":"1 of 1 checks failed","hint":"fix the failed checks and push, or rerun them, then run the same command again"}}
+
+=== TestWaitLooksAsSoonAsThePullRequestChanges/told_of_the_change/mergeable
+$ ghm wait mergeable 7 --timeout 9m --json state
+exit 9
+1| {"state":"ci_failed"}
+2| {"error":{"code":9,"kind":"ci_failed","message":"1 of 1 checks failed","hint":"fix the failed checks and push, or rerun them, then run the same command again"}}
+
 === TestWaitMergeableAfterAPushFromElsewhereWaitsForTheNewHead
 $ ghm wait mergeable --json 7 --timeout 10m
 exit 0

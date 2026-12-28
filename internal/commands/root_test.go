@@ -10,6 +10,7 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/kosuke9809/ghm/internal/commands"
 	"github.com/kosuke9809/ghm/internal/ghclient"
@@ -27,6 +28,7 @@ type opts struct {
 	clock       commands.Clock
 	logHost     http.RoundTripper
 	ctx         context.Context
+	listen      func(ctx context.Context, url string, timeout time.Duration, changed func())
 }
 
 type result struct {
@@ -37,7 +39,7 @@ type result struct {
 func run(t *testing.T, o opts, args ...string) result {
 	t.Helper()
 	var stdout, stderr bytes.Buffer
-	cfg := commands.Config{Version: "test", Browse: o.browse, Clock: o.clock, LogHost: o.logHost}
+	cfg := commands.Config{Version: "test", Browse: o.browse, Clock: o.clock, LogHost: o.logHost, Listen: o.listen}
 	if o.api != nil {
 		cfg.ClientOptions = []ghclient.Option{ghclient.WithURLs(o.api.URL+"/", o.api.URL+"/")}
 	}

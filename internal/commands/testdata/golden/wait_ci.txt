@@ -317,3 +317,23 @@ exit 0
 $ ghm wait ci --json 7 --timeout 10m
 exit 0
 1| {"state":"none","head_sha":"2222222222222222222222222222222222222222","checks":[],"number":7,"no_checks":true,"elapsed_seconds":30}
+
+=== TestWaitDoesNotListenWhenTheFirstLookEndsIt
+$ ghm wait ci 7 --timeout 9m
+exit 8
+1| state:	failed
+1| head_sha:	2222222222222222222222222222222222222222
+1| checks:	1 fail
+2| 1 of 1 checks failed
+
+=== TestWaitLooksAsSoonAsThePullRequestChanges/listening_ends_at_once/ci
+$ ghm wait ci 7 --timeout 9m --json state
+exit 8
+1| {"state":"failed"}
+2| {"error":{"code":8,"kind":"ci_failed","message":"1 of 1 checks failed","hint":""}}
+
+=== TestWaitLooksAsSoonAsThePullRequestChanges/told_of_the_change/ci
+$ ghm wait ci 7 --timeout 9m --json state
+exit 8
+1| {"state":"failed"}
+2| {"error":{"code":8,"kind":"ci_failed","message":"1 of 1 checks failed","hint":""}}

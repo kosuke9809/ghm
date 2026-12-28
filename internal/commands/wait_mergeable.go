@@ -96,7 +96,7 @@ func newWaitMergeable(a *app) *cobra.Command {
 	_ = cmd.MarkFlagRequired("timeout")
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
 		w := &mergeWait{headWatch: a.watchHead(optionalArg(args), checkGrace), state: mergePending}
-		return runWait(cmd.Context(), a, out, timeout, w, a.onScreen(w.view))
+		return runWait(cmd.Context(), a, out, timeout, w, a.onScreen(w.view, a.changesOf(&w.target)))
 	}
 	return cmd
 }

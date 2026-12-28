@@ -81,16 +81,17 @@ func newWaitCI(a *app) *cobra.Command {
 		}
 		w := &ciWait{headWatch: a.watchHead(optionalArg(args), grace)}
 		w.requiredOnly = required
+		listen := a.changesOf(&w.target)
 		if a.io.ErrSize == nil {
 			return runWait(cmd.Context(), a, out, timeout, w, func(ctx context.Context, timeout time.Duration, look lookFunc) error {
-				return poll(ctx, a.cfg.Clock, timeout, look)
+				return poll(ctx, a.cfg.Clock, timeout, listen, look)
 			})
 		}
 		var reasons map[string]live.Reason
 		onScreen := func(ctx context.Context, timeout time.Duration, _ lookFunc) (err error) {
 			s := live.Screen{Out: output.Raw(a.io.Err), Color: a.io.ErrColor, Now: a.cfg.Clock.Now, Deadline: a.cfg.Clock.Now().Add(timeout)}
 			// A person who looks on should not learn of a failure a minute late.
-			reasons, err = a.pollLive(ctx, s, pollStep, timeout, w)
+			reasons, err = a.pollLive(ctx, s, pollStep, timeout, listen, w)
 			return err
 		}
 		if !a.io.Terminal || out.JSON() {
