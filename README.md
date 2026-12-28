@@ -119,6 +119,7 @@ ghm wait ci 123                     # CI が終わるまで待つ
 | `ghm stack view` | Show the stack and the state of its pull requests | read |
 | `ghm status` | Show the issues, pull requests and mentions that concern you, across repositories | read |
 | `ghm wait ci` | Wait for the CI checks of a pull request to finish | read |
+| `ghm wait event` | Wait for anything to happen on a pull request | read |
 | `ghm wait mergeable` | Wait for a pull request to become mergeable | read |
 | `ghm wait review` | Wait for someone to review a pull request | read |
 | `ghm workflow run` | Run a workflow by creating a workflow_dispatch event | remote-write |

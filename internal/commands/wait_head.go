@@ -31,11 +31,16 @@ type headObservation struct {
 }
 
 func (o headObservation) ciState() ciState {
-	state := stateOf(o.checks)
-	switch {
-	case o.pr.GetMergeableState() == "dirty":
+	if o.pr.GetMergeableState() == "dirty" {
 		return ciConflict
-	case o.running && state != ciFailed:
+	}
+	return o.checksState()
+}
+
+// checksState is ciState whether or not the pull request has conflicts.
+func (o headObservation) checksState() ciState {
+	state := stateOf(o.checks)
+	if o.running && state != ciFailed {
 		return ciPending
 	}
 	return state

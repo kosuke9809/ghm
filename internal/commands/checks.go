@@ -137,6 +137,9 @@ const (
 	ciConflict ciState = "conflict"
 )
 
+// finished reports whether CI ran and said how it ended.
+func (s ciState) finished() bool { return s == ciPassed || s == ciFailed }
+
 // stateOf judges rows. One failure or cancellation fails them all, even
 // while others are pending.
 func stateOf(rows []ciCheck) ciState {

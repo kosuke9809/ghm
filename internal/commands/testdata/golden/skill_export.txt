@@ -94,6 +94,7 @@ exit 0
 1| | `gh stack push` | `ghm stack push` | Leases on what the clone last saw, without fetching. |
 1| | `gh stack submit` | `ghm stack submit` | Leases on what the clone last saw, without fetching. Never opens an editor. |
 1| | `gh stack sync` | `ghm stack sync` | Exits 9, not 0, when the stacks diverge without a terminal; --prefer is ghm's. |
+1| | `gh event listen` | `ghm wait event` | Prints what was said too. |
 1| 
 1| Only in ghm:
 1| 
@@ -166,6 +167,7 @@ exit 0
 2|       "Bash(ghm stack view *)",
 2|       "Bash(ghm status *)",
 2|       "Bash(ghm wait ci *)",
+2|       "Bash(ghm wait event *)",
 2|       "Bash(ghm wait mergeable *)",
 2|       "Bash(ghm wait review *)"
 2|     ],

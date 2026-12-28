@@ -97,8 +97,9 @@ type commandHelp struct {
 const helpAbout = "exits: what the exit codes mean beyond exit_codes. category: what the command changes (see " +
 	"categories); flag_categories: that with a flag; category_unflagged: that without any of them. output: array or " +
 	"object with the fields --json takes, or json for GitHub's body. gh: the gh command that does the same, with the " +
-	"flags listed, if any; gh_note: how ghm differs. same_as: a command that this one is. flags are without what they " +
-	"do; `<command> --help --json` has that. Run a recipe's commands in backquotes as written."
+	"flags listed, if any; gh_note: how ghm differs. same_as: a command that this one is. `<command> --help --json` " +
+	"says what the flags do. PR: a number, URL or branch, or else the current branch's. Run a recipe's commands in " +
+	"backquotes as written."
 
 var categoryMeanings = map[string]string{
 	categoryRead:         "changes nothing, here or on GitHub",
@@ -188,9 +189,13 @@ func commandName(c *cobra.Command) string {
 
 func commandOf(c *cobra.Command, usage bool) commandHelp {
 	name := commandName(c)
+	args := strings.TrimSpace(strings.TrimPrefix(c.Use, c.Name()))
+	if !usage {
+		args = strings.ReplaceAll(args, "<number> | <url> | <branch>", "PR")
+	}
 	h := commandHelp{
 		Command:           name,
-		Args:              strings.TrimSpace(strings.TrimPrefix(c.Use, c.Name())),
+		Args:              args,
 		Does:              c.Short,
 		Category:          c.Annotations[categoryKey],
 		CategoryUnflagged: c.Annotations[categoryUnflaggedKey],
