@@ -64,11 +64,11 @@ exit 0
 1| 
 1| ## gh and ghm
 1| 
-1| Same name, flags and fields as in gh: `issue comment`, `issue reopen`, `issue view`, `pr checkout`, `pr diff`, `pr ready`, `pr update-branch`, `pr view`, `run list`, `run view`, `stack add`, `stack checkout`, `stack down`, `stack rebase`, `stack unstack`, `stack up`, `stack view`, `status`, `workflow run`.
+1| Same name, flags and fields as in gh: `event listen`, `issue comment`, `issue reopen`, `issue view`, `pr checkout`, `pr diff`, `pr ready`, `pr update-branch`, `pr view`, `run list`, `run view`, `stack add`, `stack checkout`, `stack down`, `stack rebase`, `stack unstack`, `stack up`, `stack view`, `status`, `workflow run`.
 1| 
 1| | gh | ghm | How ghm differs |
 1| | --- | --- | --- |
-1| | `gh api` | `ghm api` | Runs without --yes only when it reads. Sends the credential to api.github.com and uploads.github.com only, and refuses an Authorization header. |
+1| | `gh api` | `ghm api` | Sends the credential to api.github.com and uploads.github.com only, and refuses an Authorization header. |
 1| | `gh run view --log-failed` | `ghm ci logs` | Prints only the part of each failed job's log that says why. |
 1| | `gh run rerun --failed` | `ghm ci rerun` | Takes a pull request instead of a run ID. |
 1| | `gh pr checks` | `ghm ci status` | Exits 8, not 1, when a check failed, and 10, not 8, while one is pending. |
@@ -78,11 +78,11 @@ exit 0
 1| | `gh issue edit` | `ghm issue edit` | Takes one issue. |
 1| | `gh issue list` | `ghm issue list` | Lists 20 by default, not 30. |
 1| | `gh pr checks` | `ghm pr checks` | Exits 8, not 1, when a check failed, and 10, not 8, while one is pending. |
-1| | `gh pr create` | `ghm pr create` | Returns the open pull request of the branch instead of failing. |
+1| | `gh pr create` | `ghm pr create` | Does not fail when one is open. |
 1| | `gh pr list` | `ghm pr list` | Lists 20 by default, not 30. |
 1| | `gh pr merge` | `ghm pr merge` | Needs --yes without a terminal. |
 1| | `gh pr view --web` | `ghm pr open` | The same, under another name. |
-1| | `gh pr review` | `ghm pr review` | Reviews the head commit that ghm read, not the one that is the head when the review arrives. |
+1| | `gh pr review` | `ghm pr review` | Reviews the head commit that ghm read, not a later one. |
 1| | `gh repo set-default` | `ghm repo set-default` | Keeps its choice in git config ghm.base-repo, apart from gh's. |
 1| | `gh run rerun` | `ghm run rerun` | Takes only --failed. Without a run ID, uses the pull request of the current branch. |
 1| | `gh run watch` | `ghm run watch` | Exits 8, not 1, when the run failed, as if --exit-status were always given. |
@@ -149,6 +149,7 @@ exit 0
 2|       "Bash(ghm ci status *)",
 2|       "Bash(ghm ci watch *)",
 2|       "Bash(ghm doctor *)",
+2|       "Bash(ghm event listen *)",
 2|       "Bash(ghm issue view *)",
 2|       "Bash(ghm pr checks *)",
 2|       "Bash(ghm pr context *)",

@@ -61,7 +61,7 @@ func newCILogs(a *app) *cobra.Command {
 			"request whose head is the current branch.\n\n" +
 			"Only GitHub Actions jobs have a log that ghm can read. Any other failed check is listed with its details_url.\n\n" +
 			"Exits 0 when it showed the failed checks, or none failed; 10 when none failed so far but some are still pending; " +
-			"and 5 when every log it looked for has expired. `ghm ci status` is the command whose exit code says whether CI passed.",
+			"and 5 when every log it looked for has expired.\n\n`ghm ci status` is the command whose exit code says whether CI passed.",
 		Example: "  ghm ci logs\n" +
 			"  ghm ci logs 123 --full\n" +
 			"  ghm ci logs 123 --json name,failed_steps,log\n" +

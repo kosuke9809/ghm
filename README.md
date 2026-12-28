@@ -73,6 +73,7 @@ ghm wait ci 123                     # CI が終わるまで待つ
 | `ghm ci status` | Show the CI checks of a pull request | read |
 | `ghm ci watch` | Show the CI checks of a pull request until they have all finished | read |
 | `ghm doctor` | Check git, the base repository, the credential and the GitHub API | read |
+| `ghm event listen` | Print a pull request's events, through gh | read |
 | `ghm issue close` | Close an issue | remote-write |
 | `ghm issue comment` | Add a comment to an issue or pull request | remote-write |
 | `ghm issue create` | Create an issue, or return your open one with the same text | remote-write |
@@ -91,7 +92,7 @@ ghm wait ci 123                     # CI が終わるまで待つ
 | `ghm pr ready` | Mark a draft pull request as ready for review | remote-write |
 | `ghm pr review` | Approve, request changes on, or comment on a pull request | remote-write |
 | `ghm pr sync` | Take the base branch into the current branch's pull request, locally | local-write; remote-write with `--push` |
-| `ghm pr update-branch` | Bring a pull request's branch up to date with its base branch, on GitHub | remote-write |
+| `ghm pr update-branch` | Take the base branch into a pull request's branch, on GitHub | remote-write |
 | `ghm pr view` | Show a pull request and whether it can merge | read |
 | `ghm repo set-default` | Record the base repository for this git repository | local-write; read with `--view` |
 | `ghm review comments` | List the unresolved review threads of a pull request | read |
@@ -117,7 +118,7 @@ ghm wait ci 123                     # CI が終わるまで待つ
 | `ghm stack unstack` | Unstack a stack on GitHub and forget it here | irreversible; local-write with `--local` |
 | `ghm stack up` | Move up the stack, away from the trunk | local-write |
 | `ghm stack view` | Show the stack and the state of its pull requests | read |
-| `ghm status` | Show the issues, pull requests and mentions that concern you, across repositories | read |
+| `ghm status` | Show the issues, pull requests and mentions that concern you | read |
 | `ghm wait ci` | Wait for the CI checks of a pull request to finish | read |
 | `ghm wait event` | Wait for anything to happen on a pull request | read |
 | `ghm wait mergeable` | Wait for a pull request to become mergeable | read |

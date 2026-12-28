@@ -62,7 +62,7 @@ func newStatus(a *app) *cobra.Command {
 	var f statusFilter
 	cmd := &cobra.Command{
 		Use:   "status",
-		Short: "Show the issues, pull requests and mentions that concern you, across repositories",
+		Short: "Show the issues, pull requests and mentions that concern you",
 		Long: "Show what concerns you on GitHub, across repositories: the open issues and pull requests assigned to you, " +
 			"the open pull requests that wait for your review, the comments that mention you, " +
 			"and recent activity in the repositories you watch. It needs no git repository.\n\n" +
