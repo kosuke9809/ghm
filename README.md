@@ -36,6 +36,8 @@ ghm pr merge 123 --yes              # マージする（取り消せないので
 ghm wait ci 123                     # CI が終わるまで待つ
 ```
 
+`ghm wait` は、`gh` 2.105 以降が入っていてログイン済みなら、変化の知らせを `gh event listen` で受け取り、数秒で気づく。無ければ10〜60秒おきに確かめる。どちらでも結果は同じ。
+
 基準リポジトリは、カレントディレクトリの git から決まる。決められないときは `-R owner/repo` を付けるか、`ghm repo set-default owner/repo` で決める。
 
 ## コマンドの区分

@@ -61,11 +61,11 @@ const (
 
 // pollLive is pollEvery that shows on s what w looks like meanwhile. It also
 // reads why checks failed, by their link, while s is still there to say so.
-func (a *app) pollLive(ctx context.Context, s live.Screen, interval, timeout time.Duration, w watchedCommit) (map[string]live.Reason, error) {
+func (a *app) pollLive(ctx context.Context, s live.Screen, interval, timeout time.Duration, listen listenFunc, w watchedCommit) (map[string]live.Reason, error) {
 	reasons := map[string]live.Reason{}
 	err := s.Run(ctx, func(ctx context.Context, show func(live.Look)) error {
 		var sha, before string
-		err := pollEvery(ctx, a.cfg.Clock, interval, timeout, func(ctx context.Context) (bool, time.Duration, error) {
+		err := pollEvery(ctx, a.cfg.Clock, interval, timeout, listen, func(ctx context.Context) (bool, time.Duration, error) {
 			done, again, err := w.look(ctx)
 			if err != nil {
 				show(live.Look{Trouble: noAnswer(err)})
