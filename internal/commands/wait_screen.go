@@ -115,15 +115,15 @@ func seconds(d time.Duration) string { return max(d, 0).Round(time.Second).Strin
 
 // onScreen is poll that shows view on stderr meanwhile, when stderr is a
 // terminal that can redraw.
-func (a *app) onScreen(view func() waitView, listen listenFunc) poller {
+func (a *app) onScreen(view func() waitView) poller {
 	return func(ctx context.Context, timeout time.Duration, look lookFunc) error {
-		return a.pollOnScreen(ctx, timeout, view, listen, look)
+		return a.pollOnScreen(ctx, timeout, view, look)
 	}
 }
 
-func (a *app) pollOnScreen(ctx context.Context, timeout time.Duration, view func() waitView, listen listenFunc, look lookFunc) error {
+func (a *app) pollOnScreen(ctx context.Context, timeout time.Duration, view func() waitView, look lookFunc) error {
 	if a.io.ErrSize == nil {
-		return poll(ctx, a.cfg.Clock, timeout, listen, look)
+		return poll(ctx, a.cfg.Clock, timeout, look)
 	}
 	now := a.cfg.Clock.Now()
 	s := &waitScreen{Clock: a.cfg.Clock, err: a.io.Err, size: a.io.ErrSize, color: a.io.ErrColor, view: view, started: now, deadline: now.Add(timeout)}
@@ -132,7 +132,7 @@ func (a *app) pollOnScreen(ctx context.Context, timeout time.Duration, view func
 	// Ctrl+C has to erase the screen before it ends ghm.
 	ctx, stop := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	err := poll(ctx, s, timeout, listen, func(ctx context.Context) (bool, time.Duration, error) {
+	err := poll(ctx, s, timeout, func(ctx context.Context) (bool, time.Duration, error) {
 		done, again, err := look(ctx)
 		s.trouble = ""
 		if err != nil {

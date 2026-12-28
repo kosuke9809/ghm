@@ -8,7 +8,7 @@ git の資格情報を使って GitHub の日常操作をする CLI。人もエ�
 
 - **資格情報を持たない。** git の資格情報ヘルパー（Git Credential Manager など）が返すものを使う。トークンは表示も保存もせず、GitHub の API ホスト以外には送らない。
 - **エージェントが扱いやすい。** 出力は `--json` で機械が読める形になり、終了コードは意味ごとに分かれ、すべてのコマンドに区分（読む・書く・取り消せない）が付く。
-- **`gh` に近い。** コマンドと挙動を `gh` と `gh stack` に合わせてある。違うところは `ghm agent-help` に書いてある。
+- **`gh` に近い。** コマンドと挙動を `gh` と `gh stack` に合わせてある。違うところは `ghm agent-help` に書いてある。`gh` は呼ばないので、入っていなくてもすべて動く。
 
 ## インストール
 
@@ -35,8 +35,6 @@ ghm pr create --dry-run             # 作るPRを、何も書かずに確かめ�
 ghm pr merge 123 --yes              # マージする（取り消せないので --yes が要る）
 ghm wait ci 123                     # CI が終わるまで待つ
 ```
-
-`ghm wait` は、`gh` 2.105 以降が入っていてログイン済みなら、変化の知らせを `gh event listen` で受け取り、数秒で気づく。無ければ10〜60秒おきに確かめる。どちらでも結果は同じ。
 
 基準リポジトリは、カレントディレクトリの git から決まる。決められないときは `-R owner/repo` を付けるか、`ghm repo set-default owner/repo` で決める。
 
@@ -73,7 +71,6 @@ ghm wait ci 123                     # CI が終わるまで待つ
 | `ghm ci status` | Show the CI checks of a pull request | read |
 | `ghm ci watch` | Show the CI checks of a pull request until they have all finished | read |
 | `ghm doctor` | Check git, the base repository, the credential and the GitHub API | read |
-| `ghm event listen` | Print a pull request's events, through gh | read |
 | `ghm issue close` | Close an issue | remote-write |
 | `ghm issue comment` | Add a comment to an issue or pull request | remote-write |
 | `ghm issue create` | Create an issue, or return your open one with the same text | remote-write |

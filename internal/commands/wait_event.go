@@ -146,7 +146,7 @@ func newWaitEvent(a *app) *cobra.Command {
 			}
 			w.only = append(w.only, eventKind(kind))
 		}
-		err := runWait(cmd.Context(), a, out, timeout, w, a.onScreen(w.view, a.changesOf(&w.target)))
+		err := runWait(cmd.Context(), a, out, timeout, w, a.onScreen(w.view))
 		if e, ok := errors.AsType[*output.Error](err); ok && e.Code == output.Timeout && w.resume() != "" {
 			e.Hint = fmt.Sprintf("run the same command again with --since %s to keep waiting", w.resume())
 		}

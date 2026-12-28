@@ -9,7 +9,6 @@
 - `event-since` goes on from the `since` of the last wait, and tells of nothing twice.
 - `event-only` waits for the kinds in `--only` alone.
 - `event-timeout` exits 124 with an empty `events` and the `--since` to go on with.
-- `event-fast` ends within seconds with a `gh` that has `gh event listen` in PATH, and at its next look without one.
 
 ## How to get to it (user POV)
 

@@ -11,7 +11,6 @@
 - `wait-conflict` exits 9 with kind `conflict`.
 - `wait-timeout` exits 124 with the state so far on stdout, and a hint to run the same command again.
 - `wait-after-push` reports on the pushed commit, not on the one before it, whether the old head passed or failed. A pass or a failure holds to this in another checkout too, and with `-R` outside a repository.
-- `wait-events` ends within seconds of CI, with a `gh` that has `gh event listen` in PATH, and leaves no `gh event listen` running. With an older `gh`, or none, it ends at its next look.
 - `wait-same-checks` lists the same checks as `gh pr checks`, with and without `--required`.
 - `wait-progress` shows the checks and the time left on stderr, redrawn every second and erased at the end, only when stderr is a terminal. With `TERM=dumb` it prints a line for each state change instead.
 

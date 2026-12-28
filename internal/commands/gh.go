@@ -24,7 +24,6 @@ var ghCommands = map[string]ghCommand{
 	"ci status":        {"pr checks", checksExit},
 	"ci watch":         {"pr checks --watch", "Exits 8, not 1, when a check failed."},
 	"doctor":           {},
-	"event listen":     {"event listen", ""},
 	"issue close":      {"issue close", "Posts --comment on a closed issue too."},
 	"issue comment":    {"issue comment", ""},
 	"issue create":     {"issue create", "Returns your open issue with the same title and body instead."},
