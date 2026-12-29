@@ -53,7 +53,8 @@ ghm wait ci 123                     # CI が終わるまで待つ
 
 ## エージェントから使う
 
-- `ghm agent-help`: 全コマンドの用途・フラグ・出力の形・終了コード・区分・`gh` との違いを、1つの JSON で返す。1コマンド分は `ghm <command> --help --json`。
+- `ghm agent-help`: 全コマンドの用途・フラグ・区分・`gh` との違いを、1つの JSON で返す。
+- `ghm <command> --help --json`: 1コマンド分の詳細を返す。`--json` で選べる項目、終了コードの意味、フラグの説明も入る。
 - `ghm skill export`: Claude Code 用の SKILL.md を出す。標準エラーには、区分から作った許可設定の例が出る。ghm を更新したら作り直す。
 
 ## コマンド

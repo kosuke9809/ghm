@@ -24,7 +24,7 @@ import (
 
 // SchemaVersion numbers the JSON shapes and the exit code table. It goes up
 // only when a field or exit code is removed, renamed or changes meaning.
-const SchemaVersion = 1
+const SchemaVersion = 2
 
 type ExitCode int
 

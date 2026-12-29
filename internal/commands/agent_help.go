@@ -18,11 +18,12 @@ func newAgentHelp(a *app) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "agent-help",
 		Short: "Describe every command in one JSON document, for agents",
-		Long: "Print one JSON document that describes every command: what it does, its flags, the fields of its " +
-			"--json, its category and those of its flags, what its exit codes mean, and how it differs from gh. " +
+		Long: "Print one JSON document that describes every command: what it does, its flags, its category and those " +
+			"of its flags, and how it differs from gh. " +
 			"It also has the exit codes, the categories, gh's exit codes in ghm's terms, and recipes for common " +
 			"tasks. schema_version goes up only when a field is removed, renamed or changes meaning.\n\n" +
-			"The output is JSON without --json too. For one command, or the commands of a group, add --help --json to it.",
+			"The output is JSON without --json too. For one command, or the commands of a group, add --help --json to it. " +
+			"That also has the fields of its --json, what its exit codes mean and what each flag does.",
 		Example: "  ghm agent-help\n" +
 			"  ghm agent-help --jq '.commands[] | select(.category == \"read\") | .command'\n" +
 			"  ghm pr create --help --json",
@@ -94,11 +95,12 @@ type commandHelp struct {
 	GHNote            string            `json:"gh_note,omitempty"`
 }
 
-const helpAbout = "exits: what the exit codes mean beyond exit_codes. category: see categories; " +
+const helpAbout = "`<command> --help --json` describes one command, or those of a group, in full: it adds fields, " +
+	"exits (what the exit codes mean beyond exit_codes) and what the flags do. category: see categories; " +
 	"flag_categories: that with a flag; category_unflagged: that without any of them. output: array or " +
-	"object with the fields --json takes, or json for GitHub's body. gh: the gh command that does the same, with the " +
-	"flags listed, if any; gh_note: how ghm differs. same_as: a command that this one is. `<command> --help --json` " +
-	"says what the flags do. PR: a number, URL or branch, or else the current branch's. Run a recipe's commands in " +
+	"object, of which --json takes the fields, or json for GitHub's body. gh: the gh command that does the same, with the " +
+	"flags listed, if any; gh_note: how ghm differs. same_as: a command that this one is. " +
+	"PR: a number, URL or branch, or else the current branch's. Run a recipe's commands in " +
 	"backquotes as written."
 
 var categoryMeanings = map[string]string{
@@ -137,7 +139,8 @@ var commonFlags = []string{
 }
 
 // helpOf describes the commands under top. Under the root, which is all of
-// them, flags go without their descriptions, to keep the document short.
+// them, it leaves out what only a caller of one command needs, to keep the
+// document short: the fields, the exit codes and what the flags do.
 func helpOf(top *cobra.Command) helpDoc {
 	var d helpDoc
 	var walk func(*cobra.Command)
@@ -151,6 +154,12 @@ func helpOf(top *cobra.Command) helpDoc {
 	}
 	walk(top)
 	root := top.Root()
+	if top == root {
+		// After sameAs, which compares the commands in full.
+		for i := range d.commands {
+			d.commands[i].Fields, d.commands[i].Exits = nil, ""
+		}
+	}
 	d.hasStack = hasStack(root)
 	for _, r := range recipesOf(root) {
 		uses, _ := commandsIn(root, strings.Join(r.Steps, "\n"))

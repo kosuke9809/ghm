@@ -64,7 +64,7 @@ func jsonError(t *testing.T, stderr string) map[string]any {
 func TestVersionShowsSchemaVersion(t *testing.T) {
 	got := run(t, opts{}, "--version")
 
-	if want := "ghm version test\nschema_version 1\n"; got.stdout != want || got.code != output.OK {
+	if want := "ghm version test\nschema_version 2\n"; got.stdout != want || got.code != output.OK {
 		t.Errorf("got %d %q, want 0 %q", got.code, got.stdout, want)
 	}
 }
