@@ -64,7 +64,7 @@ func (a *app) mergeAsync(ctx context.Context, t prTarget, body github.PullReques
 		uuid := result.GetDetails().GetUUID()
 		api := ghclient.NewConditional(t.client, requestTimeout)
 		api.APIVersion = asyncMergeVersion
-		err := poll(ctx, a.cfg.Clock, asyncMergeTimeout, nil, func(ctx context.Context) (bool, time.Duration, error) {
+		err := poll(ctx, a.cfg.Clock, asyncMergeTimeout, func(ctx context.Context) (bool, time.Duration, error) {
 			now := &github.PullRequestMergeAsyncResult{}
 			if err := api.Get(ctx, path+"/"+uuid, now); err != nil {
 				return false, asyncMergePoll, err

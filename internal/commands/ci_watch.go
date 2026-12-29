@@ -151,11 +151,11 @@ func (a *app) watch(ctx context.Context, out *output.List[ciCheck], interval int
 			_, client := w.commit()
 			return a.reason(ctx, client, c, maxExcerpt)
 		}}
-		reasons, err := a.pollLive(ctx, s, every, 0, nil, w)
+		reasons, err := a.pollLive(ctx, s, every, 0, w)
 		return a.tell(w, reasons, err, next())
 	}
 	s := &watchLines{io: a.io, json: out.JSON()}
-	err := pollEvery(ctx, a.cfg.Clock, every, 0, nil, func(ctx context.Context) (bool, time.Duration, error) {
+	err := pollEvery(ctx, a.cfg.Clock, every, 0, func(ctx context.Context) (bool, time.Duration, error) {
 		done, again, err := w.look(ctx)
 		if err != nil {
 			s.trouble(err)

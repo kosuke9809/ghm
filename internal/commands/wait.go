@@ -10,7 +10,6 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
-	"sync"
 	"time"
 
 	"github.com/google/go-github/v93/github"
@@ -25,8 +24,7 @@ func newWait(a *app) *cobra.Command {
 		Use:   "wait",
 		Short: "Wait for a pull request to get somewhere",
 		Long: "Wait for a pull request to get somewhere.\n\n" +
-			"A wait looks after 10 seconds, and then ever less often, up to every minute. With gh 2.105 or later installed " +
-			"and logged in, it also hears from GitHub through `gh event listen`, and looks within seconds of a change.",
+			"A wait looks after 10 seconds, and then ever less often, up to every minute.",
 		Example: "  ghm wait ci --timeout 9m\n  ghm wait review --from copilot --timeout 9m\n  ghm wait mergeable --timeout 9m\n  ghm wait event --timeout 9m --json",
 	}
 	cmd.AddCommand(newWaitCI(a), newWaitReview(a), newWaitMergeable(a), newWaitEvent(a))
@@ -66,31 +64,18 @@ const (
 // and if not, how soon to look again at the latest.
 type lookFunc = func(context.Context) (done bool, again time.Duration, err error)
 
-// listenFunc calls changed each time what is waited for may have changed, until
-// ctx is done or timeout has passed. It returns early when it cannot tell.
-type listenFunc = func(ctx context.Context, timeout time.Duration, changed func())
-
 // poll calls look at growing intervals until it is done, fails for good, or
 // timeout has passed, when it looks one last time. A look that is not done may
-// ask to be called again sooner than the interval, after again. So may listen,
-// unless it is nil.
-func poll(ctx context.Context, clock Clock, timeout time.Duration, listen listenFunc, look lookFunc) error {
-	return pollEvery(ctx, clock, 0, timeout, listen, look)
+// ask to be called again sooner than the interval, after again.
+func poll(ctx context.Context, clock Clock, timeout time.Duration, look lookFunc) error {
+	return pollEvery(ctx, clock, 0, timeout, look)
 }
 
 // pollEvery is poll with a fixed interval, unless that is 0, and without end
 // when timeout is 0.
-func pollEvery(ctx context.Context, clock Clock, interval, timeout time.Duration, listen listenFunc, look lookFunc) error {
-	ctx, stop := context.WithCancel(ctx)
-	var listening sync.WaitGroup
-	defer func() {
-		// What listens may be a process of its own, which must not outlive ghm.
-		stop()
-		listening.Wait()
-	}()
+func pollEvery(ctx context.Context, clock Clock, interval, timeout time.Duration, look lookFunc) error {
 	deadline := clock.Now().Add(timeout)
-	var changed chan struct{}
-	for growing := pollStep; ; {
+	for growing := pollStep; ; growing = min(growing+pollStep, maxInterval) {
 		done, again, err := look(ctx)
 		if done || (err != nil && !transient(err)) {
 			return err
@@ -111,49 +96,10 @@ func pollEvery(ctx context.Context, clock Clock, interval, timeout time.Duration
 		if again > 0 {
 			sleep = min(sleep, again)
 		}
-		if err == nil && listen != nil && changed == nil {
-			changed = make(chan struct{}, 1)
-			left := deadline.Sub(clock.Now())
-			listening.Go(func() {
-				listen(ctx, left, func() {
-					select {
-					case changed <- struct{}{}:
-					default:
-					}
-				})
-			})
-		}
-		woken, err := sleepUntil(ctx, clock, sleep, changed)
-		if err != nil {
+		if err := clock.Sleep(ctx, sleep); err != nil {
 			return err
 		}
-		// A change says nothing about how long the rest will take.
-		if !woken {
-			growing = min(growing+pollStep, maxInterval)
-		}
 	}
-}
-
-// sleepUntil sleeps for d, or until changed says so.
-func sleepUntil(ctx context.Context, clock Clock, d time.Duration, changed <-chan struct{}) (woken bool, err error) {
-	asleep, wake := context.WithCancel(ctx)
-	watched := make(chan struct{})
-	go func() {
-		defer close(watched)
-		select {
-		case <-changed:
-			woken = true
-			wake()
-		case <-asleep.Done():
-		}
-	}()
-	err = clock.Sleep(asleep, d)
-	wake()
-	<-watched
-	if woken {
-		err = ctx.Err()
-	}
-	return woken, err
 }
 
 // waiter is one run of a wait command, with a result of type T.
@@ -219,16 +165,5 @@ func getPages[P, T any](ctx context.Context, api *ghclient.Conditional, path str
 		if len(got) < perPage {
 			return all, nil
 		}
-	}
-}
-
-// changesOf tells of the changes to t, once a look has found which pull request
-// it is.
-func (a *app) changesOf(t *prTarget) listenFunc {
-	if a.cfg.Listen == nil {
-		return nil
-	}
-	return func(ctx context.Context, timeout time.Duration, changed func()) {
-		a.cfg.Listen(ctx, fmt.Sprintf("https://github.com/%s/pull/%d", t.base, t.number), timeout, changed)
 	}
 }

@@ -64,7 +64,7 @@ exit 0
 1| 
 1| ## gh and ghm
 1| 
-1| Same name, flags and fields as in gh: `event listen`, `issue comment`, `issue reopen`, `issue view`, `pr checkout`, `pr diff`, `pr ready`, `pr update-branch`, `pr view`, `run list`, `run view`, `stack add`, `stack checkout`, `stack down`, `stack rebase`, `stack unstack`, `stack up`, `stack view`, `status`, `workflow run`.
+1| Same name, flags and fields as in gh: `issue comment`, `issue reopen`, `issue view`, `pr checkout`, `pr diff`, `pr ready`, `pr update-branch`, `pr view`, `run list`, `run view`, `stack add`, `stack checkout`, `stack down`, `stack rebase`, `stack unstack`, `stack up`, `stack view`, `status`, `workflow run`.
 1| 
 1| | gh | ghm | How ghm differs |
 1| | --- | --- | --- |
@@ -149,7 +149,6 @@ exit 0
 2|       "Bash(ghm ci status *)",
 2|       "Bash(ghm ci watch *)",
 2|       "Bash(ghm doctor *)",
-2|       "Bash(ghm event listen *)",
 2|       "Bash(ghm issue view *)",
 2|       "Bash(ghm pr checks *)",
 2|       "Bash(ghm pr context *)",
